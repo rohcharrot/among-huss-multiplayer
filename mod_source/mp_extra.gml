@@ -1660,13 +1660,12 @@ global.mp_map_room = function()
         x = other.mp_mira_start[0];
         y = other.mp_mira_start[1];
     }
+    // the map is drawn right after the sky, smooth
     var _bg = layer_background_get_id("Background");
     if (_bg != -1)
     {
-        layer_background_sprite(_bg, spr_mp_mira);
+        layer_background_alpha(_bg, 0);
     }
-    layer_set_visible("Backgrounds_1", false);
-    layer_set_visible("Backgrounds_2", false);
 };
 
 // lamps, vents and all the small things on the map
@@ -1695,6 +1694,10 @@ global.mp_map_fx = function(arg0)
             lamps[i] = [_l[0], _l[1], _l[2] * 1.15, make_color_rgb(clamp((_mid + ((_r - _mid) * 1.45)) * 0.85, 0, 255), clamp((_mid + ((_g - _mid) * 1.45)) * 0.85, 0, 255), clamp((_mid + ((_b - _mid) * 1.45)) * 0.85, 0, 255)), _l[4]];
         }
         engines = [[-4000, -4000, 0.1]];
+        for (var i = 0; i < array_length(fog); i++)
+        {
+            fog[i] = [fog[i][0] * other.mp_mira_zoom, fog[i][1] * other.mp_mira_zoom, fog[i][2] * other.mp_mira_zoom, fog[i][3]];
+        }
         panels = other.mp_mira_panels;
         vents = other.mp_mira_vents;
     }
@@ -1717,55 +1720,25 @@ global.mp_map_vents = function(arg0)
     }
 };
 
-// the sky is outside, so the darkness of the rooms does not touch it
-global.mp_sky_light = function(arg0, arg1, arg2, arg3)
+// mira floats in space too. drawn right after the stars
+global.mp_mira_draw = function()
 {
-    if (global.mp_map == 1)
+    if (global.mp_map != 1)
     {
-        gpu_set_blendmode(bm_normal);
-        draw_sprite_ext(spr_mp_mira_out, 0, -arg0 * arg2, -arg1 * arg3, (1366 / 866) * arg2, (768 / 487) * arg3, 0, #E6E1F0, 1);
-        // and everything past the end of the map picture
-        var _x1 = -arg0 * arg2;
-        var _y1 = -arg1 * arg3;
-        var _x2 = (1366 - arg0) * arg2;
-        var _y2 = (768 - arg1) * arg3;
-        draw_set_alpha(1);
-        draw_rectangle_color(_x1 - 5000, _y1 - 5000, _x2 + 5000, _y1, #E6E1F0, #E6E1F0, #E6E1F0, #E6E1F0, false);
-        draw_rectangle_color(_x1 - 5000, _y2 - 1, _x2 + 5000, _y2 + 5000, #E6E1F0, #E6E1F0, #E6E1F0, #E6E1F0, false);
-        draw_rectangle_color(_x1 - 5000, _y1 - 1, _x1, _y2 + 1, #E6E1F0, #E6E1F0, #E6E1F0, #E6E1F0, false);
-        draw_rectangle_color(_x2 - 1, _y1 - 1, _x2 + 5000, _y2 + 1, #E6E1F0, #E6E1F0, #E6E1F0, #E6E1F0, false);
-        gpu_set_blendmode(bm_add);
+        exit;
     }
+    gpu_set_tex_filter(true);
+    draw_sprite_stretched(spr_mp_mira, 0, 0, 0, 1366 * mp_mira_zoom, 768 * mp_mira_zoom);
+    gpu_set_tex_filter(false);
 };
 
-// mira is up in the clouds, so no space here
-global.mp_sky = function()
+// mira is bigger than the skeld, so the room has to be too. runs right before going there
+mp_mira_zoom = 1.4;
+global.mp_map_size = function()
 {
-    var _cam = view_camera[view_current];
-    var _x = camera_get_view_x(_cam) - 10;
-    var _y = camera_get_view_y(_cam) - 10;
-    var _w = camera_get_view_width(_cam) + 20;
-    var _h = camera_get_view_height(_cam) + 20;
-    draw_rectangle_color(_x, _y, _x + _w, _y + _h, #F0965A, #F0965A, #FFD2A0, #FFD2A0, false);
-    with (obj_skeld_fx)
-    {
-        shooting = [];
-        ejected = [];
-    }
-    for (var i = 0; i < 26; i++)
-    {
-        var _wide = 60 + ((i * 37) % 90);
-        var _cx = (((i * 241) + (menu_time * (6 + (i % 5)))) % 1900) - 250;
-        var _cy = -150 + ((i * 173) % 1080);
-        if (_cx < (_x - 200) || _cx > (_x + _w + 200) || _cy < (_y - 100) || _cy > (_y + _h + 100))
-        {
-            continue;
-        }
-        var _c = merge_color(#FFE6D2, c_white, (i % 4) / 4);
-        draw_ellipse_color(_cx - _wide, _cy - (_wide * 0.22), _cx + _wide, _cy + (_wide * 0.22), _c, _c, false);
-        draw_circle_color(_cx - (_wide * 0.3), _cy - (_wide * 0.15), _wide * 0.34, _c, _c, false);
-        draw_circle_color(_cx + (_wide * 0.25), _cy - (_wide * 0.22), _wide * 0.42, _c, _c, false);
-    }
+    var _z = (global.mp_map == 1) ? mp_mira_zoom : 1;
+    room_set_width(Skeld, ceil(1366 * _z));
+    room_set_height(Skeld, ceil(768 * _z));
 };
 
 // ---- the screen where u pick one ----
@@ -1900,7 +1873,7 @@ mp_maps_draw = function(arg0, arg1)
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
     menu_text(arg0 / 2, arg1 * 0.085, "WHERE DO U WANNA PLAY", 60, 16777215);
-    var _info = ["the normal one", "up in the clouds"];
+    var _info = ["the normal one", "the big one"];
     for (var i = 0; i < 2; i++)
     {
         var _b = mp_maps_box(i, arg0, arg1);
@@ -1916,10 +1889,12 @@ mp_maps_draw = function(arg0, arg1)
         }
         else
         {
-            draw_rectangle_color(_x - _hw, _b[1] - _hh, _x + _hw, _b[1] + _hh, #F0965A, #F0965A, #FFD2A0, #FFD2A0, false);
+            draw_rectangle_color(_x - _hw, _b[1] - _hh, _x + _hw, _b[1] + _hh, #0A0A1E, #0A0A1E, #0A0A1E, #0A0A1E, false);
         }
         gpu_set_tex_filter(true);
+        gpu_set_tex_filter(i == 1);
         draw_sprite_stretched_ext((i == 0) ? spr_skeld : spr_mp_mira, 0, _x - _hw, _b[1] - _hh, _hw * 2, _hh * 2, _on ? c_white : #9696A0, 1);
+        gpu_set_tex_filter(false);
         gpu_set_tex_filter(false);
         menu_text(_x, _b[1] + _hh + 24, mp_map_names[i], _on ? 42 : 36, _on ? 16777215 : 11179670);
         menu_text(_x, _b[1] + _hh + 56, _info[i], 20, 5298175);

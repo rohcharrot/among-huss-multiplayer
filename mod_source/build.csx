@@ -111,8 +111,13 @@ Rep("skeld_fx_Draw_73","sin(pi * scan) * 0.8)","sin(pi * scan) * 0.8 * skeld_onl
 Rep("skeld_fx_Draw_73","for (var i = 0; i < 3; i++)\n    {\n        var ring","for (var i = 0; i < (3 * skeld_only); i++)\n    {\n        var ring");
 Rep("skeld_fx_Draw_73","for (var i = 0; i < 4; i++)\n    {\n        var climb","for (var i = 0; i < (4 * skeld_only); i++)\n    {\n        var climb");
 Rep("skeld_fx_Draw_73","for (var i = 0; i < 5; i++)\n    {\n        var rise","for (var i = 0; i < (5 * skeld_only); i++)\n    {\n        var rise");
-Rep("skeld_fx_Draw_73","    draw_surface(soft_surface, (light_vx - vx) * zoom_x, (light_vy - vy) * zoom_y);","    draw_surface(soft_surface, (light_vx - vx) * zoom_x, (light_vy - vy) * zoom_y);\n    global.mp_sky_light(vx, vy, zoom_x, zoom_y);");
-Rep("skeld_fx_Create_0","draw_space = function()\n{","draw_space = function()\n{\n    if (global.mp_map == 1)\n    {\n        global.mp_sky();\n        exit;\n    }");
+Rep("skeld_fx_Create_0","            gpu_set_blendmode(bm_normal);\n        }\n        gpu_set_tex_filter(true);","            gpu_set_blendmode(bm_normal);\n        }\n        global.mp_mira_draw();\n        gpu_set_tex_filter(true);");
+Rep("menu_Create_0","            room_goto(Skeld);","            global.mp_map_size();\n            room_goto(Skeld);");
+Rep("uded_Step_0","    room_goto(Skeld);","    global.mp_map_size();\n    room_goto(Skeld);");
+Rep("skeld_fx_Step_0","px: 1450,","px: room_width + 84,");
+Rep("skeld_fx_Step_0","random_range(660, 760)","random_range(room_height - 108, room_height - 8)");
+Rep("skeld_fx_Step_0","px: random_range(100, 1500),","px: random_range(100, room_width + 134),");
+Rep("skeld_fx_Step_0","py: random(740),","py: random(room_height - 28),");
 src["vents_Create_0"]=Get("vents_Create_0")+"\nglobal.mp_map_vents(id);\n";
 Rep("skeld_fx_Step_0","if (irandom(110) == 0)","if (irandom(110) == 0 && global.mp_map == 0)");
 Rep("camera_Step_0","    if (room == Skeld)\n    {","    if (global.mp_side)\n    {\n        target_x = 3400 - (camera_get_view_width(cam) / 2);\n        target_y = 900 - (camera_get_view_height(cam) / 2);\n    }\n    else if (room == Skeld)\n    {");
@@ -287,13 +292,13 @@ MagickImage Trim(string f,int border=0){ var im=new MagickImage(Path.Combine(dir
     using var ha=new MagickImage(Path.Combine(dir,"hand.png")); c.Composite(ha,2,850,CompositeOperator.Copy);
     var cp2=AddPage(c); AddSpr("spr_mp_casino",1200,720,0,0,cp2,new List<(int x,int y)>{(2,2)}); AddSpr("spr_mp_ko",637,358,318,160,cp2,new List<(int x,int y)>{(1210,2)}); AddSpr("spr_mp_mario",24,32,12,32,cp2,ms); AddSpr("spr_mp_tiles",16,16,0,0,cp2,ts); AddSpr("spr_mp_deco",80,40,0,0,cp2,ds);
     AddSpr("spr_mp_hand",204,114,22,68,cp2,new List<(int x,int y)>{(2,850)}); }
-  using var mi=new MagickImage(Path.Combine(dir,"mira.png")); mi.Alpha(AlphaOption.Set); mi.ColorFuzz=new Percentage(3);
-  foreach(var q in new[]{(5,5),(600,300),(1100,500),(869,620),(430,700),(860,800),(5,970),(1195,960),(600,650),(300,960)}) mi.FloodFill(MagickColors.Transparent,q.Item1,q.Item2);
-  mi.BackgroundColor=MagickColors.Transparent; mi.Extent(1732,974,Gravity.Center); if(test) mi.Write("work/mira_preview.png",MagickFormat.Png32); var mp=new MagickImage(MagickColors.Transparent,4096,4096); mp.Composite(mi,2,2,CompositeOperator.Copy);
-  AddSpr("spr_mp_mira",(int)mi.Width,(int)mi.Height,0,0,AddPage(mp),new List<(int x,int y)>{(2,2)});
-  // white where the sky is, half size
-  using var ma2=(MagickImage)mi.Clone(); ma2.Alpha(AlphaOption.Extract); ma2.Negate(); using var wh=new MagickImage(MagickColors.White,ma2.Width,ma2.Height); wh.Alpha(AlphaOption.Set); wh.Composite(ma2,CompositeOperator.CopyAlpha); wh.Resize(new MagickGeometry(866,487){IgnoreAspectRatio=true}); if(test) wh.Write("work/mira_out.png",MagickFormat.Png32);
-  var mo=new MagickImage(MagickColors.Transparent,1024,512); mo.Composite(wh,2,2,CompositeOperator.Copy); AddSpr("spr_mp_mira_out",866,487,0,0,AddPage(mo),new List<(int x,int y)>{(2,2)});
+  // the full map, 2.5 times the old size. 3 vents are only in this game, so they get a copy of the lab's cover
+  using var mi=new MagickImage(Path.Combine(dir,"mira_full.png")); mi.Alpha(AlphaOption.Set);
+  { using var gr=(MagickImage)mi.Clone(); gr.Crop(new MagickGeometry(2359,1554,55,41)); gr.ResetPage(); using var mk2=new MagickImage(MagickColors.Black,55,41); new Drawables().FillColor(MagickColors.White).RoundRectangle(0,0,54,40,9,9).Draw(mk2); mk2.Alpha(AlphaOption.Off); gr.Composite(mk2,CompositeOperator.CopyAlpha);
+    foreach(var v in new[]{(869,190),(885,790),(780,765)}) mi.Composite(gr,(int)(v.Item1*3.4617)-27,(int)(v.Item2*3.4617)-20,CompositeOperator.Over); }
+  mi.Resize(new MagickGeometry(3000,2435){IgnoreAspectRatio=true});
+  { var mpg=new MagickImage(MagickColors.Transparent,4096,4096); mpg.Composite(mi,2,2,CompositeOperator.Copy); var mtx=AddPage(mpg); var msp=new UndertaleSprite(){ Name=Data.Strings.MakeString("spr_mp_mira"), Width=4330, Height=2435, MarginRight=4329, MarginBottom=2434, IsSpecialType=true, SVersion=heart.SVersion, GMS2PlaybackSpeed=heart.GMS2PlaybackSpeed, GMS2PlaybackSpeedType=heart.GMS2PlaybackSpeedType, SepMasks=heart.SepMasks };
+    var mit=new UndertaleTexturePageItem(){ Name=new UndertaleString("PageItem "+Data.TexturePageItems.Count), SourceX=2, SourceY=2, SourceWidth=3000, SourceHeight=2435, TargetX=665, TargetY=0, TargetWidth=3000, TargetHeight=2435, BoundingWidth=4330, BoundingHeight=2435, TexturePage=mtx }; Data.TexturePageItems.Add(mit); msp.Textures.Add(new UndertaleSprite.TextureEntry(){Texture=mit}); Data.Sprites.Add(msp); tg.Sprites.Add(new UndertaleResourceById<UndertaleSprite, UndertaleChunkSPRT>(msp)); }
 }
 foreach(var sn in new[]{"snd_husk","snd_kd_intro","snd_kd_death","snd_kd_go1","snd_kd_go2","snd_kd_go3","snd_kd_laugh1","snd_kd_laugh2","snd_kd_laugh3","snd_kd_laugh4","snd_m_jump","snd_m_stomp","snd_m_bump","snd_m_hurt","snd_m_grow","snd_m_fire","snd_m_dead"}) { var hs=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,sn+".ogg")) }; Data.EmbeddedAudio.Add(hs); var like=Data.Sounds.ByName("snd_huh");
   Data.Sounds.Add(new UndertaleSound(){ Name=Data.Strings.MakeString(sn), Type=Data.Strings.MakeString(".ogg"), File=Data.Strings.MakeString(sn+".ogg"), Flags=UndertaleSound.AudioEntryFlags.IsCompressed|UndertaleSound.AudioEntryFlags.Regular, Volume=0.8f, Pitch=like.Pitch, Effects=0, AudioFile=hs, AudioID=Data.EmbeddedAudio.Count-1, AudioGroup=like.AudioGroup, GroupID=like.GroupID }); }

@@ -188,6 +188,18 @@ mp_husk_spr = function(arg0, arg1, arg2, arg3)
             draw_sprite_ext(spr_mp_husktex, 0, i * 256 * arg2, j * 256 * arg2, arg2, arg2, 0, arg3, 1);
         }
     }
+    // the texture is really dark, so it goes on again as light
+    gpu_set_blendmode_ext_sepalpha(bm_dest_alpha, bm_one, bm_zero, bm_one);
+    repeat ((arg0 == spr_skin_visor) ? 2 : 1)
+    {
+        for (var i = 0; i < (_w / (256 * arg2)); i++)
+        {
+            for (var j = 0; j < (_h / (256 * arg2)); j++)
+            {
+                draw_sprite_ext(spr_mp_husktex, 0, i * 256 * arg2, j * 256 * arg2, arg2, arg2, 0, arg3, 0.9);
+            }
+        }
+    }
     gpu_set_blendmode(bm_normal);
     surface_reset_target();
     var _spr = sprite_create_from_surface(_s, 0, 0, _w, _h, false, false, _ox, _oy);
