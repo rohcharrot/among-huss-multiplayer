@@ -873,6 +873,37 @@ mp_short_tick = function(arg0)
     }
 };
 
+// the short covers everything but these: kreekcraft, the soul box and femme soule
+mp_short_over = function(arg0, arg1)
+{
+    if (mp_short.win)
+    {
+        exit;
+    }
+    var _photo = global.whip_photo;
+    global.whip_photo = true;
+    with (obj_kreekcraft)
+    {
+        event_perform(ev_draw, ev_gui);
+    }
+    with (obj_popups)
+    {
+        // only the box, the ads stay behind the short
+        var _ads = popups;
+        popups = [];
+        event_perform(ev_draw, ev_gui);
+        popups = _ads;
+    }
+    global.whip_photo = _photo;
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+    draw_set_font(fnt_pink);
+    draw_set_valign(fa_middle);
+    mp_femme_draw(arg0, arg1);
+    mp_pause_draw(arg0, arg1);
+    draw_set_halign(fa_left);
+};
+
 mp_short_draw = function(arg0, arg1)
 {
     if (mp_short == undefined)
@@ -885,7 +916,7 @@ mp_short_draw = function(arg0, arg1)
         if (_s.time > 0.3 && _s.time < 3)
         {
             draw_set_halign(fa_center);
-            menu_text(arg0 / 2, 610, "NO MORE FULLSCREEN", 40, 5298175);
+            menu_text(arg0 / 2, 170, "NO MORE FULLSCREEN", 40, 5298175);
         }
         exit;
     }
@@ -1575,15 +1606,51 @@ mp_foes_reset = function()
 };
 
 // ================= NO MORE FULLSCREEN =================
-// the game turns into a small window on ur desktop, but the foes dont care about the window
-mp_win_forced = false;
-mp_win_safe = false;
+// the real window gets small and follows u, and the foes walk out of it over ur desktop.
+// huss_window.dll draws the see-through layer (the code is in huss_window.c)
+mp_win_step = 0;
+mp_win_full = false;
 mp_win_surf = -1;
+mp_win_buf = -1;
 mp_win_x = 683;
 mp_win_y = 384;
+mp_win_tick = 0;
+mp_win_ok = 0;
+mp_win_lib = undefined;
+
+mp_win_load = function()
+{
+    if (mp_win_lib != undefined)
+    {
+        exit;
+    }
+    mp_win_lib = -1;
+    if (!file_exists("huss_window.dll"))
+    {
+        exit;
+    }
+    var _f = "huss_window.dll";
+    mp_win_lib =
+    {
+        get: external_define(_f, "hw_get", dll_cdecl, ty_real, 1, ty_real),
+        start: external_define(_f, "hw_start", dll_cdecl, ty_real, 0),
+        move: external_define(_f, "hw_move", dll_cdecl, ty_real, 4, ty_real, ty_real, ty_real, ty_real),
+        hide: external_define(_f, "hw_hide", dll_cdecl, ty_real, 0),
+        stop: external_define(_f, "hw_end", dll_cdecl, ty_real, 0),
+        layer: external_define(_f, "hw_layer", dll_cdecl, ty_real, 4, ty_real, ty_real, ty_real, ty_real),
+        show: external_define(_f, "hw_show", dll_cdecl, ty_real, 1, ty_string)
+    };
+};
 
 mp_win_go = function()
 {
+    mp_win_load();
+    if (!is_struct(mp_win_lib))
+    {
+        // the helper file is missing, so its a short instead
+        mp_short_go();
+        exit;
+    }
     mp_short =
     {
         time: 0,
@@ -1592,82 +1659,133 @@ mp_win_go = function()
     };
     mp_win_x = 683;
     mp_win_y = 384;
-    if (!window_get_fullscreen() && !mp_win_safe)
+    mp_win_step = 1;
+    mp_win_full = window_get_fullscreen();
+    if (mp_win_full)
     {
-        mp_win_forced = true;
-        window_set_fullscreen(true);
+        window_set_fullscreen(false);
     }
     audio_sound_pitch(audio_play_sound(snd_huh, 1, false), 0.8);
 };
 
-// after the event the players own setting comes back
+// runs every frame. true while the window is small
 mp_win_on = function()
 {
-    var _on = mp_short != undefined && mp_short.win && mode == "off" && !mp_paused && room == Skeld && instance_exists(obj_player);
-    if (mp_win_forced && (mp_short == undefined || !mp_short.win))
+    if (mp_win_step == 0)
     {
-        mp_win_forced = false;
-        window_set_fullscreen(fullscreen);
+        return false;
     }
-    return _on;
+    if (mp_short == undefined || !mp_short.win || room != Skeld || mp_over)
+    {
+        // everything back to how it was
+        if (mp_win_step == 2)
+        {
+            external_call(mp_win_lib.stop);
+        }
+        mp_win_step = 0;
+        if (mp_win_full)
+        {
+            window_set_fullscreen(true);
+        }
+        if (mp_short != undefined && mp_short.win)
+        {
+            mp_short = undefined;
+            mp_short_wait = random_range(55, 95);
+        }
+        if (surface_exists(mp_win_surf))
+        {
+            surface_free(mp_win_surf);
+        }
+        if (mp_win_buf != -1)
+        {
+            buffer_delete(mp_win_buf);
+            mp_win_buf = -1;
+        }
+        return false;
+    }
+    if (mp_win_step == 1)
+    {
+        if (mp_short.time < 0.35 || window_get_fullscreen())
+        {
+            return false;
+        }
+        external_call(mp_win_lib.start);
+        mp_win_step = 2;
+    }
+    if (mode != "off" || mp_paused || !instance_exists(obj_player))
+    {
+        external_call(mp_win_lib.hide);
+        return false;
+    }
+    return true;
 };
 
-mp_win_desk = function()
+mp_win_post = function()
 {
-    // a desktop that looks like windows
-    draw_rectangle_color(0, 0, 1366, 768, #00101F, #0A3F70, #0B4F86, #001A33, false);
-    gpu_set_blendmode(bm_add);
-    for (var i = 0; i < 5; i++)
-    {
-        var _to = -120 + (i * 230);
-        draw_triangle_color(930, 250 + (i * 55), 930, 300 + (i * 55), -60, _to, #0F4B78, #0F4B78, c_black, false);
-    }
-    draw_circle_color(1080, 384, 420, #0F5A8C, c_black, false);
-    gpu_set_blendmode(bm_normal);
-    for (var i = 0; i < 4; i++)
-    {
-        var _x = 940 + ((i % 2) * 142);
-        var _y = 250 + ((i div 2) * 138);
-        draw_rectangle_color(_x, _y, _x + 132, _y + 128, #50BEE6, #A0EBFF, #82D7F8, #3CA0D2, false);
-    }
-    draw_rectangle_color(0, 728, 1366, 768, #14161E, #14161E, #14161E, #14161E, false);
-    for (var i = 0; i < 4; i++)
-    {
-        var _x = 14 + ((i % 2) * 10);
-        var _y = 739 + ((i div 2) * 10);
-        draw_rectangle_color(_x, _y, _x + 8, _y + 8, #5AC8FF, #5AC8FF, #5AC8FF, #5AC8FF, false);
-    }
-    draw_rectangle_color(48, 730, 92, 767, #32343E, #32343E, #32343E, #32343E, false);
-    draw_rectangle_color(48, 765, 92, 767, #5AC8FF, #5AC8FF, #5AC8FF, #5AC8FF, false);
-    mp_fit(spr_amogu, 70, 747, 28);
-};
-
-// arg0-3: where the picture is on the screen
-mp_win_post = function(arg0, arg1, arg2, arg3)
-{
+    var _lib = mp_win_lib;
     var _cam = view_camera[1];
-    var _cw = camera_get_view_width(_cam);
-    var _ch = camera_get_view_height(_cam);
     var _aw = surface_get_width(application_surface);
     var _ah = surface_get_height(application_surface);
-    var _k = clamp(mp_short.time / 0.6, 0, 1) * clamp((mp_short.long - mp_short.time) / 0.5, 0, 1);
-    _k = _k * _k * (3 - (2 * _k));
-    var _hw = lerp(683, 310, _k);
-    var _hh = lerp(384, 195, _k);
+    // where the picture would be if the game was still fullscreen
+    var _mw = external_call(_lib.get, 2);
+    var _mh = external_call(_lib.get, 3);
+    if (_mw < 100 || _mh < 100)
+    {
+        exit;
+    }
+    var _s = min(_mw / 1366, _mh / 768);
+    var _cw = round(1366 * _s);
+    var _ch = round(768 * _s);
+    var _cx = external_call(_lib.get, 0) + round((_mw - _cw) / 2);
+    var _cy = external_call(_lib.get, 1) + round((_mh - _ch) / 2);
     // the window follows the player around the desktop
-    var _px = ((obj_player.x - camera_get_view_x(_cam)) / _cw) * 1366;
-    var _py = ((obj_player.y - camera_get_view_y(_cam)) / _ch) * 768;
+    var _px = ((obj_player.x - camera_get_view_x(_cam)) / camera_get_view_width(_cam)) * 1366;
+    var _py = ((obj_player.y - camera_get_view_y(_cam)) / camera_get_view_height(_cam)) * 768;
     mp_win_x = lerp(mp_win_x, _px, 0.12);
     mp_win_y = lerp(mp_win_y, _py, 0.12);
-    var _x = clamp(mp_win_x, _hw, 1366 - _hw);
-    var _y = clamp(mp_win_y, _hh + (30 * _k), 768 - _hh);
-    if (!surface_exists(mp_win_surf) || surface_get_width(mp_win_surf) != _aw || surface_get_height(mp_win_surf) != _ah)
+    var _w = round(_cw / 2);
+    var _h = round(_ch / 2);
+    var _x = round(clamp((mp_win_x * _s) - (_w / 2), 8, _cw - _w - 8));
+    var _y = round(clamp((mp_win_y * _s) - (_h / 2), 40, _ch - _h - 8));
+    if (external_call(_lib.get, 4) != (_cx + _x) || external_call(_lib.get, 5) != (_cy + _y) || external_call(_lib.get, 6) != _w)
+    {
+        external_call(_lib.move, _cx + _x, _cy + _y, _w, _h);
+    }
+    // the window shows only its own part of the map
+    var _ww = max(1, window_get_width());
+    var _wh = max(1, window_get_height());
+    draw_clear(c_black);
+    gpu_set_tex_filter(true);
+    gpu_set_blendenable(false);
+    draw_surface_part_ext(application_surface, (_x / _cw) * _aw, (_y / _ch) * _ah, _aw / 2, _ah / 2, 0, 0, _ww / (_aw / 2), _wh / (_ah / 2), c_white, 1);
+    gpu_set_blendenable(true);
+    gpu_set_tex_filter(false);
+    if (!window_has_focus())
+    {
+        external_call(_lib.hide);
+        exit;
+    }
+    // the desktop layer, every second frame
+    mp_win_tick++;
+    if ((mp_win_tick % 2) == 0)
+    {
+        exit;
+    }
+    if (!surface_exists(mp_win_surf) || surface_get_width(mp_win_surf) != _cw || surface_get_height(mp_win_surf) != _ch)
     {
         if (surface_exists(mp_win_surf))
         {
             surface_free(mp_win_surf);
         }
-        mp_win_surf = surface_create(_aw, _ah);
+        mp_win_surf = surface_create(_cw, _ch);
+    }
+    if (mp_win_buf == -1 || buffer_get_size(mp_win_buf) != (_cw * _ch * 4))
+    {
+        if (mp_win_buf != -1)
+        {
+            buffer_delete(mp_win_buf);
+        }
+        mp_win_buf = buffer_create(_cw * _ch * 4, buffer_fixed, 1);
     }
     // every foe again, without the map behind them
     surface_set_target(mp_win_surf);
@@ -1692,44 +1810,19 @@ mp_win_post = function(arg0, arg1, arg2, arg3)
     }
     mp_world_draw();
     gpu_set_blendmode(bm_normal);
-    gpu_set_blendenable(true);
     draw_set_alpha(1);
     draw_set_color(c_white);
     surface_reset_target();
-    var _was = matrix_get(matrix_world);
-    matrix_set(matrix_world, matrix_build(arg0, arg1, 0, 0, 0, 0, arg2 / 1366, arg3 / 768, 1));
-    gpu_set_tex_filter(true);
-    mp_win_desk();
-    var _l = _x - _hw;
-    var _t = _y - _hh;
-    if (_k > 0.02)
+    // nothing over the inside of the window, the game draws that itself
+    var _hole = surface_create(_w, _h);
+    surface_set_target(_hole);
+    draw_clear_alpha(c_black, 0);
+    surface_reset_target();
+    surface_copy(mp_win_surf, _x, _y, _hole);
+    surface_free(_hole);
+    buffer_get_surface(mp_win_buf, mp_win_surf, 0);
+    if (external_call(_lib.layer, _cx, _cy, _cw, _ch) > 0)
     {
-        draw_set_alpha(0.35 * _k);
-        draw_rectangle_color(_l - 8, _t - 32, _l + (_hw * 2) + 10, _t + (_hh * 2) + 12, c_black, c_black, c_black, c_black, false);
-        draw_set_alpha(1);
-        draw_rectangle_color(_l - 2, _t - (30 * _k), _l + (_hw * 2) + 1, _t + (_hh * 2) + 1, #F0F0F0, #F0F0F0, #F0F0F0, #F0F0F0, false);
+        mp_win_ok = external_call(_lib.show, buffer_get_address(mp_win_buf));
     }
-    gpu_set_blendenable(false);
-    draw_surface_part_ext(application_surface, (_l / 1366) * _aw, (_t / 768) * _ah, ((_hw * 2) / 1366) * _aw, ((_hh * 2) / 768) * _ah, _l, _t, 1366 / _aw, 768 / _ah, c_white, 1);
-    gpu_set_blendenable(true);
-    if (_k > 0.9)
-    {
-        var _r = _l + (_hw * 2);
-        var _b = _t - 15;
-        mp_fit(spr_amogu, _l + 16, _b, 22);
-        draw_set_font(fnt_pink);
-        draw_set_halign(fa_left);
-        draw_set_valign(fa_middle);
-        var _size = 15 / max(1, string_height("A"));
-        draw_text_transformed_color(_l + 32, _b, "Among Huss", _size, _size, 0, c_black, c_black, c_black, c_black, 1);
-        draw_rectangle_color(_r - 44, _t - 30, _r + 1, _t - 1, #E81123, #E81123, #E81123, #E81123, false);
-        draw_line_width_color(_r - 27, _b - 5, _r - 17, _b + 5, 2, c_white, c_white);
-        draw_line_width_color(_r - 27, _b + 5, _r - 17, _b - 5, 2, c_white, c_white);
-        draw_rectangle_color(_r - 73, _b - 5, _r - 63, _b + 5, c_black, c_black, c_black, c_black, true);
-        draw_line_width_color(_r - 119, _b, _r - 108, _b, 2, c_black, c_black);
-    }
-    // the foes go over everything, also over the edge of the window
-    draw_surface_stretched_ext(mp_win_surf, 0, 0, 1366, 768, c_white, _k);
-    gpu_set_tex_filter(false);
-    matrix_set(matrix_world, _was);
 };

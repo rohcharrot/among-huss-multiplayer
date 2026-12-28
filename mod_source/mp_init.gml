@@ -2136,10 +2136,6 @@ mp_hud = function(arg0, arg1)
     }
     draw_set_font(fnt_pink);
     draw_set_valign(fa_middle);
-    if (!mp_paused)
-    {
-        mp_short_draw(arg0, arg1);
-    }
     mp_pause_draw(arg0, arg1);
     draw_set_halign(fa_left);
     var _y = 142;
@@ -2194,6 +2190,11 @@ mp_hud = function(arg0, arg1)
     }
     mp_foes_draw(arg0, arg1);
     mp_b_hud(arg0, arg1);
+    if (!mp_paused && mp_short != undefined)
+    {
+        mp_short_draw(arg0, arg1);
+        mp_short_over(arg0, arg1);
+    }
     mp_vote_draw(arg0, arg1);
     mp_intro_draw(arg0, arg1);
     draw_set_halign(fa_center);
