@@ -17,8 +17,10 @@ Close the game and double-click `Update.bat`. This repo is private, so do this o
 
 ## Bosses
 - Round 16: Roaring Knight
-- Round 25: Evil Scary
+- Round 25: Evil Scary (on the map: get every amogu while it hunts you)
 - Round 35: King Dice (hold right click to shoot)
 - Round 45: Mario (run into his side, don't get jumped on)
 
 Every 10th round is a special round.
+
+After round 50 the map switches. After each boss you remove one thing for good, then take a greater curse.

@@ -370,6 +370,10 @@ global.mp_no_snacks = function()
 // curse: only see whats near u
 global.mp_dark = function()
 {
+    if (global.mp_on)
+    {
+        mp_world_draw();
+    }
     if (!global.mp_on || (mp_have[20] <= 0 && global.mp_sp != 4) || mp_vote != undefined || !instance_exists(obj_player) || obj_player.intro_freeze > 0)
     {
         exit;
@@ -428,7 +432,7 @@ global.mp_boss_hp = function()
     mp_stats(0);
     with (obj_knight)
     {
-        knight_max_health = round(640 * (1 + (0.8 * (other.mp_count() - 1))));
+        knight_max_health = round(860 * (1 + (0.8 * (other.mp_count() - 1))) * (1 + (0.4 * other.mp_have[47])));
         knight_health = knight_max_health;
     }
     mp_shield = mp_have[4];
@@ -631,6 +635,7 @@ mp_more_reset = function()
     }
     mp_lms_set(false);
     mp_extra_reset();
+    mp_foes_reset();
     mp_help = 0;
     mp_bx = -9999;
     mp_k_queue = [];

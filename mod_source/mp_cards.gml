@@ -3,7 +3,7 @@
 mp_vote_open = 1.9;
 mp_vote_long = 12;
 mp_vote_reveal = 3.2;
-// the last number: 0 good card, 1 early curse, 2 late curse
+// the last number: 0 good card, 1 early curse, 2 late curse, 3 greater curse
 mp_card = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7 = 0)
 {
     return 
@@ -59,7 +59,16 @@ mp_card("BIG OUCH", "25% chance that a hit", "takes 2 hearts", spr_playerded, sp
 mp_card("HUSK EXPRESS", "a husk always follows u,", "1 second closer", spr_mp_husk, spr_mp_husk, #DC46FF, 1, 2),
 mp_card("BLOOD PRICE", "every round starts with", "1 heart less", spr_heart, spr_sword, #FF1E3C, 1, 2),
 mp_card("BAD KNEES", "u can only dash once", "every 2.5 seconds", spr_cyan, spr_playerded, #FF5A46, 1, 2),
-mp_card("WRONG WAY", "every 20 seconds ur controls", "are backwards for 3 seconds", spr_brainofgoonulu, spr_dead, #FF4678, 1, 2)];
+mp_card("WRONG WAY", "every 20 seconds ur controls", "are backwards for 3 seconds", spr_brainofgoonulu, spr_dead, #FF4678, 1, 2),
+mp_card("BIGGER MAP", "the whole map gets", "25% bigger", spr_vent, spr_aura, #C850FF, 2, 3),
+mp_card("EXTRA GUEST", "every round 1 more random", "foe comes along", spr_spamton, spr_yharon, #D246FF, 2, 3),
+mp_card("TAX DAY", "the 2 cards u have the most", "of both lose a level", spr_burgersauce, spr_tennaenter, #BE5AFF, 3, 3),
+mp_card("HURRY UP", "every round has a timer. after", "that u lose hearts until its over", spr_amogu, spr_dead, #DC3CFF, 1, 3),
+mp_card("LAVA SHOES", "if u stand still for 4 seconds", "u lose a heart", spr_crewmate, spr_lemonsplat, #FF46DC, 1, 3),
+mp_card("FULL POCKETS", "every amogu u grab makes u", "slower for a second", spr_amogu, spr_camel, #B464FF, 1, 3),
+mp_card("BOSS BUFFET", "every boss is", "40% stronger", spr_roaringknight, spr_burgersauce, #C83CFF, 2, 3),
+mp_card("AMOGU FLOOD", "35% more amogus", "every round", spr_amogu, spr_jellygooby, #E650FF, 2, 3),
+mp_card("SCARY VISITS", "evil scary runs past u", "every 30 seconds", spr_mp_evil, spr_eyeMAD, #FF32C8, 1, 3)];
 mp_evil_every = 3;
 mp_late_from = 15;
 mp_vote_stage = 0;
@@ -82,22 +91,20 @@ mp_cards_reset = function()
 };
 mp_cards_reset();
 
-mp_amogu_old = global.amogu_for_round;
 global.amogu_for_round = function(arg0)
 {
-    var _n = mp_amogu_old(arg0);
+    // mira is a lot bigger, so it gets a lot more
+    var _all = global.mp_amogu_all;
+    var _n = round(lerp(min((global.mp_map == 1) ? 125 : 80, _all), _all, clamp((arg0 - 1) / 8, 0, 1)));
     if (!global.mp_on)
     {
         return _n;
     }
-    if (global.mp_sp >= 100)
+    if (global.mp_sp > 100)
     {
         return 1;
     }
-    if (mp_have[31] > 0)
-    {
-        _n = min(array_length(global.amogu_positions), round(_n * (1 + (0.15 * mp_have[31]))));
-    }
+    _n = min(400, round(_n * (1 + (0.15 * mp_have[31]) + (0.35 * mp_have[48]))));
     return (mp_less == arg0) ? max(20, round(_n * 0.7)) : _n;
 };
 
@@ -192,7 +199,7 @@ mp_card_apply = function(arg0)
         case 8:
             // boss rounds have no amogus, so save it for the one after
             mp_less = mp_round + 1;
-            while (mp_was_boss(mp_less))
+            while (mp_was_boss(mp_less) && !mp_is_evil(mp_less))
             {
                 mp_less++;
             }
@@ -205,6 +212,9 @@ mp_card_apply = function(arg0)
             break;
         case 13:
             audio_play_sound(snd_heart, 1, false);
+            break;
+        case 43:
+            mp_tax();
             break;
     }
 };
@@ -227,6 +237,15 @@ mp_can = function(arg0)
         case 26:
         case 32:
             return !mp_foe_banned(obj_pink);
+        case 43:
+            for (var i = 0; i < array_length(mp_deck); i++)
+            {
+                if (mp_deck[i].when == 0 && mp_have[i] > 0)
+                {
+                    return true;
+                }
+            }
+            return false;
     }
     return true;
 };
@@ -235,9 +254,9 @@ mp_can = function(arg0)
 mp_deal = function(arg0)
 {
     // the later curses are worse. if we run out of them, take from the other pile
-    var _want = arg0 ? ((mp_round >= mp_late_from) ? 2 : 1) : 0;
+    var _want = (arg0 == 3) ? 3 : ((arg0 == 1) ? ((mp_round >= mp_late_from) ? 2 : 1) : 0);
     var _can = [];
-    repeat (arg0 ? 2 : 1)
+    repeat ((arg0 == 1) ? 2 : 1)
     {
         for (var i = 0; i < array_length(mp_deck); i++)
         {
@@ -264,16 +283,18 @@ mp_deal = function(arg0)
 // starts the next vote of this break. true = nothing left to vote on
 mp_vote_next = function()
 {
-    while (mp_vote_stage < 3)
+    while (mp_vote_stage < 4)
     {
-        // after a boss: remove something. then a card. then sometimes a curse
-        var _evil = (mp_vote_stage == 0) ? 2 : ((mp_vote_stage == 2) ? 1 : 0);
+        // after a boss: remove something, then a greater curse. then a card. then sometimes a curse
+        var _order = [2, 3, 0, 1];
+        var _evil = _order[mp_vote_stage];
+        var _boss = mp_was_boss(mp_round);
         mp_vote_stage++;
-        if ((_evil == 1 && (mp_round % mp_evil_every) != 0) || (_evil == 2 && !mp_was_boss(mp_round)))
+        if ((_evil == 1 && (_boss || (mp_round % mp_evil_every) != 0)) || (_evil >= 2 && !_boss))
         {
             continue;
         }
-        var _cards = (_evil == 2) ? mp_ban_list() : mp_deal(_evil == 1);
+        var _cards = (_evil == 2) ? mp_ban_list() : mp_deal(_evil);
         if (array_length(_cards) > 0)
         {
             mp_all(
@@ -585,7 +606,7 @@ mp_card_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6)
     var _s = 300 / sprite_get_width(spr_mp_card);
     gpu_set_tex_filter(true);
     var _evil = _c.when > 0;
-    draw_sprite_ext(spr_mp_card, (_front ? 1 : 0) + (_evil ? 2 : 0), 0, 0, _s, _s, 0, _front ? (_evil ? #A03232 : merge_color(_c.tint, c_white, 0.12)) : c_white, draw_get_alpha());
+    draw_sprite_ext(spr_mp_card, (_front ? 1 : 0) + (_evil ? 2 : 0), 0, 0, _s, _s, 0, _front ? (_evil ? ((_c.when == 3) ? #8232AA : #A03232) : merge_color(_c.tint, c_white, 0.12)) : c_white, draw_get_alpha());
     if (_front)
     {
         if (!_evil)
@@ -638,8 +659,8 @@ mp_vote_draw = function(arg0, arg1)
     var _open = _v.time >= mp_vote_open;
     if (_v.won == -1)
     {
-        menu_text(arg0 / 2, 62, _v.evil ? "PICK A CURSE" : "PICK A CARD", 58, _v.evil ? 3984895 : 16777215);
-        menu_text(arg0 / 2, 108, _open ? ((_v.evil ? "sorry but u have to take one   " : "the whole team gets the winner   ") + string(max(0, ceil((mp_vote_open + _v.long) - _v.time)))) : (_v.evil ? ((mp_round >= mp_late_from) ? "late game curses. good luck" : "evil cards") : "card of hussing"), 22, 5298175);
+        menu_text(arg0 / 2, 62, (_v.evil == 3) ? "PICK A GREATER CURSE" : (_v.evil ? "PICK A CURSE" : "PICK A CARD"), 58, (_v.evil == 3) ? 16731846 : (_v.evil ? 3984895 : 16777215));
+        menu_text(arg0 / 2, 108, _open ? ((_v.evil ? "sorry but u have to take one   " : "the whole team gets the winner   ") + string(max(0, ceil((mp_vote_open + _v.long) - _v.time)))) : ((_v.evil == 3) ? "the boss left u a present" : (_v.evil ? ((mp_round >= mp_late_from) ? "late game curses. good luck" : "evil cards") : "card of hussing")), 22, 5298175);
     }
     for (var i = 0; i < _v.n; i++)
     {

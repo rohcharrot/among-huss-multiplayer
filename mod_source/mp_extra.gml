@@ -21,6 +21,12 @@ mp_was_boss = function(arg0)
     return arg0 == 16 || arg0 == 25 || arg0 == 35 || (arg0 >= 45 && (arg0 % 10) == 5);
 };
 
+// evil scary comes to the map, so that round still has amogus
+mp_is_evil = function(arg0)
+{
+    return arg0 >= 25 && (arg0 % 10) == 5 && (((arg0 - 25) div 10) % 3) == 0;
+};
+
 mp_foe_banned = function(arg0)
 {
     return array_contains(mp_ban_foes, arg0) || (arg0 == obj_eyeofcthuluMAD && array_contains(mp_ban_foes, obj_eyeofcthulu));
@@ -90,6 +96,7 @@ mp_round_heal = function()
 mp_round_extras = function()
 {
     mp_trail_reset();
+    mp_new_round();
     mp_cold = (mp_have[34] > 0) ? 5 : 0;
     mp_flip_wait = 14;
     if (global.mp_down)
@@ -129,6 +136,7 @@ global.mp_spawned = function(arg0)
     {
         arg0.make_foe(obj_mp_husk, 0, false);
     }
+    mp_guests(arg0);
 };
 
 mp_sp_start = function()
@@ -148,6 +156,10 @@ mp_sp_start = function()
     mp_round_heal();
     if (global.mp_sp >= 100)
     {
+        if (global.mp_sp == 100)
+        {
+            mp_round_extras();
+        }
         mp_b_begin(global.mp_sp);
         exit;
     }
@@ -196,7 +208,14 @@ mp_intro_tick = function(arg0)
     {
         if (global.mp_sp == 100)
         {
-            audio_sound_pitch(audio_play_sound((_i.step == 1) ? snd_AHHHHHHHHHHH : snd_warning, 1, false), (_i.step == 1) ? 1.5 : 0.6);
+            if (_i.step == 1)
+            {
+                mp_scary(1);
+            }
+            else if (_i.step == 0)
+            {
+                audio_sound_pitch(audio_play_sound(snd_warning, 1, false), 0.6);
+            }
         }
         else
         {
@@ -261,7 +280,7 @@ mp_intro_draw = function(arg0, arg1)
         menu_text(_mx, arg1 * 0.8, "IT IS EVIL AND SCARY", 84 + (4 * sin(_t * 20)), 255);
         if (_t > 2)
         {
-            menu_text(_mx, arg1 * 0.92, "ROUND " + string(mp_round) + ": taunt close to it to hurt it. parry it to hurt it a lot", 28, 16777215);
+            menu_text(_mx, arg1 * 0.92, "ROUND " + string(mp_round) + ": GET EVERY AMOGU. step aside when it charges, a good taunt stuns it", 28, 16777215);
         }
         draw_set_alpha(1);
         exit;
@@ -353,6 +372,10 @@ mp_stats = function(arg0)
     mp_cold = max(0, mp_cold - arg0);
     mp_wind = max(0, mp_wind - arg0);
     mp_dash_wait = max(0, mp_dash_wait - arg0);
+    if (mp_pocket > 0 && _h[46] > 0)
+    {
+        _run *= 0.75;
+    }
     if (mp_cold > 0)
     {
         _run *= 0.55;
@@ -492,7 +515,7 @@ mp_ban_list = function()
     {
         for (var i = 0; i < array_length(mp_deck); i++)
         {
-            if (!mp_ban_cards[i] && (mp_deck[i].when > 0) == (k == 1) && (mp_have[i] > 0 || mp_can(i)))
+            if ((mp_deck[i].when != 3 || mp_have[i] > 0) && !mp_ban_cards[i] && (mp_deck[i].when > 0) == (k == 1) && (mp_have[i] > 0 || mp_can(i)))
             {
                 array_push(_out, i);
             }
@@ -522,8 +545,8 @@ mp_item_pic = function(arg0)
     }
     if (arg0 >= 1000)
     {
-        var _pics = [spr_flowerynonono, spr_yharon, spr_gerson, spr_eye, spr_cutefemboy, spr_tennaenter, spr_spamton, spr_pinkquestion, spr_mp_husk];
-        return _pics[clamp(arg0 - 1000, 0, 8)];
+        var _pics = [spr_flowerynonono, spr_yharon, spr_gerson, spr_eye, spr_cutefemboy, spr_tennaenter, spr_spamton, spr_pinkquestion, spr_mp_husk, spr_femmesoule, spr_mp_simon, spr_mp_qte];
+        return _pics[clamp(arg0 - 1000, 0, 11)];
     }
     return mp_deck[arg0].a;
 };
@@ -703,6 +726,12 @@ mp_trail_tick = function(arg0)
 
 global.mp_husk_step = function(arg0)
 {
+    if (mp_husk_look == undefined)
+    {
+        // the same look as the "..?" color
+        mp_husk_look = mp_new(-1, -1);
+        mp_dress(mp_husk_look, "HUSK", mp_husk_col, "", "", 0, 0);
+    }
     with (arg0)
     {
         if (!variable_instance_exists(id, "no"))
@@ -710,12 +739,13 @@ global.mp_husk_step = function(arg0)
             no = instance_number(obj_mp_husk) - 1;
             at = 0;
             here = false;
+            moved = 0;
             swing = random(10);
         }
         swing += 0.2;
         var _m = other;
         var _gap = (global.mp_sp == 2) ? 0.5 : 1;
-        wait = max(0.8, ((global.by_mode(2.6, 1.9, 1.5) + (1.2 * _m.mp_have[28])) - (0.6 * _m.mp_have[37]))) + (no * _gap);
+        wait = max(0.7, ((global.by_mode(1.9, 1.3, 1.05) + (1.2 * _m.mp_have[28])) - (0.6 * _m.mp_have[37]))) + (no * _gap);
         var _t = _m.mp_trail_time - wait;
         var _n = array_length(_m.mp_trail);
         if (_n == 0 || at >= _n)
@@ -737,6 +767,8 @@ global.mp_husk_step = function(arg0)
             at++;
         }
         var _s = _m.mp_trail[at];
+        // it walks like a crewmate, so remember if it moves
+        moved = (point_distance(x, y, _s[1], _s[2]) > 0.3) ? 6 : max(0, moved - 1);
         x = _s[1];
         y = _s[2];
         image_xscale = (_s[3] < 0) ? -1 : 1;
@@ -760,6 +792,12 @@ global.mp_husk_draw = function(arg0)
             exit;
         }
         var _m = other;
+        var _l = _m.mp_husk_look;
+        if (_l == undefined || !sprite_exists(_l.spr) || !sprite_exists(_l.wlk))
+        {
+            exit;
+        }
+        gpu_set_tex_filter(true);
         if (!here)
         {
             // shows where it is about to come out
@@ -768,22 +806,29 @@ global.mp_husk_draw = function(arg0)
             {
                 var _s = _m.mp_trail[0];
                 global.ink_ring(_s[1], _s[2] + 6, 8 + (_left * 14), 3, #B43CFF, 1.4, 6);
-                draw_sprite_ext(spr_mp_husk, 0, _s[1], _s[2] - 2, 0.1, 0.1, random_range(-6, 6), c_black, 0.5 * (1.3 - _left));
+                draw_sprite_ext(_l.spr, 0, _s[1], _s[2], 0.208, 0.208, 0, c_black, 0.5 * (1.3 - _left));
             }
-            exit;
         }
-        if (under)
+        else if (!under)
         {
-            exit;
+            gpu_set_blendmode(bm_add);
+            draw_circle_color(x, y + 2, 26, #500F82, c_black, false);
+            gpu_set_blendmode(bm_normal);
+            if (moved > 0)
+            {
+                draw_sprite_ext(_l.wlk, floor(swing * 5) % 4, x, y, 0.239 * image_xscale, 0.239, 0, c_white, 1);
+            }
+            else
+            {
+                draw_sprite_ext(_l.spr, 0, x, y, 0.208 * image_xscale, 0.208, 0, c_white, 1);
+            }
         }
-        gpu_set_tex_filter(true);
-        draw_sprite_ext(spr_mp_husk, 0, x, (y - 4) - (abs(sin(swing)) * 3), 0.105 * image_xscale, 0.105, sin(swing) * 9, c_white, 1);
         gpu_set_tex_filter(false);
     }
 };
 
 // ================= BOSSES IN THEIR OWN ARENA =================
-mp_ax = 3400;
+mp_ax = 6600;
 mp_ay = 900;
 mp_b = undefined;
 mp_bp = [];
@@ -823,7 +868,7 @@ mp_b_begin = function(arg0)
     mp_b_clean();
     var _again = max(0, (mp_round - 25) div 30);
     var _many = 1 + (0.8 * (mp_count() - 1));
-    var _hp = round(((arg0 == 100) ? 330 : 420) * _many * global.by_mode(0.65, 1, 1.3) * (1 + (0.4 * _again)));
+    var _hp = round(((arg0 == 100) ? 330 : 420) * _many * global.by_mode(0.65, 1, 1.3) * (1 + (0.4 * _again)) * (1 + (0.4 * mp_have[47])));
     mp_b = 
     {
         kind: arg0,
@@ -860,6 +905,12 @@ mp_b_begin = function(arg0)
     mp_bp = [];
     mp_shots = [];
     mp_b_bag = [];
+    if (arg0 == 100)
+    {
+        global.mp_voting = true;
+        mp_e_begin();
+        exit;
+    }
     global.mp_arena = true;
     global.mp_guns = arg0 == 101;
     global.mp_voting = true;
@@ -944,6 +995,10 @@ mp_b_clean = function()
     {
         instance_destroy();
     }
+    if (mp_b != undefined && mp_b.kind == 100)
+    {
+        audio_sound_pitch(mus_cacophony, 1);
+    }
     mp_b = undefined;
     mp_bp = [];
     mp_shots = [];
@@ -1023,104 +1078,6 @@ mp_b_target = function()
     return [_best.px, _best.py];
 };
 
-// 6 slow bounces, a warning, then either a fast chase or 8 dives from above
-mp_b_evil = function(arg0)
-{
-    var _b = mp_b;
-    var _mad = _b.hp < (_b.top * 0.5);
-    var _m = (_mad ? 0.8 : 1) * global.by_mode(1.25, 1, 0.85);
-    _b.wait -= arg0;
-    if (_b.st == 3)
-    {
-        _b.z = min(1, _b.z + (arg0 * 4));
-        if (_b.wait > 0.2)
-        {
-            var _t = mp_b_target();
-            _b.tx = _t[0];
-            _b.ty = _t[1];
-        }
-        _b.x = lerp(_b.x, _b.tx, 0.25);
-        _b.y = lerp(_b.y, _b.ty, 0.25);
-    }
-    if (_b.wait > 0)
-    {
-        exit;
-    }
-    switch (_b.st)
-    {
-        case 0:
-        case 2:
-            var _fast = _b.st == 2;
-            var _t = mp_b_target();
-            var _dir = point_direction(_b.x, _b.y, _t[0], _t[1]);
-            var _far = min(_fast ? 96 : 66, point_distance(_b.x, _b.y, _t[0], _t[1]));
-            _b.x += lengthdir_x(_far, _dir);
-            _b.y += lengthdir_y(_far, _dir);
-            _b.n++;
-            _b.wait = (_fast ? max(0.17, 0.4 - (_b.n * 0.03)) : 0.6) * _m;
-            if (_b.n >= (_fast ? 9 : 6))
-            {
-                _b.st = _fast ? 0 : 1;
-                _b.wait = _fast ? 1.4 : 1.15;
-                _b.n = 0;
-            }
-            break;
-        case 1:
-            _b.turn++;
-            _b.n = 0;
-            _b.st = ((_b.turn % 2) == 1) ? 2 : 3;
-            _b.wait = (_b.st == 3) ? 0.7 : 0.05;
-            break;
-        case 3:
-            _b.x = _b.tx;
-            _b.y = _b.ty;
-            _b.z = 0;
-            _b.st = 4;
-            _b.n++;
-            _b.wait = max(0.16, 0.42 - (_b.n * 0.03)) * _m;
-            mp_all(
-            {
-                t: "bs",
-                x: round(_b.x),
-                y: round(_b.y),
-                n: _mad ? 14 : 9
-            });
-            mp_b_slam(round(_b.x), round(_b.y), _mad ? 14 : 9);
-            break;
-        case 4:
-            if (_b.n >= 8)
-            {
-                _b.st = 0;
-                _b.n = 0;
-                _b.wait = 1.5;
-            }
-            else
-            {
-                _b.st = 3;
-                _b.wait = max(0.5, 0.78 - (_b.n * 0.035)) * _m;
-            }
-            break;
-    }
-};
-
-mp_b_slam = function(arg0, arg1, arg2)
-{
-    if (mp_b == undefined)
-    {
-        exit;
-    }
-    mp_b.rx = arg0;
-    mp_b.ry = arg1;
-    mp_b.rz = 0;
-    global.fx_shake(20, 0.3);
-    audio_sound_pitch(audio_play_sound(snd_wall, 1, false), 0.7);
-    for (var i = 0; i < arg2; i++)
-    {
-        var _d = ((i + 0.5) * 360) / arg2;
-        array_push(mp_bp, mp_shot(0, mp_b.clock, 0, arg0, arg1, lengthdir_x(235, _d), lengthdir_y(235, _d), 8, 2.6));
-    }
-};
-
 // kind, when it starts to move, seconds of warning, place, speed, size, how long it lives
 mp_shot = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8)
 {
@@ -1182,13 +1139,17 @@ mp_b_take = function(arg0, arg1)
         mp_m_take(arg0, arg1);
         exit;
     }
+    if (mp_b.kind == 100)
+    {
+        if (arg1 && mp_b.st != 5)
+        {
+            mp_b.st = 5;
+            mp_b.wait = 2.2;
+        }
+        exit;
+    }
     mp_b.hp = max(0, mp_b.hp - arg0);
     mp_b.hurt = 1;
-    if (arg1 && mp_b.kind == 100 && mp_b.st != 3)
-    {
-        // a parry stuns it for a bit
-        mp_b.wait = max(mp_b.wait, 1);
-    }
     if (mp_b.hp <= 0)
     {
         mp_all(
@@ -1209,15 +1170,7 @@ mp_b_die = function()
     mp_b.hp = 0;
     mp_bp = [];
     global.fx_shake(30, 1);
-    if (mp_b.kind == 100)
-    {
-        audio_sound_pitch(audio_play_sound(snd_RAHH, 1, false), 0.8);
-        audio_play_sound(snd_parry, 1, false);
-    }
-    else
-    {
-        audio_play_sound((mp_b.kind == 101) ? snd_kd_death : snd_m_dead, 1, false);
-    }
+    audio_play_sound((mp_b.kind == 101) ? snd_kd_death : snd_m_dead, 1, false);
 };
 
 mp_slay = function(arg0)
@@ -1231,18 +1184,7 @@ global.mp_b_hurt = function(arg0, arg1)
     if (global.mp_on && mp_b != undefined && mp_b.kind == 102 && arg1 && !global.mp_down)
     {
         mp_b_tell(1, 1);
-        exit;
     }
-    if (!global.mp_on || mp_b == undefined || mp_b.kind != 100 || global.mp_down)
-    {
-        exit;
-    }
-    if (!arg1 && point_distance(obj_player.x, obj_player.y, mp_b.rx, mp_b.ry) > 270)
-    {
-        mp_say("GET CLOSER TO HURT IT");
-        exit;
-    }
-    mp_b_deal(mp_slay(arg0), arg1);
 };
 
 mp_b_tick = function(arg0)
@@ -1254,6 +1196,11 @@ mp_b_tick = function(arg0)
     }
     var _b = mp_b;
     _b.clock += arg0;
+    if (_b.kind == 100)
+    {
+        mp_e_tick(arg0);
+        exit;
+    }
     _b.hurt = max(0, _b.hurt - (arg0 * 5));
     _b.show = lerp(_b.show, _b.hp / _b.top, 0.12);
     global.amongu = max(1, global.amongu);
@@ -1273,11 +1220,7 @@ mp_b_tick = function(arg0)
     }
     if (mp_host)
     {
-        if (_b.kind == 100)
-        {
-            mp_b_evil(arg0);
-        }
-        else if (_b.kind == 101)
+        if (_b.kind == 101)
         {
             mp_b_dice(arg0);
         }
@@ -1306,37 +1249,13 @@ mp_b_tick = function(arg0)
         {
             audio_play_sound(choose(snd_kd_laugh1, snd_kd_laugh2, snd_kd_laugh3, snd_kd_laugh4), 1, false);
         }
-        if (_b.st == 1 && _b.kind == 100)
-        {
-            audio_sound_pitch(audio_play_sound(snd_warning, 1, false), 1.3);
-            audio_sound_pitch(audio_play_sound(snd_enrage, 1, false), 0.8);
-        }
-        if (_b.st == 3 && _b.kind == 100)
-        {
-            audio_sound_pitch(audio_play_sound(snd_dash, 1, false), 0.6);
-        }
         _b.old_st = _b.st;
     }
-    if (_b.kind == 100 && point_distance(_b.rx, _b.ry, _b.x, _b.y) > 30 && _b.z < 0.1 && _b.old_far <= 30)
-    {
-        var _near = clamp(1 - (point_distance(obj_player.x, obj_player.y, _b.x, _b.y) / 700), 0, 1);
-        audio_sound_pitch(audio_play_sound(snd_hit2, 1, false, 0.5), 0.6 + (_near * 0.8));
-    }
-    _b.old_far = point_distance(_b.rx, _b.ry, _b.x, _b.y);
     var _k = (_b.kind == 102 && mp_host) ? 1 : ((_b.kind == 102 && point_distance(_b.rx, _b.ry, _b.x, _b.y) > 90) ? 1 : 0.4);
     _b.rx = lerp(_b.rx, _b.x, _k);
     _b.ry = lerp(_b.ry, _b.y, _k);
     _b.rz = lerp(_b.rz, _b.z, 0.5);
     var _p = obj_player;
-    if (_b.kind == 100 && _b.rz < 0.25 && point_distance(_p.x, _p.y, _b.rx, _b.ry) < 46)
-    {
-        // a good taunt parries it, otherwise it gets u
-        if (mp_hit("EVIL SCARY") && _p.taunt_timer <= (_p.taunt_duration - _p.parry_window_time))
-        {
-            mp_scare = 0.55;
-            audio_sound_pitch(audio_play_sound(snd_AHHHHHHHHHHH, 1, false, 0.7), 1.2);
-        }
-    }
     if (_b.kind == 102)
     {
         mp_m_tick(arg0);
@@ -1362,7 +1281,7 @@ mp_b_tick = function(arg0)
         var _at = mp_shot_at(_s, _age);
         if (point_distance(_at[0], _at[1], _p.x, _p.y + 2) < (_s.r + 6))
         {
-            mp_hit("EVIL SCARY");
+            mp_hit("KING DICE");
         }
     }
     if (global.mp_guns)
@@ -1454,7 +1373,7 @@ mp_hand_draw = function(arg0, arg1, arg2, arg3)
 // the floor
 global.mp_b_floor = function()
 {
-    if (mp_b == undefined)
+    if (mp_b == undefined || mp_b.kind == 100)
     {
         exit;
     }
@@ -1489,6 +1408,11 @@ global.mp_b_draw = function()
 {
     if (mp_b == undefined)
     {
+        exit;
+    }
+    if (mp_b.kind == 100)
+    {
+        mp_e_draw();
         exit;
     }
     if (global.mp_side)
@@ -1543,6 +1467,14 @@ global.mp_b_draw = function()
 
 mp_b_hud = function(arg0, arg1)
 {
+    if (mp_scare > 0)
+    {
+        draw_set_alpha(min(1, mp_scare * 4));
+        draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, #640000, #640000, c_black, c_black, false);
+        var _s = 4.2 + ((0.55 - mp_scare) * 3);
+        draw_sprite_ext(spr_mp_evil, 0, (arg0 / 2) + random_range(-14, 14), (arg1 / 2) + random_range(-14, 14), _s, _s, 0, c_white, min(1, mp_scare * 4));
+        draw_set_alpha(1);
+    }
     if (mp_flip_time > 0)
     {
         draw_set_halign(fa_center);
@@ -1554,6 +1486,14 @@ mp_b_hud = function(arg0, arg1)
     }
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
+    if (mp_b.kind == 100)
+    {
+        if (mp_b.clock < 6 && mp_vote == undefined)
+        {
+            menu_text(arg0 / 2, arg1 * 0.24, "GET EVERY AMOGU BEFORE IT GETS U", 34, 5298175);
+        }
+        exit;
+    }
     if (mp_b.kind == 102)
     {
         mp_m_hud(arg0, arg1);
@@ -1593,18 +1533,6 @@ mp_b_hud = function(arg0, arg1)
             draw_sprite_ext(spr_mp_ko, 0, (arg0 / 2) + _jx, (arg1 * 0.45) + _jy, _z, _z, 0, c_white, clamp((3 - mp_b.over) * 3, 0, 1));
             gpu_set_tex_filter(false);
         }
-        else
-        {
-            menu_text(arg0 / 2, arg1 * 0.4, "NOT SO SCARY NOW", lerp(260, 110, _k), 5298175);
-        }
-    }
-    if (mp_scare > 0)
-    {
-        draw_set_alpha(min(1, mp_scare * 4));
-        draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, #640000, #640000, c_black, c_black, false);
-        var _s = 4.2 + ((0.55 - mp_scare) * 3);
-        draw_sprite_ext(spr_mp_evil, 0, (arg0 / 2) + random_range(-14, 14), (arg1 / 2) + random_range(-14, 14), _s, _s, 0, c_white, min(1, mp_scare * 4));
-        draw_set_alpha(1);
     }
 };
 
@@ -1616,6 +1544,7 @@ mp_map_names = ["THE SKELD", "MIRA HQ"];
 // runs at the start of the room, before anything counts the amogus
 global.mp_map_room = function()
 {
+    mp_map_keep();
     if (mp_map_spots != global.mp_map)
     {
         global.amogu_spots = [];
@@ -1625,25 +1554,16 @@ global.mp_map_room = function()
     {
         exit;
     }
-    with (obj_collider)
-    {
-        instance_destroy();
-    }
-    for (var i = 0; i < array_length(mp_mira_walls); i++)
-    {
-        var _w = mp_mira_walls[i];
-        var _c = instance_create_layer(_w[0], _w[1], "Instances", obj_collider);
-        _c.image_xscale = _w[2];
-        _c.image_yscale = _w[3];
-        _c.image_angle = _w[4];
-    }
+    mp_map_walls();
     with (obj_amogu)
     {
         instance_destroy();
     }
-    for (var i = 0; i < array_length(mp_mira_amogus); i++)
+    // they all get a random spot right after this
+    for (var i = 0; i < 190; i++)
     {
-        var _a = instance_create_layer(mp_mira_amogus[i][0], mp_mira_amogus[i][1], "real", obj_amogu);
+        var _s = mp_mira_amogus[i % array_length(mp_mira_amogus)];
+        var _a = instance_create_layer(_s[0], _s[1], "real", obj_amogu);
         _a.image_xscale = 0.02108963;
         _a.image_yscale = 0.018094089;
     }
@@ -1661,11 +1581,7 @@ global.mp_map_room = function()
         y = other.mp_mira_start[1];
     }
     // the map is drawn right after the sky, smooth
-    var _bg = layer_background_get_id("Background");
-    if (_bg != -1)
-    {
-        layer_background_alpha(_bg, 0);
-    }
+    mp_map_back();
 };
 
 // lamps, vents and all the small things on the map
@@ -1673,8 +1589,19 @@ global.mp_map_fx = function(arg0)
 {
     if (global.mp_map != 1)
     {
+        if (global.mp_zoom != 1)
+        {
+            arg0.lamps = mp_grow(arg0.lamps, 3);
+            arg0.engines = mp_grow(arg0.engines, 3);
+            arg0.panels = mp_grow(arg0.panels, 3);
+            arg0.vents = mp_grow(arg0.vents, 2);
+            arg0.fog = mp_grow(arg0.fog, 3);
+        }
         exit;
     }
+    var _lamps = mp_grow(mp_mira_lamps, 3);
+    var _panels = mp_grow(mp_mira_panels, 3);
+    var _vents = mp_grow(mp_mira_vents, 2);
     with (arg0)
     {
         // dark blue like skeld, so the walls throw real shadows
@@ -1683,9 +1610,9 @@ global.mp_map_fx = function(arg0)
         lamps = [];
         // same kind of colors as the skeld lamps, one per room. weaker, because the floors here are white
         var _cols = [ #8C96AA, #A55F2D, #3C96AA, #A58C32, #96876E, #2D7D50, #3C82AA, #96785A, #46965A, #32A078, #96876E, #6E8C5A, #A56E46, #A0505A, #7D7864, #5A6478, #3C5AA0, #3C5AA0, #3C5AA0, #7D7864, #468C50, #78504B, #4B5A73];
-        for (var i = 0; i < array_length(other.mp_mira_lamps); i++)
+        for (var i = 0; i < array_length(_lamps); i++)
         {
-            var _l = other.mp_mira_lamps[i];
+            var _l = _lamps[i];
             var _q = _cols[i % array_length(_cols)];
             var _r = color_get_red(_q);
             var _g = color_get_green(_q);
@@ -1696,10 +1623,10 @@ global.mp_map_fx = function(arg0)
         engines = [[-4000, -4000, 0.1]];
         for (var i = 0; i < array_length(fog); i++)
         {
-            fog[i] = [fog[i][0] * other.mp_mira_zoom, fog[i][1] * other.mp_mira_zoom, fog[i][2] * other.mp_mira_zoom, fog[i][3]];
+            fog[i] = [fog[i][0] * other.mp_mira_zoom * global.mp_zoom, fog[i][1] * other.mp_mira_zoom * global.mp_zoom, fog[i][2] * other.mp_mira_zoom * global.mp_zoom, fog[i][3]];
         }
-        panels = other.mp_mira_panels;
-        vents = other.mp_mira_vents;
+        panels = _panels;
+        vents = _vents;
     }
 };
 
@@ -1707,6 +1634,11 @@ global.mp_map_vents = function(arg0)
 {
     if (global.mp_map != 1)
     {
+        if (global.mp_zoom != 1)
+        {
+            arg0.floors[10] = [1024 * global.mp_zoom, 165 * global.mp_zoom];
+            arg0.floors[14] = [868 * global.mp_zoom, 646 * global.mp_zoom];
+        }
         exit;
     }
     with (arg0)
@@ -1728,7 +1660,7 @@ global.mp_mira_draw = function()
         exit;
     }
     gpu_set_tex_filter(true);
-    draw_sprite_stretched(spr_mp_mira, 0, 0, 0, 1366 * mp_mira_zoom, 768 * mp_mira_zoom);
+    draw_sprite_stretched(spr_mp_mira, 0, 0, 0, 1366 * mp_mira_zoom * global.mp_zoom, 768 * mp_mira_zoom * global.mp_zoom);
     gpu_set_tex_filter(false);
 };
 
@@ -1742,7 +1674,8 @@ global.mp_mira_find = function()
     var _wide = ceil(room_width / _size);
     var _tall = ceil(room_height / _size);
     var _seen = array_create(_wide * _tall, false);
-    var _todo = [[round(mp_mira_start[0] / _size), round(mp_mira_start[1] / _size)]];
+    var _from = (global.mp_map == 1) ? mp_mira_start : [668, 173];
+    var _todo = [[round((_from[0] * global.mp_zoom) / _size), round((_from[1] * global.mp_zoom) / _size)]];
     global.amogu_spots = [];
     for (var _at = 0; _at < array_length(_todo); _at++)
     {
@@ -1765,6 +1698,12 @@ global.mp_mira_find = function()
 };
 global.mp_map_size = function()
 {
+    // a new run always starts at the normal size
+    if (global.mp_zoom != 1)
+    {
+        global.amogu_spots = [];
+    }
+    global.mp_zoom = 1;
     var _z = (global.mp_map == 1) ? mp_mira_zoom : 1;
     room_set_width(Skeld, ceil(1366 * _z));
     room_set_height(Skeld, ceil(768 * _z));

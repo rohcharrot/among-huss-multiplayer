@@ -1,6 +1,6 @@
 // AMONG HUSS MULTIPLAYER - everything lives on obj_menu, which is persistent.
 mp_ready = true;
-mp_version = 8;
+mp_version = 9;
 mp_port = 6510;
 mp_lan_port = 6511;
 mp_max = 8;
@@ -528,6 +528,7 @@ global.mp_take = function(arg0)
         global.amongu -= 1;
         exit;
     }
+    mp_pocket = 1;
     if (mp_have[25] > 0 && !global.mp_down)
     {
         mp_juice++;
@@ -610,7 +611,8 @@ global.mp_round_begin = function(arg0)
     {
         mp_seed_now = irandom(1000000000);
     }
-    else
+    mp_map_now(mp_host ? mp_map_pick(arg0) : floor(mp_num(mp_next.w, 0, 0, 1)));
+    if (!mp_host)
     {
         mp_seed_now = mp_next.s;
         with (obj_amogu)
@@ -679,7 +681,8 @@ global.mp_pick = function(arg0)
                 r: mp_round,
                 s: mp_seed_now,
                 k: arg0.foe_last,
-                x: global.mp_sp
+                x: global.mp_sp,
+                w: global.mp_map
             });
         }
         exit;
@@ -1034,8 +1037,8 @@ mp_from_client = function(arg0, arg1)
             {
                 break;
             }
-            arg0.px = mp_num(arg1.x, arg0.px, -500, 6000);
-            arg0.py = mp_num(arg1.y, arg0.py, -500, 6000);
+            arg0.px = mp_num(arg1.x, arg0.px, -500, 9000);
+            arg0.py = mp_num(arg1.y, arg0.py, -500, 9000);
             arg0.flags = floor(mp_num(arg1.f, 0, 0, 63));
             arg0.hp = floor(mp_num(arg1.h, 0, 0, 9));
             if (variable_struct_exists(arg1, "a"))
@@ -1044,8 +1047,8 @@ mp_from_client = function(arg0, arg1)
             }
             if (variable_struct_exists(arg1, "b"))
             {
-                arg0.bx = mp_num(arg1.b[0], -9999, -500, 6000);
-                arg0.by = mp_num(arg1.b[1], -9999, -500, 6000);
+                arg0.bx = mp_num(arg1.b[0], -9999, -500, 9000);
+                arg0.by = mp_num(arg1.b[1], -9999, -500, 9000);
             }
             arg0.side = (mp_num(arg1.s, 1, -1, 1) < 0) ? -1 : 1;
             arg0.seen = true;
@@ -1173,6 +1176,11 @@ mp_from_host = function(arg0)
                 mp_b.st = arg0.o[3];
                 mp_b.hp = arg0.o[4];
                 mp_b.top = max(1, arg0.o[5]);
+                if (array_length(arg0.o) > 7)
+                {
+                    mp_b.tx = arg0.o[6];
+                    mp_b.ty = arg0.o[7];
+                }
                 if (variable_struct_exists(arg0, "m"))
                 {
                     mp_m_apply(arg0.m);
@@ -1196,12 +1204,6 @@ mp_from_host = function(arg0)
             if (global.mp_on && room == BOSS)
             {
                 array_push(mp_k_queue, arg0);
-            }
-            break;
-        case "bs":
-            if (global.mp_on)
-            {
-                mp_b_slam(arg0.x, arg0.y, floor(mp_num(arg0.n, 9, 1, 30)));
             }
             break;
         case "ba":
@@ -1259,7 +1261,7 @@ mp_from_host = function(arg0)
             if (global.mp_on)
             {
                 var _cards = [];
-                var _evil = floor(mp_num(arg0.e, 0, 0, 2));
+                var _evil = floor(mp_num(arg0.e, 0, 0, 3));
                 for (var i = 0; i < clamp(array_length(arg0.c), 1, (_evil == 2) ? 80 : 3); i++)
                 {
                     _cards[i] = floor(mp_num(arg0.c[i], 0, 0, (_evil == 2) ? 1099 : (array_length(mp_deck) - 1)));
@@ -1575,6 +1577,7 @@ mp_tick = function()
         mp_trail_tick(_dt);
         mp_intro_tick(_dt);
         mp_b_tick(_dt);
+        mp_foes_tick(_dt);
     }
     var _me = mp_find(mp_me);
     if (_me != undefined)
@@ -1636,6 +1639,10 @@ mp_tick = function()
             if (mp_b != undefined && mp_b.over < 0)
             {
                 _st.o = [round(mp_b.x), round(mp_b.y), round(mp_b.z * 100) / 100, mp_b.st, round(mp_b.hp * 10) / 10, mp_b.top];
+                if (mp_b.kind == 100)
+                {
+                    array_push(_st.o, round(mp_b.tx), round(mp_b.ty));
+                }
                 if (mp_b.kind == 102)
                 {
                     _st.m = mp_m_pack();
@@ -2129,6 +2136,10 @@ mp_hud = function(arg0, arg1)
     }
     draw_set_font(fnt_pink);
     draw_set_valign(fa_middle);
+    if (!mp_paused)
+    {
+        mp_short_draw(arg0, arg1);
+    }
     mp_pause_draw(arg0, arg1);
     draw_set_halign(fa_left);
     var _y = 142;
@@ -2181,6 +2192,7 @@ mp_hud = function(arg0, arg1)
         gpu_set_tex_filter(false);
         _y += 50;
     }
+    mp_foes_draw(arg0, arg1);
     mp_b_hud(arg0, arg1);
     mp_vote_draw(arg0, arg1);
     mp_intro_draw(arg0, arg1);

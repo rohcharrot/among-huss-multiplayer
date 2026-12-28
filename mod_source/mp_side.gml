@@ -30,7 +30,7 @@ mp_side_begin = function()
     _b.right = mp_ax + 218;
     if (_mario)
     {
-        var _lives = max(1, 3 + ((mp_count() - 1) div 2) + global.by_mode(-1, 0, 1) + max(0, (mp_round - 25) div 30));
+        var _lives = max(1, 3 + ((mp_count() - 1) div 2) + global.by_mode(-1, 0, 1) + max(0, (mp_round - 25) div 30) + mp_have[47]);
         _b.x = mp_ax - 170;
         _b.y = mp_ay - 60;
         _b.top = _lives * 3;
@@ -200,10 +200,10 @@ mp_b_dice = function(arg0)
             var _side = (random(1) < 0.3) ? _b.turn : (1 - _b.turn);
             _b.turn = _side;
             _b.st = 2 + _side;
-            var _n = global.by_mode(9, 12, 18) + (_mad ? 6 : 0);
-            var _v = round(94 * global.by_mode(0.85, 1, 1.15) * (_mad ? 1.18 : 1));
+            var _n = global.by_mode(6, 8, 12) + (_mad ? 3 : 0);
+            var _v = round(78 * global.by_mode(0.85, 1, 1.15) * (_mad ? 1.12 : 1));
             var _s = irandom_range(1, 1000000000);
-            _b.wait = 1.25 + ((_n * 42) / _v);
+            _b.wait = 1.25 + ((_n * 50) / _v);
             mp_all(
             {
                 t: "ba",
@@ -219,7 +219,7 @@ mp_b_dice = function(arg0)
             _b.st = 0;
             _b.x = mp_ax;
             // the next hand comes while the last cards are still walking
-            _b.wait = (_mad ? 1.5 : 2.4) * global.by_mode(1.3, 1, 0.85);
+            _b.wait = (_mad ? 2.1 : 3) * global.by_mode(1.3, 1, 0.85);
             break;
     }
 };
@@ -241,9 +241,9 @@ mp_b_attack = function(arg0, arg1, arg2, arg3, arg4)
     var _n = clamp(arg3, 1, 40);
     for (var i = 0; i < _n; i++)
     {
-        var _s = mp_shot(6, mp_b.clock + 0.95 + ((i * 42) / arg4), 0, _x, mp_b.floor, _dir * arg4, 0, 20, 460 / arg4);
-        // every third one is a heart
-        _s.pink = (i % 3) == 1;
+        var _s = mp_shot(6, mp_b.clock + 0.95 + ((i * 50) / arg4), 0, _x, mp_b.floor, _dir * arg4, 0, 20, 460 / arg4);
+        // every other one is a heart
+        _s.pink = (i % 2) == 1;
         _s.num = _s.pink ? 3 : irandom(2);
         _s.a = irandom(15);
         _s.pop = -1;
@@ -278,7 +278,7 @@ mp_card_hit = function(arg0, arg1)
         audio_sound_pitch(audio_play_sound(snd_parry, 1, false), 1.3);
         return false;
     }
-    if (arg0.num != 4 && _far < 21 && _feet > (_top + 7))
+    if (arg0.num != 4 && _far < 17 && _feet > (_top + 7))
     {
         mp_hit("KING DICE");
     }
