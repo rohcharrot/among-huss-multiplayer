@@ -346,7 +346,12 @@ g.QueueReplace("gml_Object_obj_mp_boss_Draw_0","global.mp_b_floor();");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_73","global.mp_b_draw();");
 g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("mp_init.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml"));
 g.QueueReplace("gml_Object_obj_menu_Other_68","if (variable_instance_exists(id, \"mp_ready\"))\n{\n    mp_async(async_load);\n}");
-Rep("menu_Draw_77","gpu_set_tex_filter(true);\ngpu_set_blendenable(false);\ndraw_surface_stretched(application_surface, _spot[0], _spot[1], _w, _h);","if (variable_instance_exists(id, \"mp_ready\") && mp_win_on())\n{\n    mp_win_post();\n    exit;\n}\ngpu_set_tex_filter(true);\ngpu_set_blendenable(false);\ndraw_surface_stretched(application_surface, _spot[0], _spot[1], _w, _h);");
+Rep("menu_Draw_77","gpu_set_tex_filter(true);\ngpu_set_blendenable(false);\ndraw_surface_stretched(application_surface, _spot[0], _spot[1], _w, _h);","if (variable_instance_exists(id, \"mp_ready\") && mp_win_on())\n{\n    mp_win_post(_spot[0], _spot[1], _w, _h);\n    exit;\n}\ngpu_set_tex_filter(true);\ngpu_set_blendenable(false);\ndraw_surface_stretched(application_surface, _spot[0], _spot[1], _w, _h);");
+// the events come one after another, slow at first and a bit faster every round
+Rep("events_Create_0","first_round = 3;","first_round = 3;\nev_gap = 6;");
+Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0.85, clamp((obj_amogu_ui.round_number - first_round) / 10, 0, 1));\nev_gap = is_busy() ? 5 : max(0, ev_gap - dt);\nif (!started || ev_gap > 0)\n{\n    often = 0;\n}");
+Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
+Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 foreach(var kv in src) g.QueueReplace(N(kv.Key),kv.Value);
 g.Import();
 Console.WriteLine("MOD OK "+src.Count+" patched");

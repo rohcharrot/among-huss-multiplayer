@@ -811,7 +811,7 @@ global.mp_husk_draw = function(arg0)
         }
         else if (!under)
         {
-            gpu_set_blendmode(bm_add);
+            global.mp_add();
             draw_circle_color(x, y + 2, 26, #500F82, c_black, false);
             gpu_set_blendmode(bm_normal);
             if (moved > 0)
