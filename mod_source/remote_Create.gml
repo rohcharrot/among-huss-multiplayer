@@ -1,0 +1,11 @@
+pid = -1;
+move_speed = 3.5;
+step_time = 0;
+ready = false;
+in_vent = false;
+down = false;
+dashing = false;
+pose = 0;
+side = 1;
+life = random(5);
+trail = [];

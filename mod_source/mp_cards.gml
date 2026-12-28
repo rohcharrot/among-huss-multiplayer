@@ -1,0 +1,659 @@
+
+// ================= CARD OF HUSSING: vote for a team card between rounds =================
+mp_vote_open = 1.9;
+mp_vote_long = 12;
+mp_vote_reveal = 3.2;
+mp_card = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6)
+{
+    return 
+    {
+        name: arg0,
+        line1: arg1,
+        line2: arg2,
+        a: arg3,
+        b: arg4,
+        tint: arg5,
+        cap: arg6
+    };
+};
+mp_deck = [
+mp_card("SNACK TIME", "+1 max heart for everybody", "and full hearts right now", spr_heart, spr_burgersauce, #FF6B6B, 2),
+mp_card("ZOOMIES", "everybody runs and", "dashes 12% faster", spr_crewmate, spr_aura, #FFC83C, 3),
+mp_card("AMOGU MAGNET", "amogus fly to u from", "a lot further away", spr_amogu, spr_portal, #FF5AA0, 2),
+mp_card("LONG LEGS", "dashes go 35% further", "", spr_cyan, spr_camel, #5AE6FF, 2),
+mp_card("BUBBLE", "blocks the first hit", "u take every round", spr_white, spr_star, #78B4FF, 2),
+mp_card("SLEEPY TINKY", "tinky winky walks", "20% slower", spr_tinkywinky, spr_lemonade, #B478FF, 2),
+mp_card("BIG BRAIN", "taunting blocks hits for", "longer and recharges faster", spr_taunt, spr_brainofgoonulu, #FF9650, 1),
+mp_card("NOT TODAY", "the next time u die", "u get up again", spr_playerded, spr_heart, #6EFF6E, 2),
+mp_card("DAY OFF", "30% less amogus", "next round", spr_amogu, spr_sans, #D2D2E6, 3),
+mp_card("BIG LUNGS", "+5 seconds of air", "in the vents", spr_vent, spr_jellygooby, #50E6B4, 2),
+mp_card("MEDIC", "stand on a dead body for", "3 seconds to revive them", spr_gooby, spr_playerded, #78FF46, 1),
+mp_card("TWO FOR ONE", "20% chance that grabbing an", "amogu takes another one too", spr_amogu, spr_amogu, #FFE650, 2),
+mp_card("HEAVY FEET", "everybody runs and", "dashes 20% slower", spr_crewmate, spr_amogu, #FF5A46, 2),
+mp_card("GLASS HEART", "everybody loses", "1 max heart", spr_heart, spr_playerded, #FF465A, 2),
+mp_card("TINKY TRAINING", "tinky winky walks", "30% faster", spr_tinkywinkyMAD, spr_aura, #FF6E46, 2),
+mp_card("NO SNACKS", "no hearts back between rounds,", "and u revive with only 1", spr_burgersauce, spr_playerded, #FF5050, 1),
+mp_card("BAD LUNGS", "-4 seconds of air", "in the vents", spr_vent, spr_playerded, #FF7846, 1),
+mp_card("SHORT LEGS", "dashes go 40% less far", "", spr_cyan, spr_amogu, #FF5A6E, 2),
+mp_card("SLOW HANDS", "taunting takes 2 whole", "seconds longer to recharge", spr_taunt, spr_sans, #FF643C, 1),
+mp_card("BROKEN MAGNET", "amogus dont fly to u, and", "theres 25% more every round", spr_amogu, spr_eye, #FF4650, 1),
+mp_card("LIGHTS OUT", "its pitch black except", "right next to u", spr_eyeMAD, spr_dead, #E63C3C, 1)];
+mp_evil_from = 12;
+mp_evil_every = 3;
+mp_vote_stage = 0;
+
+mp_cards_reset = function()
+{
+    mp_have = array_create(array_length(mp_deck), 0);
+    mp_vote = undefined;
+    mp_vote_ok = false;
+    mp_vote_stage = 0;
+    global.mp_voting = false;
+    global.mp_magnet = 46;
+    global.mp_tired = 1;
+    mp_shield = 0;
+    mp_lives = 0;
+    mp_less = -1;
+    mp_medic = 0;
+};
+mp_cards_reset();
+
+mp_amogu_old = global.amogu_for_round;
+global.amogu_for_round = function(arg0)
+{
+    var _n = mp_amogu_old(arg0);
+    if (!global.mp_on)
+    {
+        return _n;
+    }
+    if (mp_have[19] > 0)
+    {
+        _n = min(array_length(global.amogu_positions), round(_n * 1.25));
+    }
+    return (mp_less == arg0) ? max(20, round(_n * 0.7)) : _n;
+};
+
+mp_revive = function(arg0, arg1)
+{
+    global.mp_down = false;
+    mp_medic = 0;
+    mp_bx = -9999;
+    mp_say(arg1);
+    with (obj_player)
+    {
+        player_health = min(max_health, (other.mp_have[15] > 0) ? 1 : arg0);
+        image_alpha = 1;
+        heart_gain = 0;
+        damage_cooldown = 2.5;
+        pending_hit = false;
+    }
+    audio_play_sound(snd_heal, 1, false);
+};
+
+// true = the bubble ate the hit
+global.mp_block = function()
+{
+    if (!global.mp_on || mp_shield <= 0)
+    {
+        return false;
+    }
+    mp_shield--;
+    audio_sound_pitch(audio_play_sound(snd_parry, 1, false), 1.4);
+    mp_say("UR BUBBLE POPPED");
+    with (obj_player)
+    {
+        var _bx = x;
+        var _by = y;
+        with (obj_skeld_fx)
+        {
+            burst(_bx, _by, 26, 16758904, 260);
+        }
+    }
+    return true;
+};
+
+global.mp_player_draw = function(arg0)
+{
+    if (global.mp_on && mp_shield > 0 && !global.mp_down)
+    {
+        draw_set_alpha(0.75);
+        global.ink_ring(arg0.x, arg0.y, 21 + (sin(menu_time * 4) * 1.2), 2.2, 16758904, 1.2, 4);
+        draw_set_alpha(1);
+        draw_set_color(c_white);
+    }
+};
+
+mp_card_apply = function(arg0)
+{
+    if (mp_have[arg0] >= mp_deck[arg0].cap)
+    {
+        exit;
+    }
+    mp_have[arg0]++;
+    switch (arg0)
+    {
+        case 0:
+            with (obj_player)
+            {
+                max_health++;
+                if (!global.mp_down)
+                {
+                    player_health = max_health;
+                    heart_gain = 0;
+                }
+            }
+            audio_play_sound(snd_heal, 1, false);
+            break;
+        case 1:
+            with (obj_player)
+            {
+                move_speed *= 1.12;
+                dash_speed *= 1.12;
+            }
+            break;
+        case 2:
+            global.mp_magnet += 40;
+            break;
+        case 3:
+            with (obj_player)
+            {
+                dash_duration *= 1.35;
+            }
+            break;
+        case 5:
+            global.mp_tired *= 0.8;
+            break;
+        case 6:
+            with (obj_player)
+            {
+                taunt_duration = 0.4;
+                parry_window_time = 0.38;
+                taunt_delay = 0.55 + (other.mp_have[18] * 2);
+            }
+            break;
+        case 7:
+            mp_lives++;
+            break;
+        case 8:
+            // round 16 is the knight and has no amogus, so save it for the one after
+            mp_less = (mp_round == 15) ? 17 : (mp_round + 1);
+            break;
+        case 9:
+            with (obj_vents)
+            {
+                air_max += 5;
+                air = air_max;
+            }
+            break;
+        case 12:
+            with (obj_player)
+            {
+                move_speed *= 0.8;
+                dash_speed *= 0.8;
+            }
+            break;
+        case 13:
+            with (obj_player)
+            {
+                max_health = max(1, max_health - 1);
+                player_health = min(player_health, max_health);
+            }
+            audio_play_sound(snd_heart, 1, false);
+            break;
+        case 14:
+            global.mp_tired *= 1.3;
+            break;
+        case 16:
+            with (obj_vents)
+            {
+                air_max = max(2.5, air_max - 4);
+                air = min(air, air_max);
+            }
+            break;
+        case 17:
+            with (obj_player)
+            {
+                dash_duration *= 0.6;
+            }
+            break;
+        case 18:
+            with (obj_player)
+            {
+                taunt_delay += 2;
+            }
+            break;
+        case 19:
+            global.mp_magnet *= 0.2;
+            break;
+    }
+};
+
+// up to 3 different cards the team can still take. maxed cards never show up again
+mp_deal = function(arg0)
+{
+    var _can = [];
+    var _from = arg0 ? mp_evil_from : 0;
+    var _to = arg0 ? array_length(mp_deck) : mp_evil_from;
+    for (var i = _from; i < _to; i++)
+    {
+        if (mp_have[i] < mp_deck[i].cap)
+        {
+            array_push(_can, i);
+        }
+    }
+    _can = array_shuffle(_can);
+    var _out = [];
+    for (var i = 0; i < min(3, array_length(_can)); i++)
+    {
+        _out[i] = _can[i];
+    }
+    return _out;
+};
+
+// starts the next vote of this break. true = nothing left to vote on
+mp_vote_next = function()
+{
+    while (mp_vote_stage < 2)
+    {
+        var _evil = mp_vote_stage == 1;
+        mp_vote_stage++;
+        if (_evil && (mp_round % mp_evil_every) != 0)
+        {
+            continue;
+        }
+        var _cards = mp_deal(_evil);
+        if (array_length(_cards) > 0)
+        {
+            mp_all(
+            {
+                t: "vt",
+                c: _cards,
+                e: _evil ? 1 : 0
+            });
+            mp_vote_begin(_cards, _evil);
+            return false;
+        }
+    }
+    mp_vote_ok = true;
+    return true;
+};
+
+mp_vote_begin = function(arg0, arg1)
+{
+    mp_vote = 
+    {
+        cards: arg0,
+        evil: arg1,
+        n: array_length(arg0),
+        time: 0,
+        flips: 0,
+        over: -1,
+        won: -1,
+        won_time: 0,
+        ready: 0
+    };
+    global.mp_voting = true;
+    for (var i = 0; i < array_length(mp_list); i++)
+    {
+        mp_list[i].vote = -1;
+    }
+    with (obj_amogu_ui)
+    {
+        clear_foes();
+    }
+    with (obj_player)
+    {
+        cutscene_frozen = true;
+    }
+    mp_lms_set(false);
+    audio_sound_pitch(audio_play_sound(arg1 ? snd_RAHH : snd_sword, 1, false), 1);
+};
+
+mp_vote_tell = function()
+{
+    var _v = [];
+    for (var i = 0; i < array_length(mp_list); i++)
+    {
+        if (mp_list[i].ok)
+        {
+            array_push(_v, [mp_list[i].pid, mp_list[i].vote]);
+        }
+    }
+    mp_all(
+    {
+        t: "vs",
+        v: _v
+    });
+};
+
+mp_vote_set = function(arg0, arg1)
+{
+    if (mp_vote == undefined || mp_vote.won != -1 || arg0.vote == arg1)
+    {
+        exit;
+    }
+    arg0.vote = arg1;
+    blip(snd_menuclick, 0.9 + (arg1 * 0.15));
+    if (mp_host)
+    {
+        mp_vote_tell();
+    }
+};
+
+mp_vote_win = function(arg0)
+{
+    mp_vote.won = arg0;
+    mp_vote.won_time = 0;
+    mp_vote.time = max(mp_vote.time, mp_vote_open);
+    mp_card_apply(mp_vote.cards[arg0]);
+    audio_play_sound(snd_parry, 1, false);
+    global.fx_shake(10, 0.3);
+};
+
+mp_vote_count = function(arg0)
+{
+    var _n = 0;
+    for (var i = 0; i < array_length(mp_list); i++)
+    {
+        if (mp_list[i].ok && mp_list[i].vote == arg0)
+        {
+            _n++;
+        }
+    }
+    return _n;
+};
+
+mp_card_x = function(arg0)
+{
+    return (display_get_gui_width() / 2) + ((arg0 - ((mp_vote.n - 1) / 2)) * 350);
+};
+
+mp_vote_tick = function(arg0)
+{
+    // medic: somebody alive has to stand on the body. the ghost can be anywhere
+    var _helping = false;
+    if (mp_have[10] > 0 && mp_vote == undefined && instance_exists(obj_player))
+    {
+        if (global.mp_down)
+        {
+            var _near = false;
+            with (obj_mp_remote)
+            {
+                if (ready && !down && !in_vent && point_distance(x, y, other.mp_bx, other.mp_by) < 40)
+                {
+                    _near = true;
+                }
+            }
+            mp_medic = _near ? (mp_medic + arg0) : max(0, mp_medic - arg0);
+            if (mp_medic >= 3)
+            {
+                obj_player.x = mp_bx;
+                obj_player.y = mp_by;
+                mp_revive(1, "UR FRIEND SAVED U");
+            }
+        }
+        else if (!obj_player.in_vent)
+        {
+            for (var i = 0; i < array_length(mp_list); i++)
+            {
+                var _p = mp_list[i];
+                if (_p.ok && _p.pid != mp_me && (_p.flags & 2) != 0 && point_distance(obj_player.x, obj_player.y, _p.bx, _p.by) < 40)
+                {
+                    _helping = true;
+                    mp_help_who = _p.name;
+                }
+            }
+        }
+    }
+    mp_help = _helping ? min(3, mp_help + arg0) : 0;
+    if (mp_vote == undefined)
+    {
+        exit;
+    }
+    var _v = mp_vote;
+    _v.time += arg0;
+    with (obj_player)
+    {
+        damage_cooldown = max(damage_cooldown, 0.5);
+    }
+    if (_v.flips < _v.n && _v.time > (0.75 + (_v.flips * 0.3)))
+    {
+        blip(snd_cut, 1.2 + (_v.flips * 0.15));
+        _v.flips++;
+    }
+    if (_v.won != -1)
+    {
+        _v.won_time += arg0;
+        if (mp_host && _v.won_time > mp_vote_reveal)
+        {
+            // the evil vote comes after the normal one
+            mp_vote_next();
+        }
+        exit;
+    }
+    if (_v.time < mp_vote_open)
+    {
+        exit;
+    }
+    var _pick = -1;
+    if (!mp_esc)
+    {
+        var _mx = global.mouse_gx();
+        var _my = global.mouse_gy();
+        _v.over = -1;
+        for (var i = 0; i < _v.n; i++)
+        {
+            if (abs(_mx - mp_card_x(i)) < 150 && abs(_my - (display_get_gui_height() * 0.52)) < 222)
+            {
+                _v.over = i;
+            }
+            if (keyboard_check_pressed(ord("1") + i) || keyboard_check_pressed(vk_numpad1 + i))
+            {
+                _pick = i;
+            }
+        }
+        if (_v.over != -1 && global.click(1))
+        {
+            _pick = _v.over;
+        }
+    }
+    var _me = mp_find(mp_me);
+    if (_pick != -1 && _me != undefined)
+    {
+        if (!mp_host && _me.vote != _pick)
+        {
+            mp_send(mp_sock, 
+            {
+                t: "vo",
+                s: _pick
+            });
+        }
+        mp_vote_set(_me, _pick);
+    }
+    if (mp_host)
+    {
+        var _left = 0;
+        for (var i = 0; i < array_length(mp_list); i++)
+        {
+            if (mp_list[i].ok && mp_list[i].vote == -1)
+            {
+                _left++;
+            }
+        }
+        _v.ready = (_left == 0) ? (_v.ready + arg0) : 0;
+        if (_v.ready > 1 || _v.time > (mp_vote_open + mp_vote_long))
+        {
+            var _most = max(mp_vote_count(0), mp_vote_count(1), mp_vote_count(2));
+            var _best = [];
+            for (var i = 0; i < _v.n; i++)
+            {
+                if (mp_vote_count(i) == _most)
+                {
+                    array_push(_best, i);
+                }
+            }
+            var _slot = _best[irandom(array_length(_best) - 1)];
+            mp_all(
+            {
+                t: "vr",
+                s: _slot
+            });
+            mp_vote_win(_slot);
+        }
+    }
+};
+
+mp_fit = function(arg0, arg1, arg2, arg3)
+{
+    var _w = sprite_get_width(arg0);
+    var _h = sprite_get_height(arg0);
+    var _s = arg3 / max(_w, _h);
+    draw_sprite_ext(arg0, 0, arg1 + ((sprite_get_xoffset(arg0) - (_w / 2)) * _s), arg2 + ((sprite_get_yoffset(arg0) - (_h / 2)) * _s), _s, _s, 0, c_white, draw_get_alpha());
+};
+
+mp_frame = function(arg0, arg1, arg2, arg3, arg4)
+{
+    var _a = draw_get_alpha();
+    var _r = arg3 / 2;
+    draw_set_alpha(_a * 0.55);
+    draw_set_color(merge_color(arg4, c_gray, 0.45));
+    draw_roundrect_ext(arg1 - _r, arg2 - _r, arg1 + _r, arg2 + _r, 14, 14, false);
+    draw_set_alpha(_a);
+    draw_set_color(#17151F);
+    draw_rectangle(arg1 - _r + 8, arg2 - _r + 8, arg1 + _r - 8, arg2 + _r - 8, false);
+    draw_set_color(c_white);
+    mp_fit(arg0, arg1, arg2, arg3 - 34);
+};
+
+mp_bar = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6)
+{
+    draw_set_color(#0E0C14);
+    draw_roundrect_ext(arg0 - arg2 - 3, arg1 - 12, arg0 + arg2 + 3, arg1 + 12, 8, 8, false);
+    if (arg3 > 0)
+    {
+        draw_set_color(arg4);
+        draw_roundrect_ext(arg0 - arg2, arg1 - 9, (arg0 - arg2) + (arg2 * 2 * clamp(arg3, 0.06, 1)), arg1 + 9, 6, 6, false);
+    }
+    draw_set_halign(fa_left);
+    menu_text((arg0 - arg2) + 8, arg1, arg5, 16, 16777215);
+    draw_set_halign(fa_right);
+    menu_text((arg0 + arg2) - 6, arg1, arg6, 16, 16777215);
+    draw_set_halign(fa_center);
+};
+
+// arg4: 0 = back side, 1 = front side, in between = turning
+mp_card_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6)
+{
+    var _c = mp_deck[arg0];
+    var _turn = cos(clamp(arg4, 0, 1) * pi);
+    var _front = _turn < 0;
+    var _m = matrix_get(2);
+    matrix_set(2, matrix_multiply(matrix_build(arg1, arg2, 0, 0, 0, arg5, max(0.02, abs(_turn)) * arg3, arg3, 1), _m));
+    var _s = 300 / sprite_get_width(spr_mp_card);
+    gpu_set_tex_filter(true);
+    var _evil = arg0 >= mp_evil_from;
+    draw_sprite_ext(spr_mp_card, (_front ? 1 : 0) + (_evil ? 2 : 0), 0, 0, _s, _s, 0, _front ? (_evil ? #A03232 : merge_color(_c.tint, c_white, 0.12)) : c_white, draw_get_alpha());
+    if (_front)
+    {
+        if (!_evil)
+        {
+            gpu_set_blendmode(bm_add);
+            draw_sprite_ext(spr_mp_card, 1, 0, 0, _s, _s, 0, _c.tint, 0.35 * draw_get_alpha());
+            gpu_set_blendmode(bm_normal);
+        }
+        var _votes = mp_vote_count(arg6);
+        var _all = max(1, mp_count());
+        mp_bar(0, -182, 76, _votes / _all, #2FA83A, string(_votes) + "/" + string(_all), "VOTES");
+        mp_bar(0, -154, 104, mp_have[arg0] / _c.cap, #2A6BC8, string(mp_have[arg0]) + "/" + string(_c.cap), (mp_have[arg0] >= _c.cap) ? "MAX" : "TEAM HAS");
+        mp_frame(_c.a, -56, -62, 150, _c.tint);
+        mp_frame(_c.b, 56, 10, 150, _c.tint);
+        menu_text(56, -98, "+", 40, 16777215);
+        menu_text(0, 118, _c.name, 32, _evil ? #FFE678 : merge_color(_c.tint, c_white, 0.2));
+        menu_text(0, 153, _c.line1, 15, 16777215);
+        menu_text(0, 172, _c.line2, 15, 16777215);
+    }
+    gpu_set_tex_filter(false);
+    matrix_set(2, _m);
+};
+
+mp_vote_draw = function(arg0, arg1)
+{
+    if (((global.mp_down && mp_medic > 0) || mp_help > 0) && mp_vote == undefined)
+    {
+        var _done = global.mp_down ? mp_medic : mp_help;
+        draw_set_halign(fa_center);
+        mp_bar(arg0 / 2, arg1 * 0.27, 150, _done / 3, #4CB83C, global.mp_down ? "UR FRIEND IS SAVING U" : ("SAVING " + mp_help_who), string(max(0, ceil(3 - _done))) + "s");
+    }
+    if (mp_vote == undefined)
+    {
+        exit;
+    }
+    var _v = mp_vote;
+    var _in = clamp(_v.time / 0.3, 0, 1);
+    var _out = (_v.won == -1) ? 0 : clamp((_v.won_time - (mp_vote_reveal - 0.35)) / 0.35, 0, 1);
+    draw_set_alpha(0.72 * _in * (1 - _out));
+    draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, c_black, c_black, c_black, c_black, false);
+    draw_set_alpha(1);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    var _cy = arg1 * 0.52;
+    var _open = _v.time >= mp_vote_open;
+    if (_v.won == -1)
+    {
+        menu_text(arg0 / 2, 62, _v.evil ? "PICK A CURSE" : "PICK A CARD", 58, _v.evil ? 3984895 : 16777215);
+        menu_text(arg0 / 2, 108, _open ? ((_v.evil ? "sorry but u have to take one   " : "the whole team gets the winner   ") + string(max(0, ceil((mp_vote_open + mp_vote_long) - _v.time)))) : (_v.evil ? "evil cards" : "card of hussing"), 22, 5298175);
+    }
+    for (var i = 0; i < _v.n; i++)
+    {
+        if (i == _v.won)
+        {
+            continue;
+        }
+        var _fly = 1 - power(1 - clamp((_v.time - (i * 0.1)) / 0.5, 0, 1), 3);
+        var _y = lerp(arg1 + 300, _cy, _fly) + (sin((menu_time * 2) + i) * 4);
+        var _flip = clamp((_v.time - 0.75 - (i * 0.3)) / 0.4, 0, 1);
+        if (_v.won != -1)
+        {
+            _y += (sqr(_v.won_time * 2.2) * 500);
+            if (_y > (arg1 + 400))
+            {
+                continue;
+            }
+        }
+        var _hot = _open && _v.over == i && _v.won == -1;
+        mp_card_draw(_v.cards[i], mp_card_x(i), _y, _hot ? 1.06 : 1, _flip, (1 - _fly) * ((i - 1) * -25), i);
+        if (_open && _v.won == -1)
+        {
+            menu_text(mp_card_x(i) - 128, _y - 240, string(i + 1), 26, 14141640);
+            var _n = mp_vote_count(i);
+            var _k = 0;
+            for (var j = 0; j < array_length(mp_list); j++)
+            {
+                var _p = mp_list[j];
+                if (_p.ok && _p.vote == i && sprite_exists(_p.spr))
+                {
+                    gpu_set_tex_filter(true);
+                    draw_sprite_ext(_p.spr, 0, mp_card_x(i) + ((_k - ((_n - 1) / 2)) * 38), _cy + 262, 0.36, 0.36, 0, c_white, 1);
+                    gpu_set_tex_filter(false);
+                    _k++;
+                }
+            }
+        }
+    }
+    if (_v.won != -1)
+    {
+        var _go = 1 - power(1 - clamp(_v.won_time / 0.5, 0, 1), 3);
+        var _c = mp_deck[_v.cards[_v.won]];
+        draw_set_alpha(1 - _out);
+        global.ink_burst(arg0 / 2, _cy, 200 * _go, 360 * _go, 16, 16, _c.tint, 3);
+        draw_set_alpha(1);
+        mp_card_draw(_v.cards[_v.won], lerp(mp_card_x(_v.won), arg0 / 2, _go), _cy - (_out * _out * 700), 1 + (0.12 * _go), 1, sin(menu_time * 3) * 1.5, _v.won);
+        if (_out <= 0)
+        {
+            menu_text(arg0 / 2, 72, "THE TEAM GOT " + _c.name, 46, _c.tint);
+        }
+    }
+    draw_set_halign(fa_left);
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+};
