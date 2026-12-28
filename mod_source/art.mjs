@@ -127,9 +127,7 @@ kd('Kingdice_intro.ogg','snd_kd_intro.ogg');kd('Kingdice_death_001.ogg','snd_kd_
 [1,2,3].forEach(i=>kd(`SFX_level_dice_palace_main_king_dice_attack_vox_0${i}.ogg`,`snd_kd_go${i}.ogg`));
 [1,2,3,4].forEach(i=>kd(`Kingdice_laugh_00${i}.ogg`,`snd_kd_laugh${i}.ogg`));
 const pic=(a,b)=>kd(`Boss-battle-kingdice-${a}.png`,b);
-pic('clap_(40)','kd_idle.png');pic('clap_(26)','kd_clap.png');pic('attackright_(13)','kd_attack.png');pic('defeat_(1)','kd_defeat.png');pic('intro_(34)','kd_intro.png');
-pic('clubcards_(15)','kd_c0.png');pic('diamondcards_(15)','kd_c1.png');pic('spadecards_(15)','kd_c2.png');pic('heartcards_(15)','kd_c3.png');
-fs.rmSync('mod/king_dice.png',{force:true});
+
 run(FF,['-y','-loglevel','error','-f','lavfi','-i','color=c=0x5C94FC:s=1392x360','-i','mod/mario.png','-i','mod/tiles.png','-i','mod/deco.png','-filter_complex','[1]scale=1392:-1:flags=neighbor[a];[2]scale=512:-1:flags=neighbor[b];[3]scale=720:-1:flags=neighbor[c];[0][a]overlay=0:10[x];[x][b]overlay=10:120[y];[y][c]overlay=600:120','-frames:v','1','work/mario_check.png']);
 
 // ---- his pointing hand: the checkerboard is painted in, so take it out from the outside
@@ -139,3 +137,7 @@ for(let i=0;i<800;i++)q.push([i,0],[i,799],[0,i],[799,i]);
 while(q.length){const [x,y]=q.pop();if(x<0||y<0||x>799||y>799||out[y*800+x]||!bg(x,y))continue;out[y*800+x]=1;q.push([x+1,y],[x-1,y],[x,y+1],[x,y-1])}
 const O=img(204,114);for(let y=0;y<114;y++)for(let x=0;x<204;x++){let r=0,g=0,b=0,a=0;for(let j=0;j<3;j++)for(let i=0;i<3;i++){const X=94+x*3+i,Y=229+y*3+j;if(out[Y*800+X])continue;const p=get(H,X,Y);r+=p[0];g+=p[1];b+=p[2];a++}if(a)put(O,x,y,[r/a,g/a,b/a,a*255/9].map(Math.round))}
 save('mod/hand.png',O);}
+
+{const K=load('knockout_src.png',637,358);const O=img(637,358);
+for(let y=0;y<358;y++)for(let x=0;x<637;x++){const p=get(K,x,y),v=Math.max(0,Math.min(255,Math.round((Math.max(p[0],p[1],p[2])-14)*1.08)));if(v>0)put(O,x,y,[...p.slice(0,3)].map(c=>Math.min(255,Math.round(c*255/Math.max(1,p[0],p[1],p[2])))).concat(v))}
+save('mod/knockout.png',O);}

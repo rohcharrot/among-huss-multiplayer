@@ -270,7 +270,14 @@ mp_intro_draw = function(arg0, arg1)
     {
         var _k = 1 - power(1 - clamp((_t - 0.3) / 0.5, 0, 1), 3);
         global.ink_burst(_mx, arg1 * 0.42, 190, 330, 18, 18, #8C46DC, 3, _t * 20);
-        draw_sprite_ext(spr_mp_kd, (_t > 2.6) ? 0 : 1, _mx, lerp(arg1 + 600, arg1 * 0.72, _k), 0.8, 0.8, sin(_t * 5) * 1.5, c_white, 1 - _out);
+        if (!mp_kd_in)
+        {
+            mp_kd_in = true;
+            mp_kd_load(true);
+        }
+        gpu_set_tex_filter(true);
+        draw_sprite_ext(spr_kd_idle, floor(_t * 24) % 32, _mx, lerp(arg1 + 600, arg1 * 0.72, _k), 1, 1, 0, c_white, 1 - _out);
+        gpu_set_tex_filter(false);
         menu_text(_mx, arg1 * 0.09, "KING DICE", 88, #D28CFF);
         menu_text(_mx, arg1 * 0.8, (_t > 2.6) ? "WALLOP!!" : "ALL BETS ARE OFF!", (_t > 2.6) ? 100 : 66, 16777215);
         menu_text(_mx, arg1 * 0.92, "ROUND " + string(mp_round) + ": HOLD RIGHT CLICK to shoot. JUMP, then JUMP AGAIN on the PINK hearts", 28, 5298175);
@@ -832,6 +839,9 @@ mp_b_begin = function(arg0)
         clock: 0,
         st: 0,
         old_st: 0,
+        at: 0,
+        side: 0,
+        back: 0,
         floor: 0,
         left: 0,
         right: 0,
@@ -916,8 +926,11 @@ mp_look_at = function(arg0, arg1)
 };
 
 // take the arena down again
+mp_kd_in = false;
+
 mp_b_clean = function()
 {
+    mp_kd_in = false;
     mp_side_end();
     for (var i = 0; i < array_length(mp_walls); i++)
     {
@@ -1280,7 +1293,16 @@ mp_b_tick = function(arg0)
     var _was = _b.old_st;
     if (_was != _b.st)
     {
-        if (_b.st == 1 && _b.kind == 101)
+        if (_b.kind == 101)
+        {
+            _b.at = _b.clock;
+            _b.back = (_was >= 2) ? 1 : 0;
+            if (_b.st >= 2)
+            {
+                _b.side = _b.st - 2;
+            }
+        }
+        if (_b.st >= 2 && _b.kind == 101)
         {
             audio_play_sound(choose(snd_kd_laugh1, snd_kd_laugh2, snd_kd_laugh3, snd_kd_laugh4), 1, false);
         }
@@ -1384,7 +1406,7 @@ mp_gun_tick = function(arg0)
         _s.x += lengthdir_x(760 * arg0, _s.dir);
         _s.y += lengthdir_y(760 * arg0, _s.dir);
         _s.life -= arg0;
-        var _hit = abs(_s.x - mp_b.rx) < 44 && abs(_s.y - mp_b.ry) < 62;
+        var _hit = abs(_s.x - mp_b.rx) < ((mp_b.st >= 2) ? 74 : 46) && abs(_s.y - mp_b.ry) < 62;
         if (_hit && _s.mine)
         {
             mp_gun_dmg += mp_slay(_s.big ? 2 : 1);
@@ -1543,7 +1565,7 @@ mp_b_hud = function(arg0, arg1)
     }
     var _w = 330;
     var _y = (mp_b.kind == 101) ? 34 : (arg1 - 46);
-    var _x = (arg0 / 2) + random_range(-3, 3) * mp_b.hurt;
+    var _x = (arg0 / 2) + ((mp_b.kind == 101) ? 0 : (random_range(-3, 3) * mp_b.hurt));
     var _col = (mp_b.kind == 100) ? #D21420 : #9646E6;
     draw_roundrect_color_ext(_x - _w - 5, _y - 17, _x + _w + 5, _y + 17, 10, 10, c_black, c_black, false);
     draw_roundrect_color_ext(_x - _w, _y - 12, (_x - _w) + max(8, 2 * _w * mp_b.show), _y + 12, 8, 8, _col, merge_color(_col, c_white, 0.3), false);
@@ -1559,7 +1581,22 @@ mp_b_hud = function(arg0, arg1)
     if (mp_b.over >= 0)
     {
         var _k = 1 - power(1 - clamp(mp_b.over / 0.3, 0, 1), 3);
-        menu_text(arg0 / 2, arg1 * 0.4, (mp_b.kind == 100) ? "NOT SO SCARY NOW" : "A KNOCKOUT!", lerp(260, 110, _k), 5298175);
+        if (mp_b.kind == 101)
+        {
+            // everything freezes, then the letters shake like in the real one
+            var _w = floor(mp_b.over * 12);
+            var _z = (arg0 * 0.8) / 637;
+            var _jx = ((_w % 3) - 1) * 5;
+            var _jy = (((_w * 2) % 5) - 2) * 3;
+            gpu_set_tex_filter(true);
+            draw_sprite_ext(spr_mp_ko, 0, (arg0 / 2) + _jx + 7, (arg1 * 0.45) + _jy + 8, _z, _z, 0, c_black, 0.8 * clamp((3 - mp_b.over) * 3, 0, 1));
+            draw_sprite_ext(spr_mp_ko, 0, (arg0 / 2) + _jx, (arg1 * 0.45) + _jy, _z, _z, 0, c_white, clamp((3 - mp_b.over) * 3, 0, 1));
+            gpu_set_tex_filter(false);
+        }
+        else
+        {
+            menu_text(arg0 / 2, arg1 * 0.4, "NOT SO SCARY NOW", lerp(260, 110, _k), 5298175);
+        }
     }
     if (mp_scare > 0)
     {

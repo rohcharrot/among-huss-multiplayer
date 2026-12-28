@@ -189,7 +189,7 @@ string cd; { int a=mc.IndexOf("\ncustom_draw = function"); int b=mc.IndexOf("\n}
 
 // ---- pictures: 4 card sides, crewmate layers, hats ----
 var heart=Data.Sprites.ByName("spr_heart"); var tg=Data.TextureGroupInfo.First(t=>t.Name.Content=="default");
-UndertaleEmbeddedTexture AddPage(MagickImage pg){ var t=new UndertaleEmbeddedTexture(){ Name=new UndertaleString("Texture "+Data.EmbeddedTextures.Count) }; t.TextureData.Image=GMImage.FromMagickImage(pg).ConvertToPng(); Data.EmbeddedTextures.Add(t); tg.TexturePages.Add(new UndertaleResourceById<UndertaleEmbeddedTexture, UndertaleChunkTXTR>(t)); t.TextureInfo=tg; return t; }
+UndertaleEmbeddedTexture AddPage(MagickImage pg){ var t=new UndertaleEmbeddedTexture(){ Name=new UndertaleString("Texture "+Data.EmbeddedTextures.Count) }; t.TextureData.Image=GMImage.FromMagickImage(pg).ConvertToBz2Qoi(new MemoryStream()); Data.EmbeddedTextures.Add(t); tg.TexturePages.Add(new UndertaleResourceById<UndertaleEmbeddedTexture, UndertaleChunkTXTR>(t)); t.TextureInfo=tg; return t; }
 void AddSpr(string name,int w,int h,int ox,int oy,UndertaleEmbeddedTexture t,List<(int x,int y)> at){
   var sp=new UndertaleSprite(){ Name=Data.Strings.MakeString(name), Width=(uint)w, Height=(uint)h, MarginRight=w-1, MarginBottom=h-1, OriginX=ox, OriginY=oy, IsSpecialType=true, SVersion=heart.SVersion, GMS2PlaybackSpeed=heart.GMS2PlaybackSpeed, GMS2PlaybackSpeedType=heart.GMS2PlaybackSpeedType, SepMasks=heart.SepMasks };
   foreach(var q in at){ var it=new UndertaleTexturePageItem(){ Name=new UndertaleString("PageItem "+Data.TexturePageItems.Count), SourceX=(ushort)q.x, SourceY=(ushort)q.y, SourceWidth=(ushort)w, SourceHeight=(ushort)h, TargetWidth=(ushort)w, TargetHeight=(ushort)h, BoundingWidth=(ushort)w, BoundingHeight=(ushort)h, TexturePage=t }; Data.TexturePageItems.Add(it); sp.Textures.Add(new UndertaleSprite.TextureEntry(){Texture=it}); }
@@ -250,18 +250,23 @@ MagickImage Trim(string f,int border=0){ var im=new MagickImage(Path.Combine(dir
   var cp=new MagickImage(MagickColors.Transparent,2048,1024); cp.Composite(card,2,2,CompositeOperator.Copy); if(test) card.Write("work/huskcard.png",MagickFormat.Png32);
   AddSpr("spr_mp_huskcard",1280,720,0,0,AddPage(cp),new List<(int x,int y)>{(2,2)});
   // king dice, his cards and the casino
-  { int kw=1056,kh=676; string[] kf={"kd_idle.png","kd_clap.png","kd_attack.png","kd_defeat.png","kd_intro.png"}; var spots=new List<(int x,int y)>(); for(int i=0;i<5;i++) spots.Add((2+(i%2)*1060,2+(i/2)*680));
-    var p2=new MagickImage(MagickColors.Transparent,2136,2046);
-    for(int i=0;i<5;i++){ using var im=new MagickImage(Path.Combine(dir,kf[i])); im.Trim(); im.ResetPage(); int off=(int)im.Height-kh; if(off>0){ im.Crop(new MagickGeometry(0,off,im.Width,(uint)kh)); im.ResetPage(); }
-      p2.Composite(im,spots[i].x+(kw-(int)im.Width)/2,spots[i].y+kh-(int)im.Height,CompositeOperator.Copy); }
-    var kp=AddPage(p2); AddSpr("spr_mp_kd",kw,kh,kw/2,kh,kp,spots);
-    var c=new MagickImage(MagickColors.Transparent,2048,1024); var cs=new List<(int x,int y)>(); for(int i=0;i<4;i++){ using var im=new MagickImage(Path.Combine(dir,"kd_c"+i+".png")); c.Composite(im,1210+(i%2)*210,2+(i/2)*240,CompositeOperator.Copy); cs.Add((1210+(i%2)*210,2+(i/2)*240)); }
+  { // king dice frame by frame. the pages are finished palette pngs, so they stay small
+    void Anim(string set){ var pgs=new Dictionary<int,UndertaleEmbeddedTexture>();
+      foreach(var line in File.ReadAllLines(Path.Combine(dir,"kda_"+set+".txt"))){ var q=line.Trim().Split((char)32); int W=int.Parse(q[1]),H=int.Parse(q[2]); bool big=W>1000; bool pop=q[0]=="pop";
+        var sp=new UndertaleSprite(){ Name=Data.Strings.MakeString("spr_kd_"+q[0]), Width=(uint)W, Height=(uint)H, MarginRight=W-1, MarginBottom=H-1, OriginX=big?781:(pop?51:120), OriginY=big?615:(pop?198:246), IsSpecialType=true, SVersion=heart.SVersion, GMS2PlaybackSpeed=heart.GMS2PlaybackSpeed, GMS2PlaybackSpeedType=heart.GMS2PlaybackSpeedType, SepMasks=heart.SepMasks };
+        for(int i=3;i<q.Length;i++){ var v=Array.ConvertAll(q[i].Split((char)44),int.Parse);
+          if(!pgs.ContainsKey(v[0])){ var t=new UndertaleEmbeddedTexture(){ Name=new UndertaleString("Texture "+Data.EmbeddedTextures.Count) }; t.TextureData.Image=GMImage.FromPng(File.ReadAllBytes(Path.Combine(dir,"kda_"+set+v[0]+".png")),true); Data.EmbeddedTextures.Add(t); tg.TexturePages.Add(new UndertaleResourceById<UndertaleEmbeddedTexture, UndertaleChunkTXTR>(t)); t.TextureInfo=tg; pgs[v[0]]=t; }
+          var it=new UndertaleTexturePageItem(){ Name=new UndertaleString("PageItem "+Data.TexturePageItems.Count), SourceX=(ushort)v[1], SourceY=(ushort)v[2], SourceWidth=(ushort)v[3], SourceHeight=(ushort)v[4], TargetX=(ushort)v[5], TargetY=(ushort)v[6], TargetWidth=(ushort)v[3], TargetHeight=(ushort)v[4], BoundingWidth=(ushort)W, BoundingHeight=(ushort)H, TexturePage=pgs[v[0]] };
+          Data.TexturePageItems.Add(it); sp.Textures.Add(new UndertaleSprite.TextureEntry(){Texture=it}); }
+        Data.Sprites.Add(sp); tg.Sprites.Add(new UndertaleResourceById<UndertaleSprite, UndertaleChunkSPRT>(sp)); } }
+    Anim("a"); Anim("c"); Anim("d");
+    var c=new MagickImage(MagickColors.Transparent,2048,1024); using var kn=new MagickImage(Path.Combine(dir,"knockout.png")); c.Composite(kn,1210,2,CompositeOperator.Copy);
     using var ca=new MagickImage(Path.Combine(dir,"casino.png")); c.Composite(ca,2,2,CompositeOperator.Copy);
     using var ma=new MagickImage(Path.Combine(dir,"mario.png")); c.Composite(ma,2,740,CompositeOperator.Copy); var ms=new List<(int x,int y)>(); for(int i=0;i<29;i++) ms.Add((2+i*24,740));
     using var ti=new MagickImage(Path.Combine(dir,"tiles.png")); c.Composite(ti,2,780,CompositeOperator.Copy); var ts=new List<(int x,int y)>(); for(int i=0;i<4;i++) ts.Add((2+i*16,780));
     using var de=new MagickImage(Path.Combine(dir,"deco.png")); c.Composite(de,2,800,CompositeOperator.Copy); var ds=new List<(int x,int y)>(); for(int i=0;i<3;i++) ds.Add((2+i*80,800));
     using var ha=new MagickImage(Path.Combine(dir,"hand.png")); c.Composite(ha,2,850,CompositeOperator.Copy);
-    var cp2=AddPage(c); AddSpr("spr_mp_casino",1200,720,0,0,cp2,new List<(int x,int y)>{(2,2)}); AddSpr("spr_mp_cards",204,229,102,224,cp2,cs); AddSpr("spr_mp_mario",24,32,12,32,cp2,ms); AddSpr("spr_mp_tiles",16,16,0,0,cp2,ts); AddSpr("spr_mp_deco",80,40,0,0,cp2,ds);
+    var cp2=AddPage(c); AddSpr("spr_mp_casino",1200,720,0,0,cp2,new List<(int x,int y)>{(2,2)}); AddSpr("spr_mp_ko",637,358,318,160,cp2,new List<(int x,int y)>{(1210,2)}); AddSpr("spr_mp_mario",24,32,12,32,cp2,ms); AddSpr("spr_mp_tiles",16,16,0,0,cp2,ts); AddSpr("spr_mp_deco",80,40,0,0,cp2,ds);
     AddSpr("spr_mp_hand",204,114,22,68,cp2,new List<(int x,int y)>{(2,850)}); }
   using var mi=new MagickImage(Path.Combine(dir,"mira.png")); mi.Alpha(AlphaOption.Set); mi.ColorFuzz=new Percentage(3);
   foreach(var q in new[]{(5,5),(600,300),(1100,500),(869,620),(430,700),(860,800),(5,970),(1195,960),(600,650),(300,960)}) mi.FloodFill(MagickColors.Transparent,q.Item1,q.Item2);

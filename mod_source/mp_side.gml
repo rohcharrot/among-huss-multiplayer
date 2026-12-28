@@ -84,7 +84,12 @@ mp_side_begin = function()
     {
         _b.x = mp_ax;
         _b.y = mp_ay - 88;
-        _b.wait = 3.2;
+        // the hello animation is 49 drawings at 24 a second
+        _b.wait = 3;
+        _b.turn = irandom(1);
+        _b.at = 0;
+        _b.side = 0;
+        _b.back = 0;
         audio_play_sound(snd_kd_intro, 1, false);
     }
     _b.rx = _b.x;
@@ -104,6 +109,7 @@ mp_side_end = function()
     {
         global.mp_side = false;
         global.mp_side_y = 1;
+        mp_kd_load(false);
         with (obj_player)
         {
             image_yscale = other.mp_ysize;
@@ -190,19 +196,14 @@ mp_b_dice = function(arg0)
     switch (_b.st)
     {
         case 0:
-            _b.st = 1;
-            _b.wait = (_mad ? 0.75 : 1.1) * global.by_mode(1.3, 1, 0.85);
-            break;
-        case 1:
             // sometimes it is the same hand twice
             var _side = (random(1) < 0.3) ? _b.turn : (1 - _b.turn);
             _b.turn = _side;
             _b.st = 2 + _side;
-            _b.x = mp_ax + ((_side == 0) ? 62 : -62);
             var _n = global.by_mode(9, 12, 18) + (_mad ? 6 : 0);
             var _v = round(94 * global.by_mode(0.85, 1, 1.15) * (_mad ? 1.18 : 1));
             var _s = irandom_range(1, 1000000000);
-            _b.wait = 0.5 + ((_n * 42) / _v);
+            _b.wait = 1.25 + ((_n * 42) / _v);
             mp_all(
             {
                 t: "ba",
@@ -218,7 +219,7 @@ mp_b_dice = function(arg0)
             _b.st = 0;
             _b.x = mp_ax;
             // the next hand comes while the last cards are still walking
-            _b.wait = (_mad ? 1.6 : 2.6) * global.by_mode(1.3, 1, 0.85);
+            _b.wait = (_mad ? 1.5 : 2.4) * global.by_mode(1.3, 1, 0.85);
             break;
     }
 };
@@ -240,11 +241,12 @@ mp_b_attack = function(arg0, arg1, arg2, arg3, arg4)
     var _n = clamp(arg3, 1, 40);
     for (var i = 0; i < _n; i++)
     {
-        var _s = mp_shot(6, mp_b.clock + 0.45 + ((i * 42) / arg4), 0, _x, mp_b.floor, _dir * arg4, 0, 20, 460 / arg4);
+        var _s = mp_shot(6, mp_b.clock + 0.95 + ((i * 42) / arg4), 0, _x, mp_b.floor, _dir * arg4, 0, 20, 460 / arg4);
         // every third one is a heart
         _s.pink = (i % 3) == 1;
         _s.num = _s.pink ? 3 : irandom(2);
-        _s.a = random(6);
+        _s.a = irandom(15);
+        _s.pop = -1;
         array_push(mp_bp, _s);
     }
     randomize();
@@ -267,6 +269,7 @@ mp_card_hit = function(arg0, arg1)
         mp_gun_boost = max(mp_gun_boost, 1.2);
         arg0.pink = false;
         arg0.num = 4;
+        arg0.pop = mp_b.clock;
         with (obj_player)
         {
             damage_cooldown = max(damage_cooldown, 0.3);
@@ -839,45 +842,81 @@ mp_m_text = function(arg0, arg1, arg2, arg3)
     draw_text_transformed_color(arg0, arg1, arg2, _s, _s, 0, c_white, c_white, c_white, c_white, 1);
 };
 
+// puts the big pictures in memory before the fight, so nothing stutters, and throws them out after
+mp_kd_load = function(arg0)
+{
+    var _all = [spr_kd_idle, spr_kd_intro, spr_kd_death, spr_kd_body, spr_kd_arm, spr_kd_club, spr_kd_club_in, spr_kd_diamond, spr_kd_diamond_in, spr_kd_spade, spr_kd_spade_in, spr_kd_heart, spr_kd_heart_in, spr_kd_pop];
+    for (var i = 0; i < array_length(_all); i++)
+    {
+        if (arg0)
+        {
+            sprite_prefetch(_all[i]);
+        }
+        else
+        {
+            sprite_flush(_all[i]);
+        }
+    }
+};
+
+// king dice himself, 24 drawings a second like the real one
+mp_kd_draw = function()
+{
+    var _b = mp_b;
+    var _x = mp_ax + 1;
+    var _y = mp_ay + 9;
+    var _s = 0.395;
+    var _t = _b.clock * 24;
+    var _hurt = merge_color(c_white, #FFC8C8, clamp(_b.hurt, 0, 1) * 0.35);
+    if (_b.over >= 0)
+    {
+        draw_sprite_ext(spr_kd_death, floor(max(0, _b.over - 0.45) * 24) % 15, _x, _y, _s, _s, 0, c_white, 1);
+        exit;
+    }
+    if (_t < 49)
+    {
+        draw_sprite_ext(spr_kd_intro, floor(_t), _x, _y, _s, _s, 0, c_white, 1);
+        exit;
+    }
+    // the pictures are for the hand on the left, the other side is the same but flipped
+    var _flip = (_b.side == 0) ? -_s : _s;
+    var _f = floor((_b.clock - _b.at) * 24);
+    if (_b.st >= 2)
+    {
+        if (_f < 16)
+        {
+            draw_sprite_ext(spr_kd_body, _f, _x, _y, _flip, _s, 0, _hurt, 1);
+            exit;
+        }
+        _f -= 16;
+        draw_sprite_ext(spr_kd_body, 16 + (_f % 16), _x, _y, _flip, _s, 0, _hurt, 1);
+        // the hand walks on the floor
+        draw_sprite_ext(spr_kd_arm, (_f < 8) ? _f : (8 + ((_f - 8) % 32)), _x, _y, _flip, _s, 0, _hurt, 1);
+        exit;
+    }
+    // pulls the hand back
+    if (_b.back > 0)
+    {
+        _f = 15 - floor((_b.clock - _b.at) * 36);
+        if (_f >= 0)
+        {
+            draw_sprite_ext(spr_kd_body, _f, _x, _y, _flip, _s, 0, _hurt, 1);
+            exit;
+        }
+    }
+    draw_sprite_ext(spr_kd_idle, max(0, _f) % 32, _x, _y, _s, _s, 0, _hurt, 1);
+};
+
 mp_side_floor = function()
 {
     var _b = mp_b;
-    var _j = _b.hurt * 1.2;
-    var _die = max(0, _b.over);
     draw_rectangle_color(mp_ax - 700, mp_ay - 600, mp_ax + 700, mp_ay + 600, c_black, c_black, c_black, c_black, false);
     if (_b.kind == 101)
     {
         var _s = 456 / 1200;
         gpu_set_tex_filter(true);
         draw_sprite_ext(spr_mp_casino, 0, mp_ax - 228, mp_ay + 128 - (720 * _s), _s, _s, 0, c_white, 1);
-        var _hurt = merge_color(c_white, #FF6464, clamp(_b.hurt, 0, 1) * 0.6);
-        var _x = mp_ax + random_range(-_j, _j);
-        var _bob = sin(_b.clock * 5);
-        if (_die > 0)
-        {
-            _x += random_range(-3, 3);
-            draw_sprite_ext(spr_mp_kd, 3, _x, _b.floor + 2, 0.36, 0.36, 0, _hurt, clamp((3 - _die) * 1.5, 0, 1));
-        }
-        else if (_b.clock < 0.9)
-        {
-            // no head yet
-            draw_sprite_ext(spr_mp_kd, 4, _x, lerp(mp_ay + 160, mp_ay + 9, 1 - power(1 - clamp(_b.clock / 0.5, 0, 1), 3)), 0.395, 0.395, 0, _hurt, 1);
-        }
-        else if (_b.st == 1)
-        {
-            draw_sprite_ext(spr_mp_kd, 1, _x + random_range(-1.5, 1.5), mp_ay + 38, 0.395, 0.395, 0, _hurt, 1);
-        }
-        else if (_b.st >= 2)
-        {
-            // the hand walks on the floor
-            var _side = (_b.st == 2) ? 1 : -1;
-            draw_sprite_ext(spr_mp_kd, 2, _x + (117 * _side) + (_bob * 1.5), _b.floor + 3 + (abs(sin(_b.clock * 12)) * 2), 0.35 * _side, 0.35 * (1 + (_bob * 0.008)), 0, _hurt, 1);
-        }
-        else
-        {
-            var _pop = 1 + (0.12 * max(0, 1 - ((_b.clock - 0.9) * 4)));
-            draw_sprite_ext(spr_mp_kd, 0, _x - 6, mp_ay + 9 + (_bob * 2), 0.395, 0.395 * _pop * (1 + (_bob * 0.012)), 0, _hurt, 1);
-        }
+        mp_kd_draw();
         gpu_set_tex_filter(false);
         exit;
     }
@@ -933,15 +972,28 @@ mp_side_draw = function()
                 continue;
             }
             var _x = _p.x + (_p.vx * _age);
-            var _step = (_b.clock * 13) + _p.a;
-            var _in = min(1, _age * 6);
-            var _s = 0.215 * _in;
-            draw_sprite_ext(spr_mp_cards, min(3, _p.num), _x, _b.floor + 2 - (abs(sin(_step)) * 4), _s * sign(_p.vx), _s * (1 + (0.05 * sin(_step * 2))), sin(_step) * 6, (_p.num == 4) ? #B4A0B4 : c_white, 1);
-            if (_p.pink)
+            var _c = 0.215;
+            var _y = _b.floor + 7;
+            var _walk = [spr_kd_club, spr_kd_diamond, spr_kd_spade, spr_kd_heart];
+            var _pops = [spr_kd_club_in, spr_kd_diamond_in, spr_kd_spade_in, spr_kd_heart_in];
+            var _i = min(3, _p.num);
+            var _fr = floor(_age * 24);
+            if (_fr < 5)
             {
-                // sparkle above the ones u can parry
-                var _y = _b.floor - 62 + (sin(_step) * 3);
-                draw_circle_color(_x, _y, 3, #FF78C8, #FF1E96, false);
+                draw_sprite_ext(_pops[_i], _fr, _x, _y, _c * sign(_p.vx), _c, 0, c_white, 1);
+            }
+            else
+            {
+                draw_sprite_ext(_walk[_i], (_fr + _p.a) % 16, _x, _y, _c * sign(_p.vx), _c, 0, (_p.num == 4) ? #B4A0B4 : c_white, 1);
+            }
+            if (_p.pop >= 0)
+            {
+                // the heart flies off when u parry it
+                var _h = floor((_b.clock - _p.pop) * 24);
+                if (_h < 32)
+                {
+                    draw_sprite_ext(spr_kd_pop, _h, _x, _b.floor - 14, 0.4, 0.4, 0, c_white, 1);
+                }
             }
         }
         gpu_set_tex_filter(false);
