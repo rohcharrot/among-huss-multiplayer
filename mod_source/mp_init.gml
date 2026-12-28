@@ -99,6 +99,16 @@ mp_send = function(arg0, arg1)
     {
         return -1;
     }
+    if (arg0 == mp_via)
+    {
+        mp_rl_send("UP|" + json_stringify(arg1));
+        return 1;
+    }
+    if (arg0 >= mp_far)
+    {
+        mp_rl_send("TO|" + string(arg0 - mp_far) + "|" + json_stringify(arg1));
+        return 1;
+    }
     buffer_seek(mp_buf, buffer_seek_start, 0);
     buffer_write(mp_buf, buffer_string, json_stringify(arg1));
     return network_send_packet(arg0, mp_buf, buffer_tell(mp_buf));
@@ -108,14 +118,24 @@ mp_send = function(arg0, arg1)
 mp_all = function(arg0)
 {
     buffer_seek(mp_buf, buffer_seek_start, 0);
-    buffer_write(mp_buf, buffer_string, json_stringify(arg0));
+    var _json = json_stringify(arg0);
+    buffer_write(mp_buf, buffer_string, _json);
     var _size = buffer_tell(mp_buf);
+    var _far = "";
     for (var i = 0; i < array_length(mp_list); i++)
     {
-        if (mp_list[i].sock >= 0 && mp_list[i].ok)
+        if (mp_list[i].sock >= mp_far && mp_list[i].ok)
+        {
+            _far += ((_far == "") ? "" : ",") + string(mp_list[i].sock - mp_far);
+        }
+        else if (mp_list[i].sock >= 0 && mp_list[i].ok)
         {
             network_send_packet(mp_list[i].sock, mp_buf, _size);
         }
+    }
+    if (_far != "")
+    {
+        mp_rl_send("TO|" + _far + "|" + _json);
     }
 };
 
@@ -232,7 +252,13 @@ mp_start_listen = function()
 mp_close = function()
 {
     mp_more_reset();
-    if (mp_sock >= 0)
+    if (mp_sock == mp_via || mp_rl_room != 0)
+    {
+        mp_rl_send("LEAVE");
+        mp_rl_room = 0;
+        mp_rl_listed = current_time - 2200;
+    }
+    if (mp_sock >= 0 && mp_sock != mp_via)
     {
         network_destroy(mp_sock);
     }
@@ -444,7 +470,11 @@ mp_drop = function(arg0)
             break;
         }
     }
-    if (arg0.sock >= 0)
+    if (arg0.sock >= mp_far)
+    {
+        mp_rl_send("KICK|" + string(arg0.sock - mp_far));
+    }
+    else if (arg0.sock >= 0)
     {
         network_destroy(arg0.sock);
     }
@@ -1292,8 +1322,27 @@ mp_from_host = function(arg0)
     }
 };
 
+mp_hello = function()
+{
+    mp_send(mp_sock, 
+    {
+        t: "hi",
+        v: mp_version,
+        n: mp_name,
+        c: global.skin_color,
+        d: save_drawing,
+        b: mp_my_body(),
+        h: mp_hat,
+        g: mp_tint
+    });
+};
+
 mp_async = function(arg0)
 {
+    if (mp_rl_async(arg0))
+    {
+        exit;
+    }
     var _type = ds_map_find_value(arg0, "type");
     var _id = ds_map_find_value(arg0, "id");
     if (_type == 3)
@@ -1323,7 +1372,7 @@ mp_async = function(arg0)
             {
                 if (_data.t == "lan" && _data.v == mp_version)
                 {
-                    mp_lan_seen(mp_clean(ds_map_find_value(arg0, "ip"), 45), mp_clean(_data.n, 12), floor(mp_num(_data.p, 1, 1, 8)));
+                    mp_lan_seen(mp_clean(ds_map_find_value(arg0, "ip"), 45), mp_clean(_data.n, 12), floor(mp_num(_data.p, 1, 1, 8)), _data);
                 }
             }
             else if (mp_host)
@@ -1375,17 +1424,7 @@ mp_async = function(arg0)
             if (ds_map_find_value(arg0, "succeeded") == 1)
             {
                 mp_heard = current_time;
-                mp_send(mp_sock, 
-                {
-                    t: "hi",
-                    v: mp_version,
-                    n: mp_name,
-                    c: global.skin_color,
-                    d: save_drawing,
-                    b: mp_my_body(),
-                    h: mp_hat,
-                    g: mp_tint
-                });
+                mp_hello();
             }
             else
             {
@@ -1399,8 +1438,11 @@ mp_async = function(arg0)
     }
 };
 
-mp_lan_seen = function(arg0, arg1, arg2)
+mp_lan_seen = function(arg0, arg1, arg2, arg3)
 {
+    // older versions dont send these two
+    var _hard = variable_struct_exists(arg3, "m") ? floor(mp_num(arg3.m, 1, 0, 2)) : 1;
+    var _room = variable_struct_exists(arg3, "r") ? floor(mp_num(arg3.r, 0, 0, 999999999)) : 0;
     for (var i = 0; i < array_length(mp_games); i++)
     {
         if (mp_games[i].ip == arg0)
@@ -1408,6 +1450,8 @@ mp_lan_seen = function(arg0, arg1, arg2)
             mp_games[i].name = arg1;
             mp_games[i].count = arg2;
             mp_games[i].at = current_time;
+            mp_games[i].hard = _hard;
+            mp_games[i].rid = _room;
             exit;
         }
     }
@@ -1418,7 +1462,13 @@ mp_lan_seen = function(arg0, arg1, arg2)
             ip: arg0,
             name: arg1,
             count: arg2,
-            at: current_time
+            at: current_time,
+            hard: _hard,
+            rid: _room,
+            ver: mp_version,
+            map: -1,
+            round: 0,
+            open: true
         });
         blip(snd_menuclick, 1.4);
     }
@@ -1455,6 +1505,7 @@ mp_tick = function()
         intro_time = intro_length;
         mp_open();
     }
+    mp_rl_tick();
     if (mp_phase == "off")
     {
         exit;
@@ -1491,7 +1542,9 @@ mp_tick = function()
                     t: "lan",
                     v: mp_version,
                     n: mp_name,
-                    p: mp_count()
+                    p: mp_count(),
+                    m: mp_mode,
+                    r: mp_rl_room
                 }));
                 network_send_broadcast(mp_udp, mp_lan_port, mp_buf, buffer_tell(mp_buf));
             }
@@ -1813,6 +1866,7 @@ mp_open = function()
     mp_pick_row = 0;
     warp = 0.5;
     keyboard_string = "";
+    mp_browse = false;
     if (mp_phase == "off")
     {
         mp_start_listen();
@@ -1839,17 +1893,35 @@ mp_rows = function()
     {
         return mp_host ? [["start", "START"], ["leave", "LEAVE"]] : [["leave", "LEAVE"]];
     }
-    var _rows = [["name", "UR NAME"], ["host", "HOST A GAME"], ["ip", "JOIN BY IP"]];
-    for (var i = 0; i < array_length(mp_games); i++)
+    var _rows = [["name", "UR NAME"], ["host", "HOST A GAME"], ["browse", "FIND A GAME"], ["ip", "JOIN BY IP"], ["back", "BACK"]];
+    if (mp_browse)
     {
-        array_push(_rows, ["lan" + string(i), "JOIN " + mp_games[i].name]);
+        _rows = [];
+        var _games = mp_br_games();
+        for (var i = 0; i < array_length(_games); i++)
+        {
+            array_push(_rows, ["srv" + string(i), _games[i].name]);
+        }
+        array_push(_rows, ["main", "BACK"]);
     }
-    array_push(_rows, ["back", "BACK"]);
     return _rows;
 };
 
 mp_row_y = function(arg0)
 {
+    if (mp_browse && mp_phase == "off")
+    {
+        var _n = array_length(mp_br_games());
+        if (arg0 >= _n)
+        {
+            return display_get_gui_height() * 0.86;
+        }
+        if (arg0 < mp_br_top || arg0 >= (mp_br_top + 7))
+        {
+            return -500;
+        }
+        return (display_get_gui_height() * 0.335) + ((arg0 - mp_br_top) * 54);
+    }
     return (display_get_gui_height() * ((mp_phase == "lobby") ? 0.77 : 0.32)) + (arg0 * 66);
 };
 
@@ -1882,14 +1954,25 @@ mp_do = function(arg0)
         case "back":
             mp_leave_tab();
             break;
+        case "browse":
+            mp_browse = true;
+            mp_br_top = 0;
+            mp_pick_row = 0;
+            mp_rl_at = min(mp_rl_at, current_time - 5000);
+            mp_rl_listed = -99999;
+            break;
+        case "main":
+            mp_browse = false;
+            mp_pick_row = 2;
+            break;
         default:
-            if (string_copy(arg0, 1, 3) == "lan")
+            if (string_copy(arg0, 1, 3) == "srv")
             {
                 var _i = real(string_digits(arg0));
-                if (_i < array_length(mp_games))
+                var _games = mp_br_games();
+                if (_i < array_length(_games))
                 {
-                    mp_ip = mp_games[_i].ip;
-                    mp_join(mp_ip);
+                    mp_br_join(_games[_i]);
                 }
             }
             break;
@@ -1925,6 +2008,7 @@ mp_type = function(arg0, arg1, arg2)
     return arg0;
 };
 
+mp_br_key = "";
 mp_typed = "";
 mp_erase = false;
 mp_erase_hold = 0;
@@ -1951,6 +2035,19 @@ mp_update = function(arg0)
     }
     var _rows = mp_rows();
     var _count = array_length(_rows);
+    var _br = mp_browse && mp_phase == "off";
+    // the list moves around while u look at it, so stay on the same game
+    if (_br && mp_br_key != "" && mp_pick_row < array_length(mp_br_games()))
+    {
+        var _games = mp_br_games();
+        for (var i = 0; i < array_length(_games); i++)
+        {
+            if ((string(_games[i].rid) + _games[i].ip) == mp_br_key)
+            {
+                mp_pick_row = i;
+            }
+        }
+    }
     var _old = mp_pick_row;
     mp_pick_row = clamp(mp_pick_row, 0, _count - 1);
     var _mx = global.mouse_gx();
@@ -1958,7 +2055,7 @@ mp_update = function(arg0)
     var _over = -1;
     for (var i = 0; i < _count; i++)
     {
-        if (_mx > 30 && _mx < 760 && abs(_my - mp_row_y(i)) < 31)
+        if (_mx > 30 && _mx < (_br ? 1190 : 760) && abs(_my - mp_row_y(i)) < (_br ? 26 : 31))
         {
             _over = i;
         }
@@ -1984,6 +2081,29 @@ mp_update = function(arg0)
     }
     select_time += arg0;
     var _now = _rows[mp_pick_row][0];
+    mp_br_key = "";
+    if (_br)
+    {
+        var _list = mp_br_games();
+        var _most = max(0, array_length(_list) - 7);
+        if (mouse_wheel_down())
+        {
+            mp_br_top++;
+            mp_pick_row = min(mp_pick_row + 1, _count - 1);
+        }
+        if (mouse_wheel_up())
+        {
+            mp_br_top--;
+            mp_pick_row = max(mp_pick_row - 1, 0);
+        }
+        if (mp_pick_row < array_length(_list))
+        {
+            mp_br_key = string(_list[mp_pick_row].rid) + _list[mp_pick_row].ip;
+            mp_br_top = clamp(mp_br_top, mp_pick_row - 6, mp_pick_row);
+        }
+        mp_br_top = clamp(mp_br_top, 0, _most);
+        _now = _rows[mp_pick_row][0];
+    }
     if (_now == "name")
     {
         mp_name = mp_type(mp_name, 12, false);
@@ -1994,7 +2114,7 @@ mp_update = function(arg0)
     }
     if (global.tap(27))
     {
-        mp_do((mp_phase == "off") ? "back" : "leave");
+        mp_do(_br ? "main" : ((mp_phase == "off") ? "back" : "leave"));
     }
     else if (global.tap(13) || (_over != -1 && global.click(1)))
     {
@@ -2033,7 +2153,7 @@ mp_draw = function(arg0, arg1)
     draw_set_font(fnt_pink);
     draw_set_halign(fa_left);
     draw_set_valign(fa_middle);
-    menu_text(62, arg1 * 0.12, "MULTIPLAYER", 84, 16777215);
+    menu_text(62, arg1 * 0.12, (mp_browse && mp_phase == "off") ? "SERVER BROWSER" : "MULTIPLAYER", 84, 16777215);
     var _gold = 5298175;
     if (mp_phase == "lobby")
     {
@@ -2062,21 +2182,33 @@ mp_draw = function(arg0, arg1)
         }
         if (mp_host && _shown < 2)
         {
-            menu_text(66, arg1 * 0.60, "same wifi: ur friends see this game in their list.", 23, 14141640);
-            menu_text(66, arg1 * 0.645, "over the internet: forward TCP port " + string(mp_port) + " or use a VPN like Tailscale.", 23, 14141640);
+            var _where = (mp_rl_room > 0) ? "ur game is in the server list. tell ur friends to press FIND A GAME" : ((mp_rl_url == "") ? "same wifi: ur friends see this game in FIND A GAME" : "putting ur game in the server list...");
+            menu_text(66, arg1 * 0.60, _where, 23, 14141640);
+            if (mp_rl_room <= 0)
+            {
+                menu_text(66, arg1 * 0.645, "over the internet: forward TCP port " + string(mp_port) + " or use a VPN like Radmin.", 23, 14141640);
+            }
         }
     }
     else if (mp_phase == "join")
     {
         menu_text(66, arg1 * 0.21, "connecting" + string_repeat(".", 1 + (floor(menu_time * 3) % 3)), 30, _gold);
     }
-    else
+    else if (!mp_browse)
     {
         menu_text(66, arg1 * 0.21, "play with up to 8 people", 26, _gold);
     }
     var _rows = mp_rows();
+    if (mp_browse && mp_phase == "off")
+    {
+        mp_br_draw(arg0, arg1, mp_pick_row);
+    }
     for (var i = 0; i < array_length(_rows); i++)
     {
+        if (string_copy(_rows[i][0], 1, 3) == "srv")
+        {
+            continue;
+        }
         var _y = mp_row_y(i);
         var _me = i == mp_pick_row;
         var _size = _me ? 44 : 38;
@@ -2096,17 +2228,13 @@ mp_draw = function(arg0, arg1)
         {
             _side = (mp_ip == "" && !_me) ? "..." : (mp_ip + _blink);
         }
-        else if (string_copy(_rows[i][0], 1, 3) == "lan")
-        {
-            _side = string(mp_games[i - 3].count) + "/" + string(mp_max) + "   " + mp_games[i - 3].ip;
-        }
         if (_side != "")
         {
             slab(456, _y - 24, 900, _y + 24, 8, 2624528, 2624528);
             menu_text(478, _y, _side, 30, _me ? _gold : 14141640);
         }
     }
-    if (mp_phase != "lobby")
+    if (mp_phase != "lobby" && !(mp_browse && mp_phase == "off"))
     {
         gpu_set_tex_filter(true);
         global.skin_draw(arg0 * 0.84, arg1 * 0.55, 0.5, 0.5, sin(menu_time * 1.4) * 7, 16777215, 1);

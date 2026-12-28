@@ -1,0 +1,118 @@
+// Among Huss relay: keeps the server list and passes messages between a host and their players.
+// Nobody needs open ports, and players never see each other's IP. Nothing is saved.
+const http = require('http');
+const { WebSocketServer } = require('ws');
+
+const PORT = Number(process.env.PORT) || 8787;
+const PROXY = process.env.TRUST_PROXY === '1'; // only behind Caddy, nginx or Cloudflare
+const MAX_ROOMS = 200, MAX_PLAYERS = 8, MAX_PER_IP = 12, MAX_ALL = 1500;
+const MAX_MSG = 200 * 1024, MSGS_PER_SEC = 1500, BYTES_PER_SEC = 1024 * 1024, MAX_WAITING = 4 * 1024 * 1024;
+
+const rooms = new Map(); // id -> { id, host, guests: Map(cid -> ws), next, info }
+const perIp = new Map();
+let nextRoom = 1;
+
+const http_ = http.createServer((req, res) => {
+  res.writeHead(200, { 'content-type': 'text/plain' });
+  res.end('Among Huss relay is running. Games: ' + rooms.size + '\n');
+});
+const wss = new WebSocketServer({ server: http_, maxPayload: MAX_MSG, perMessageDeflate: false });
+
+// the game reads strings that end with a zero
+const send = (ws, text) => {
+  if (!ws || ws.readyState !== 1) return;
+  if (ws.bufferedAmount > MAX_WAITING) return ws.terminate();
+  ws.send(text + '\0');
+};
+const num = (v, lo, hi, def) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.floor(v))) : def);
+const clean = (text) => {
+  let d = {};
+  try { d = JSON.parse(text) || {}; } catch { /* use the defaults */ }
+  return {
+    n: String(d.n ?? '').replace(/[^\x20-\x7e]/g, '').slice(0, 12) || 'NOBODY',
+    v: num(d.v, 0, 9999, 0), m: num(d.m, 0, 2, 1), w: num(d.w, -1, 20, -1),
+    r: num(d.r, 0, 9999, 0), o: d.o ? 1 : 0, p: num(d.p, 1, 8, 1),
+  };
+};
+const list = () => JSON.stringify([...rooms.values()].slice(-100).map((r) =>
+  ({ ...r.info, id: r.id, x: MAX_PLAYERS, p: Math.max(r.info.p, r.guests.size + 1) })));
+
+function leave(ws) {
+  const room = ws.room;
+  ws.room = null;
+  if (!room) return;
+  if (room.host === ws) {
+    rooms.delete(room.id);
+    for (const g of room.guests.values()) { g.room = null; send(g, 'X|the host is gone'); }
+  } else if (room.guests.get(ws.cid) === ws) {
+    room.guests.delete(ws.cid);
+    send(room.host, 'Q|' + ws.cid);
+  }
+}
+
+function handle(ws, msg) {
+  const cut = msg.indexOf('|');
+  const what = cut < 0 ? msg : msg.slice(0, cut);
+  const rest = cut < 0 ? '' : msg.slice(cut + 1);
+  const room = ws.room, hosting = room && room.host === ws;
+  switch (what) {
+    case 'LIST': return send(ws, 'L|' + list());
+    case 'PING': return send(ws, 'P|' + rest.slice(0, 20));
+    case 'HOST':
+      leave(ws);
+      if (rooms.size >= MAX_ROOMS) return send(ws, 'F|the server list is full');
+      ws.room = { id: nextRoom++, host: ws, guests: new Map(), next: 1, info: clean(rest) };
+      rooms.set(ws.room.id, ws.room);
+      return send(ws, 'H|' + ws.room.id);
+    case 'INFO': if (hosting) room.info = clean(rest); return;
+    case 'JOIN': {
+      leave(ws);
+      const to = rooms.get(Number(rest));
+      if (!to) return send(ws, 'NO|that game is gone');
+      if (to.guests.size + 1 >= MAX_PLAYERS) return send(ws, 'NO|the game is full');
+      ws.cid = to.next++;
+      ws.room = to;
+      to.guests.set(ws.cid, ws);
+      send(to.host, 'J|' + ws.cid);
+      return send(ws, 'OK|');
+    }
+    case 'LEAVE': return leave(ws);
+    case 'UP': if (room && !hosting) send(room.host, 'D|' + ws.cid + '|' + rest); return;
+    case 'TO': {
+      if (!hosting) return;
+      const c = rest.indexOf('|');
+      if (c < 0) return;
+      const body = 'D|' + rest.slice(c + 1);
+      for (const id of new Set(rest.slice(0, c).split(',').slice(0, MAX_PLAYERS))) send(room.guests.get(Number(id)), body);
+      return;
+    }
+    case 'KICK': {
+      const g = hosting && room.guests.get(Number(rest));
+      if (g) { room.guests.delete(g.cid); g.room = null; send(g, 'X|u got disconnected'); }
+    }
+  }
+}
+
+wss.on('connection', (ws, req) => {
+  const ip = (PROXY && (req.headers['cf-connecting-ip'] || String(req.headers['x-forwarded-for'] || '').split(',').pop().trim())) || req.socket.remoteAddress;
+  const n = (perIp.get(ip) || 0) + 1;
+  if (n > MAX_PER_IP || wss.clients.size > MAX_ALL) return ws.close(1013);
+  perIp.set(ip, n);
+  ws.alive = true; ws.room = null; ws.cid = 0; ws.count = 0; ws.bytes = 0;
+  ws._socket.setNoDelay(true);
+  ws.on('pong', () => { ws.alive = true; });
+  ws.on('error', () => {});
+  ws.on('message', (data) => {
+    ws.alive = true; ws.bytes += data.length;
+    if (++ws.count > MSGS_PER_SEC || ws.bytes > BYTES_PER_SEC) return ws.terminate();
+    handle(ws, data.toString('utf8').replace(/\0+$/, ''));
+  });
+  ws.on('close', () => {
+    leave(ws);
+    const left = perIp.get(ip) - 1;
+    if (left > 0) perIp.set(ip, left); else perIp.delete(ip);
+  });
+});
+setInterval(() => { for (const ws of wss.clients) { ws.count = 0; ws.bytes = 0; } }, 1000);
+setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 25000);
+http_.listen(PORT, () => console.log('Among Huss relay on port ' + PORT));

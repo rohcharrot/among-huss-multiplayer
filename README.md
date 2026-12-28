@@ -24,3 +24,6 @@ Close the game and double-click `Update.bat`. This repo is private, so do this o
 Every 10th round is a special round.
 
 After round 50 the map switches. After each boss you remove one thing for good, then take a greater curse.
+
+## Server browser
+**MULTIPLAYER > FIND A GAME** lists open games. Games on the same wifi always show up. For games over the internet, someone has to run the small server in `server/` (steps are in `server/README.md`) and put its address in `server.txt`.

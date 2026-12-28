@@ -1,0 +1,2 @@
+Address of the server browser. Put it on its own line below, like this but with ur domain (and without the #):
+# wss://huss.example.com

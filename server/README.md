@@ -1,0 +1,28 @@
+# Among Huss server
+
+Keeps the list for the in-game SERVER BROWSER and passes messages between players, so nobody needs Radmin or open ports.
+It saves nothing, and players never see each other's IP.
+
+You need a computer that stays on (a cheap VPS is fine) and a domain or subdomain, for example `huss.example.com`.
+
+## On a VPS
+1. In the domain's DNS, add an **A record** for `huss` that points to the VPS's IP.
+2. Install Node.js 18 or newer and [Caddy](https://caddyserver.com/docs/install), and open ports 80 and 443.
+3. Copy this folder over, then run `npm install --omit=dev` in it.
+4. Put this in `/etc/caddy/Caddyfile`, then run `sudo systemctl reload caddy`. Caddy gets the HTTPS certificate by itself.
+
+       huss.example.com {
+           reverse_proxy localhost:8787
+       }
+
+5. Start it: `TRUST_PROXY=1 npm start`. To keep it running after you log out, use a tool like pm2 or systemd.
+
+There is also a `Dockerfile` for hosts that run containers. It uses the `PORT` variable if there is one, or 8787.
+
+## Check it
+Open `https://huss.example.com` in a browser. It should say "Among Huss relay is running".
+
+## Tell the game
+Put `wss://huss.example.com` on its own line in `server.txt`, next to `Among Huss.exe`. Everyone needs the same file.
+
+Set `TRUST_PROXY=1` only when Caddy, nginx or Cloudflare is in front. Anyone who knows the address can see the list and join open games.
