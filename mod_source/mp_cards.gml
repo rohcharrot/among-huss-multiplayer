@@ -119,15 +119,28 @@ mp_revive = function(arg0, arg1)
         player_health = min(max_health, (other.mp_have[15] > 0) ? 1 : arg0);
         image_alpha = 1;
         heart_gain = 0;
-        damage_cooldown = 2.5;
         pending_hit = false;
+        global.mp_field_go(id, 2.5);
     }
     audio_play_sound(snd_heal, 1, false);
 };
 
 // true = the bubble ate the hit
+global.mp_field = 0;
+global.mp_field_go = function(arg0, arg1)
+{
+    global.mp_field = arg1;
+    arg0.damage_cooldown = max(arg0.damage_cooldown, arg1);
+    arg0.pending_hit = false;
+    audio_sound_pitch(audio_play_sound(snd_ding, 1, false), 1.5);
+};
+
 global.mp_block = function()
 {
+    if (global.mp_field > 0)
+    {
+        return true;
+    }
     if (!global.mp_on)
     {
         return false;
@@ -163,6 +176,18 @@ global.mp_block = function()
 
 global.mp_player_draw = function(arg0)
 {
+    if (global.mp_field > 0 && !global.mp_down)
+    {
+        // the forcefield. it blinks when its almost gone
+        var _k = clamp(global.mp_field / 0.25, 0, 1);
+        var _r = 25 + (sin(current_time / 60) * 1.5) + ((1 - _k) * 8);
+        draw_set_alpha(0.28 * _k);
+        draw_circle_color(arg0.x, arg0.y, _r, #B4F0FF, #28A0FF, false);
+        draw_set_alpha(_k);
+        global.ink_ring(arg0.x, arg0.y, _r, 2.4, 16770150, 1.2, 4);
+        draw_set_alpha(1);
+        draw_set_color(c_white);
+    }
     if (global.mp_on && mp_shield > 0 && !global.mp_down)
     {
         draw_set_alpha(0.75);
