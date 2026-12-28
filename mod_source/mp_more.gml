@@ -14,7 +14,8 @@ mp_music = function(arg0)
     {
         if (is_music(all_sounds[i]) && all_sounds[i] != mus_lms)
         {
-            audio_sound_gain(all_sounds[i], base_volume[i] * music_volume * arg0, 500);
+            var _on = (global.mp_arena && all_sounds[i] == mus_cacophony) ? 0 : arg0;
+            audio_sound_gain(all_sounds[i], base_volume[i] * music_volume * _on, 500);
         }
     }
 };
@@ -73,6 +74,7 @@ mp_paused = false;
 mp_pause_pic = -1;
 mp_pause_at = 0;
 mp_pause_speed = 60;
+mp_unpause = 0;
 mp_pause = function(arg0)
 {
     if (arg0 == mp_paused)
@@ -80,6 +82,7 @@ mp_pause = function(arg0)
         exit;
     }
     mp_paused = arg0;
+    mp_unpause = 0;
     if (arg0)
     {
         mp_pause_at = current_time;
@@ -126,7 +129,7 @@ mp_pause = function(arg0)
 
 mp_pause_ask = function()
 {
-    if (!mp_host || !global.mp_on || mp_over || wipe_on || (room != Skeld && room != BOSS))
+    if (!mp_host || !global.mp_on || mp_over || wipe_on || mp_unpause > 0 || (room != Skeld && room != BOSS))
     {
         exit;
     }
@@ -136,7 +139,43 @@ mp_pause_ask = function()
         t: "pz",
         o: mp_paused ? 0 : 1
     });
-    mp_pause(!mp_paused);
+    if (mp_paused)
+    {
+        mp_unpause_go();
+    }
+    else
+    {
+        mp_pause(true);
+    }
+};
+
+// 3 2 1 before it moves again
+mp_unpause_go = function()
+{
+    if (mp_paused && mp_unpause <= 0)
+    {
+        mp_unpause = 3;
+        mp_esc = false;
+        blip(snd_menuclick, 1);
+    }
+};
+
+mp_unpause_tick = function(arg0)
+{
+    if (!mp_paused || mp_unpause <= 0)
+    {
+        exit;
+    }
+    var _was = ceil(mp_unpause);
+    mp_unpause -= arg0;
+    if (mp_unpause <= 0)
+    {
+        mp_pause(false);
+    }
+    else if (ceil(mp_unpause) != _was)
+    {
+        blip(snd_menuclick, 1 + (0.2 * (3 - ceil(mp_unpause))));
+    }
 };
 
 mp_pause_keys = function()
@@ -164,10 +203,16 @@ mp_pause_draw = function(arg0, arg1)
         {
             draw_sprite_stretched(mp_pause_pic, 0, 0, 0, arg0, arg1);
         }
-        draw_set_alpha(0.6);
+        draw_set_alpha((mp_unpause > 0) ? 0.2 : 0.6);
         draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, c_black, c_black, c_black, c_black, false);
         draw_set_alpha(1);
-        if (!mp_esc)
+        if (mp_unpause > 0)
+        {
+            draw_set_halign(fa_center);
+            menu_text(arg0 / 2, arg1 * 0.3, "GET READY", 50, 16777215);
+            menu_text(arg0 / 2, arg1 * 0.47, string(ceil(mp_unpause)), 130 + (150 * power(frac(mp_unpause), 3)), 5298175);
+        }
+        else if (!mp_esc)
         {
             draw_set_halign(fa_center);
             menu_text(arg0 / 2, arg1 * 0.44, "PAUSED", 110, 16777215);
@@ -213,6 +258,16 @@ global.mp_stack = function(arg0, arg1)
             exit;
         }
     }
+    if (arg0.foe_now.enemy == obj_mp_husk)
+    {
+        if (instance_number(obj_mp_husk) < 4)
+        {
+            arg0.make_foe(obj_mp_husk, arg1, false);
+            array_push(arg0.foes_here, obj_mp_husk);
+            mp_say("ANOTHER HUSK FOLLOWS U");
+            exit;
+        }
+    }
     var _two = ((arg0.round_number % 2) == 0) ? [obj_yharon, obj_eyeofcthulu] : [obj_eyeofcthulu, obj_yharon];
     if (arg0.foe_now.enemy == obj_yharon)
     {
@@ -229,7 +284,7 @@ global.mp_stack = function(arg0, arg1)
                 _have++;
             }
         }
-        if (_have < 2)
+        if (_have < 2 && !mp_foe_banned(_two[k]))
         {
             arg0.make_foe(_two[k], arg1, false);
             array_push(arg0.foes_here, _two[k]);
@@ -262,7 +317,8 @@ mp_spread = function()
     var _all = [];
     with (obj_tinkywinky)
     {
-        array_push(_all, [id, false]);
+        // the first tinky winky goes where he wants, the others make space
+        array_push(_all, [id, array_length(_all) > 0]);
     }
     with (obj_yharon)
     {
@@ -314,7 +370,7 @@ global.mp_no_snacks = function()
 // curse: only see whats near u
 global.mp_dark = function()
 {
-    if (!global.mp_on || mp_have[20] <= 0 || mp_vote != undefined || !instance_exists(obj_player) || obj_player.intro_freeze > 0)
+    if (!global.mp_on || (mp_have[20] <= 0 && global.mp_sp != 4) || mp_vote != undefined || !instance_exists(obj_player) || obj_player.intro_freeze > 0)
     {
         exit;
     }
@@ -369,21 +425,10 @@ global.mp_boss_hp = function()
         return 4;
     }
     var _c = mp_carry;
-    if (_c != undefined)
-    {
-        with (obj_player)
-        {
-            move_speed = _c.a;
-            dash_speed = _c.b;
-            dash_duration = _c.c;
-            taunt_duration = _c.d;
-            parry_window_time = _c.e;
-            taunt_delay = _c.f;
-        }
-    }
+    mp_stats(0);
     with (obj_knight)
     {
-        knight_max_health = round(465 * (1 + (0.8 * (other.mp_count() - 1))));
+        knight_max_health = round(640 * (1 + (0.8 * (other.mp_count() - 1))));
         knight_health = knight_max_health;
     }
     mp_shield = mp_have[4];
@@ -537,6 +582,10 @@ global.mp_k_pick = function(arg0)
 
 global.mp_k_hurt = function(arg0, arg1, arg2)
 {
+    if (global.mp_on)
+    {
+        arg1 = mp_slay(arg1);
+    }
     if (!global.mp_on || mp_host)
     {
         arg0.knight_health = max(0, arg0.knight_health - arg1);
@@ -581,6 +630,7 @@ mp_more_reset = function()
         mp_pause(false);
     }
     mp_lms_set(false);
+    mp_extra_reset();
     mp_help = 0;
     mp_bx = -9999;
     mp_k_queue = [];

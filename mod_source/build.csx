@@ -94,7 +94,65 @@ Rep("amogu_ui_Step_0","            instance_destroy(obj_gooby);\n            ins
 Rep("flowery_Step_0","        y = lerp(y, target.y + lengthdir_y(keep_distance, idle_dir), follow_speed);","        y = lerp(y, target.y + lengthdir_y(keep_distance, idle_dir), follow_speed);\n        global.mp_flowery_apart(id);");
 // boss: leave the skeld frozen, come back later
 Rep("knightcut_Step_0","global.boss_retry = false;\n            room_goto(BOSS);","global.boss_retry = global.mp_on;\n            global.mp_to_boss();\n            room_goto(BOSS);");
-Pre("intro_Other_4","if (global.mp_coming_back)\n{\n    exit;\n}");
+Pre("intro_Other_4","if (global.mp_coming_back)\n{\n    exit;\n}\nglobal.mp_map_room();");
+// ==== version 5: maps, special rounds, more bosses ====
+src["skeld_fx_Create_0"]=Get("skeld_fx_Create_0")+"\nglobal.mp_map_fx(id);\n";
+Rep("skeld_fx_Create_0","draw_space = function()\n{","draw_space = function()\n{\n    if (global.mp_map == 1)\n    {\n        global.mp_sky();\n        exit;\n    }");
+src["vents_Create_0"]=Get("vents_Create_0")+"\nglobal.mp_map_vents(id);\n";
+Rep("skeld_fx_Step_0","if (irandom(110) == 0)","if (irandom(110) == 0 && global.mp_map == 0)");
+Rep("camera_Step_0","    if (room == Skeld)\n    {","    if (global.mp_side)\n    {\n        target_x = 3400 - (camera_get_view_width(cam) / 2);\n        target_y = 900 - (camera_get_view_height(cam) / 2);\n    }\n    else if (room == Skeld)\n    {");
+Rep("amogu_ui_Step_0","    foe_time = 0;\n    foe_transition = 1;","    foe_time = 0;\n    foe_transition = global.mp_intro_go();");
+Pre("amogu_ui_Draw_64","if (global.mp_arena)\n{\n    exit;\n}");
+Rep("amogu_ui_Draw_64","if (foe_transition >= 1)","if (foe_transition >= 1 && foe_transition < 5)");
+Rep("amogu_ui_Create_0","foe_bag = [];\nfoe_now","if (global.mp_on)\n{\n    array_push(foes, \n    {\n        card: spr_mp_huskcard,\n        enemy: obj_mp_husk,\n        title: \"HUSK\",\n        tip: \"it walks where u walked, so dont turn around\",\n        tint: 14695565\n    });\n}\nfoe_bag = [];\nfoe_now");
+Rep("amogu_ui_Create_0","for (var i = 0; i < 8; i++)\n        {\n            array_push(foe_bag, i);","for (var i = 0; i < array_length(foes); i++)\n        {\n            array_push(foe_bag, i);");
+Rep("amogu_ui_Create_0","obj_spamton, obj_pink];","obj_spamton, obj_pink, obj_mp_husk];");
+Rep("amogu_ui_Create_0","    global.fx_shake(16, 0.5);\n    name_time = 3.2;","    global.mp_spawned(id);\n    global.fx_shake(16, 0.5);\n    name_time = 3.2;");
+Rep("player_Step_0","    if (global.god_mode && damage_amount > 0)","    if (damage_amount > 0)\n    {\n        damage_amount = global.mp_ouch(damage_amount);\n    }\n    if (global.god_mode && damage_amount > 0)");
+Rep("player_Step_0","if (!is_dashing && global.key_hit(\"dash\"))","if (!is_dashing && global.key_hit(\"dash\") && global.mp_dash_ok())");
+Rep("player_Step_0","if (taunt_cooldown <= 0 && global.key_hit(\"taunt\"))","if (taunt_cooldown <= 0 && !global.mp_guns && global.key_hit(\"taunt\"))");
+Rep("player_Step_0","global.key_down(\"right\") - global.key_down(\"left\")","(global.key_down(\"right\") - global.key_down(\"left\")) * global.mp_flip",2);
+Rep("player_Step_0","global.key_down(\"down\") - global.key_down(\"up\")","(global.key_down(\"down\") - global.key_down(\"up\")) * global.mp_flip * global.mp_side_y",2);
+Rx("player_Step_0",@"with \(obj_knight\)\s*\{\s*hurt_knight\(parry_dealt","global.mp_b_hurt(parry_dealt, true);\n        $0",1);
+Rx("player_Step_0",@"with \(obj_knight\)\s*\{\s*hurt_knight\(damage_dealt","global.mp_b_hurt(damage_dealt, false);\n    $0",1);
+// pink wont wait forever
+Rep("pink_Step_0","        state = \"question\";","        state = \"question\";\n        mp_full = global.mp_pink_time();\n        mp_left = mp_full;");
+Rep("pink_Step_0","    dialogue = \"Do you like me? Mew!\";",@"    dialogue = ""Do you like me? Mew!"";
+    mp_left -= min(delta_time / 1000000, 0.05);
+    if (mp_left <= 0)
+    {
+        state = ""no"";
+        with (obj_player)
+        {
+            if (!global.mp_down && !in_vent)
+            {
+                player_health = max(0, player_health - 1);
+                global.killer = ""PINK"";
+                damage_cooldown = damage_cooldown_max;
+                heart_shake = 1;
+                heart_fall = 0.6;
+                heart_fall_index = player_health + 1;
+                global.damage_flash = 0;
+                global.damage_flash_target = 0.65;
+                global.damage_flash_timer = 0.25;
+                audio_play_sound(snd_heart, 1, false);
+            }
+        }
+        audio_play_sound(snd_DUMBASS, 1, false);
+        dialogue = ""WHY WONT YOU ANSWER ME?! DUMBASS!"";
+        sprite_index = no_anim;
+        image_index = 0;
+        image_speed = 1;
+        timer = 60;
+        exit;
+    }");
+Rep("pink_Step_0","appear_timer = random_range(10, 25);","appear_timer = random_range(10, 25) * global.mp_pink_wait();");
+Rep("pink_Draw_64","if (state == \"question\")\n{","if (state == \"question\")\n{\n    global.mp_pink_bar(id, gui_w, gui_h);");
+// the knight hits harder in the modded game
+Rx("knight_Step_0",@"knight_health <= \(knight_max_health / 2\)","knight_health <= (knight_max_health * (global.mp_on ? 0.65 : 0.5))",1);
+Rep("knight_Step_0","pace = fight_active ? global.by_mode(0.62, 1, 1.35) : 1;","pace = fight_active ? (global.by_mode(0.62, 1, 1.35) * (global.mp_on ? 1.12 : 1)) : 1;");
+Rep("knight_Create_0","return ceil(arg0 * global.by_mode(0.65, 1, 1.4));","return ceil(arg0 * global.by_mode(0.65, 1, 1.4) * (global.mp_on ? 1.2 : 1));");
+Rep("menu_Step_0","            mp_esc = !mp_esc && !mp_over;","            if (mp_solo && !mp_paused && !mp_over)\n            {\n                mp_pause_ask();\n            }\n            else\n            {\n                mp_esc = !mp_esc && !mp_over;\n            }");
 Rep("menu_Other_4","if (room == BOSS && knight_state == 0)","if (room == BOSS && knight_state == 0 && !global.mp_on)");
 // everybody runs the same attack on the same target
 string K="knight_Step_0";
@@ -111,7 +169,7 @@ string cams=@"camera_get_view_(x|y|width|height)\((view_camera\[1\]|cam|star_cam
 Rx(K,cams,"global.mp_v$1($2)",8); Rx("sword_Step_0",cams,"global.mp_v$1($2)",6); Rx("star_Step_0",cams,"global.mp_v$1($2)",1); Rx("bullet_Step_0",cams,"global.mp_v$1($2)",6);
 Rep("sword_Step_0","obj_knight.lead(obj_player, 0.4) : obj_player","obj_knight.lead(global.mp_kt(), 0.4) : global.mp_kt()");
 Rep("sword_Step_0","image_angle = point_direction(x, y, obj_player.x, obj_player.y);","var _kt = global.mp_kt();\n        image_angle = point_direction(x, y, _kt.x, _kt.y);");
-Rx(K,@"if \((attack_timer >= \(\(enraged \? 0\.3 : 0\.55\) \+ global\.by_mode\(0\.25, 0, -0\.15\)\)) && p != -4\)","if (global.mp_k_ready($1) && p != -4)",1);
+Rx(K,@"if \((attack_timer >= )(\(\(enraged \? 0\.3 : 0\.55\) \+ global\.by_mode\(0\.25, 0, -0\.15\)\)) && p != -4\)","if (global.mp_k_ready($1($2 * (global.mp_on ? 0.6 : 1))) && p != -4)",1);
 Rep(K,"var chosen_attack = pick_attack();","var chosen_attack = global.mp_k_pick(id);\n            p = global.mp_kt();");
 Rx(K,@"with \(void_player\)\s*\{\s*move_walls\(lengthdir_x\(void_pull, void_to\), lengthdir_y\(void_pull, void_to\)\);\s*\}","with (obj_player)\n                {\n                    var _vd = point_direction(x, y, other.void_x, other.void_y);\n                    if (!global.mp_down)\n                    {\n                        move_walls(lengthdir_x(void_pull, _vd), lengthdir_y(void_pull, _vd));\n                    }\n                }",1);
 Rx(K,@"if \(move_timer > 0\.7 && void_far < 40\)\s*\{\s*void_player\.pending_hit","if (move_timer > 0.7 && point_distance(obj_player.x, obj_player.y, void_x, void_y) < 40)\n            {\n                obj_player.pending_hit",1);
@@ -172,6 +230,47 @@ using(var sheet=new MagickImage(Path.Combine(dir,"crew_sheet.png"))){
 }
 if(test){ page.Write("work/cards_preview.png",MagickFormat.Png32); look.Write("work/look_preview.png",MagickFormat.Png32); }
 
+// ---- version 5 pictures ----
+MagickImage Trim(string f,int border=0){ var im=new MagickImage(Path.Combine(dir,f)); im.Trim(); im.ResetPage(); return im; }
+{ var pg=new MagickImage(MagickColors.Transparent,2048,2048); var at=new List<(int x,int y)>();
+  string[] sp={"special_round.png","special_flowerys.png","special_chill.png"};
+  for(int i=0;i<3;i++){ using var im=new MagickImage(Path.Combine(dir,sp[i])); if(im.Width!=1135||im.Height!=370) throw new Exception("size "+sp[i]); im.Alpha(AlphaOption.Set); pg.Composite(im,2,2+i*374,CompositeOperator.Copy); at.Add((2,2+i*374)); }
+  using var ev=Trim("evil_scary.png"); using var hu=Trim("husk.png"); 
+  // soft light behind the arms so black on black is still readable
+  using var glow=new MagickImage(MagickColors.Transparent,ev.Width+16,ev.Height+16); glow.Composite(ev,8,8,CompositeOperator.Over); using var sil=(MagickImage)glow.Clone(); sil.Colorize(new MagickColor("#C81414"),new Percentage(100)); sil.Morphology(new MorphologySettings(){ Method=MorphologyMethod.Dilate, Kernel=Kernel.Disk, KernelArguments="3" }); sil.Composite(glow,0,0,CompositeOperator.Over);
+  var one=new[]{("spr_mp_evil",sil,1145,2),("spr_mp_husk",hu,1145,300)};
+  var made=new List<(string,int,int,int,int)>();
+  foreach(var q in one){ pg.Composite(q.Item2,q.Item3,q.Item4,CompositeOperator.Copy); made.Add((q.Item1,(int)q.Item2.Width,(int)q.Item2.Height,q.Item3,q.Item4)); Console.WriteLine(q.Item1+" "+q.Item2.Width+"x"+q.Item2.Height); }
+  var tp=AddPage(pg); AddSpr("spr_mp_special",1135,370,567,185,tp,at);
+  foreach(var m in made) AddSpr(m.Item1,m.Item2,m.Item3,m.Item2/2,m.Item3/2,tp,new List<(int x,int y)>{(m.Item4,m.Item5)});
+  // foe card: same background as the others, with the husk as the shadow
+  using var tw2=new TextureWorker(); using var card=new MagickImage(tw2.GetTextureFor(Data.Sprites.ByName("spr_anewfoe1").Textures[0].Texture,"a",true));
+  new Drawables().FillColor(MagickColors.White).Ellipse(945,355,205,232,0,360).Draw(card);
+  using var sh=(MagickImage)hu.Clone(); sh.Colorize(MagickColors.Black,new Percentage(100)); sh.Resize(new MagickGeometry(400,410)); card.Composite(sh,945-(int)sh.Width/2,350-(int)sh.Height/2,CompositeOperator.Over);
+  var cp=new MagickImage(MagickColors.Transparent,2048,1024); cp.Composite(card,2,2,CompositeOperator.Copy); if(test) card.Write("work/huskcard.png",MagickFormat.Png32);
+  AddSpr("spr_mp_huskcard",1280,720,0,0,AddPage(cp),new List<(int x,int y)>{(2,2)});
+  // king dice, his cards and the casino
+  { int kw=1056,kh=676; string[] kf={"kd_idle.png","kd_clap.png","kd_attack.png","kd_defeat.png","kd_intro.png"}; var spots=new List<(int x,int y)>(); for(int i=0;i<5;i++) spots.Add((2+(i%2)*1060,2+(i/2)*680));
+    var p2=new MagickImage(MagickColors.Transparent,2136,2046);
+    for(int i=0;i<5;i++){ using var im=new MagickImage(Path.Combine(dir,kf[i])); im.Trim(); im.ResetPage(); int off=(int)im.Height-kh; if(off>0){ im.Crop(new MagickGeometry(0,off,im.Width,(uint)kh)); im.ResetPage(); }
+      p2.Composite(im,spots[i].x+(kw-(int)im.Width)/2,spots[i].y+kh-(int)im.Height,CompositeOperator.Copy); }
+    var kp=AddPage(p2); AddSpr("spr_mp_kd",kw,kh,kw/2,kh,kp,spots);
+    var c=new MagickImage(MagickColors.Transparent,2048,1024); var cs=new List<(int x,int y)>(); for(int i=0;i<4;i++){ using var im=new MagickImage(Path.Combine(dir,"kd_c"+i+".png")); c.Composite(im,1210+(i%2)*210,2+(i/2)*240,CompositeOperator.Copy); cs.Add((1210+(i%2)*210,2+(i/2)*240)); }
+    using var ca=new MagickImage(Path.Combine(dir,"casino.png")); c.Composite(ca,2,2,CompositeOperator.Copy);
+    using var ma=new MagickImage(Path.Combine(dir,"mario.png")); c.Composite(ma,2,740,CompositeOperator.Copy); var ms=new List<(int x,int y)>(); for(int i=0;i<29;i++) ms.Add((2+i*24,740));
+    using var ti=new MagickImage(Path.Combine(dir,"tiles.png")); c.Composite(ti,2,780,CompositeOperator.Copy); var ts=new List<(int x,int y)>(); for(int i=0;i<4;i++) ts.Add((2+i*16,780));
+    using var de=new MagickImage(Path.Combine(dir,"deco.png")); c.Composite(de,2,800,CompositeOperator.Copy); var ds=new List<(int x,int y)>(); for(int i=0;i<3;i++) ds.Add((2+i*80,800));
+    using var ha=new MagickImage(Path.Combine(dir,"hand.png")); c.Composite(ha,2,850,CompositeOperator.Copy);
+    var cp2=AddPage(c); AddSpr("spr_mp_casino",1200,720,0,0,cp2,new List<(int x,int y)>{(2,2)}); AddSpr("spr_mp_cards",204,229,102,224,cp2,cs); AddSpr("spr_mp_mario",24,32,12,32,cp2,ms); AddSpr("spr_mp_tiles",16,16,0,0,cp2,ts); AddSpr("spr_mp_deco",80,40,0,0,cp2,ds);
+    AddSpr("spr_mp_hand",204,114,22,68,cp2,new List<(int x,int y)>{(2,850)}); }
+  using var mi=new MagickImage(Path.Combine(dir,"mira.png")); mi.Alpha(AlphaOption.Set); mi.ColorFuzz=new Percentage(3);
+  foreach(var q in new[]{(5,5),(600,300),(1100,500),(869,620),(430,700),(860,800),(5,970),(1195,960),(600,650),(300,960)}) mi.FloodFill(MagickColors.Transparent,q.Item1,q.Item2);
+  mi.BackgroundColor=MagickColors.Transparent; mi.Extent(1732,974,Gravity.Center); if(test) mi.Write("work/mira_preview.png",MagickFormat.Png32); var mp=new MagickImage(MagickColors.Transparent,4096,4096); mp.Composite(mi,2,2,CompositeOperator.Copy);
+  AddSpr("spr_mp_mira",(int)mi.Width,(int)mi.Height,0,0,AddPage(mp),new List<(int x,int y)>{(2,2)});
+}
+foreach(var sn in new[]{"snd_husk","snd_kd_intro","snd_kd_death","snd_kd_go1","snd_kd_go2","snd_kd_go3","snd_kd_laugh1","snd_kd_laugh2","snd_kd_laugh3","snd_kd_laugh4","snd_m_jump","snd_m_stomp","snd_m_bump","snd_m_hurt","snd_m_grow","snd_m_fire","snd_m_dead"}) { var hs=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,sn+".ogg")) }; Data.EmbeddedAudio.Add(hs); var like=Data.Sounds.ByName("snd_huh");
+  Data.Sounds.Add(new UndertaleSound(){ Name=Data.Strings.MakeString(sn), Type=Data.Strings.MakeString(".ogg"), File=Data.Strings.MakeString(sn+".ogg"), Flags=UndertaleSound.AudioEntryFlags.IsCompressed|UndertaleSound.AudioEntryFlags.Regular, Volume=0.8f, Pitch=like.Pitch, Effects=0, AudioFile=hs, AudioID=Data.EmbeddedAudio.Count-1, AudioGroup=like.AudioGroup, GroupID=like.GroupID }); }
+
 // last man standing song
 var snd=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,"mus_lms.ogg")) }; Data.EmbeddedAudio.Add(snd);
 var caco=Data.Sounds.ByName("mus_cacophony");
@@ -185,12 +284,17 @@ string gen; using(var tw=new TextureWorker()){ IMagickImage<byte> G(string n)=>t
   gen="mp_vis = ["+string.Join(", ",visBox)+"];\nmp_bod = ["+string.Join(", ",bodBox)+"];\nmp_body_rows = \""+sb+"\";\n"; Console.WriteLine("vis "+string.Join(" ",visBox)+" bod "+string.Join(" ",bodBox)); }
 var o=new UndertaleGameObject(){ Name=Data.Strings.MakeString("obj_mp_remote"), Visible=true };
 Data.GameObjects.Add(o);
-foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_look.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
+foreach(var on in new[]{"obj_mp_husk","obj_mp_boss"}) Data.GameObjects.Add(new UndertaleGameObject(){ Name=Data.Strings.MakeString(on), Visible=true });
+foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_look.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
 var g=new CodeImportGroup(Data);
 g.QueueReplace("gml_Object_obj_mp_remote_Create_0",R("remote_Create.gml"));
 g.QueueReplace("gml_Object_obj_mp_remote_Step_0",R("remote_Step.gml"));
 g.QueueReplace("gml_Object_obj_mp_remote_Draw_0",R("remote_Draw.gml"));
-g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mp_init.gml")+R("mp_cards.gml")+R("mp_more.gml")+cd+R("mp_look.gml"));
+g.QueueReplace("gml_Object_obj_mp_husk_Step_0","global.mp_husk_step(id);");
+g.QueueReplace("gml_Object_obj_mp_husk_Draw_0","global.mp_husk_draw(id);");
+g.QueueReplace("gml_Object_obj_mp_boss_Draw_0","global.mp_b_floor();");
+g.QueueReplace("gml_Object_obj_mp_boss_Draw_73","global.mp_b_draw();");
+g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("mp_init.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+cd+R("mp_look.gml"));
 g.QueueReplace("gml_Object_obj_menu_Other_68","if (variable_instance_exists(id, \"mp_ready\"))\n{\n    mp_async(async_load);\n}");
 foreach(var kv in src) g.QueueReplace(N(kv.Key),kv.Value);
 g.Import();

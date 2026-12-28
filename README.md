@@ -5,6 +5,20 @@ Unofficial multiplayer mod for the Among Huss demo. The original game is by Najd
 ## How to play
 1. Press **Code > Download ZIP** and extract it.
 2. Run `Among Huss.exe` and pick **MULTIPLAYER**.
-3. One player hosts, and everyone else joins by IP. If you're not on the same wifi, use something like Radmin VPN.
+3. One player hosts and picks the map, and everyone else joins by IP. If you're not on the same wifi, use something like Radmin VPN.
 
 Everyone needs the same version. The mod's code is in `mod_source`.
+
+## Updating
+Close the game and double-click `Update.bat`. This repo is private, so do this once first:
+1. Get invited to this repo and accept the invite.
+2. Run `winget install GitHub.cli` in a terminal.
+3. Open a new terminal and run `gh auth login --web`.
+
+## Bosses
+- Round 16: Roaring Knight
+- Round 25: Evil Scary
+- Round 35: King Dice (hold right click to shoot)
+- Round 45: Mario (run into his side, don't get jumped on)
+
+Every 10th round is a special round.
