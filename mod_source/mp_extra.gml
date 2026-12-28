@@ -715,7 +715,7 @@ global.mp_husk_step = function(arg0)
         swing += 0.2;
         var _m = other;
         var _gap = (global.mp_sp == 2) ? 0.5 : 1;
-        wait = max(1.3, ((global.by_mode(4.4, 3.5, 2.9) + (1.2 * _m.mp_have[28])) - (1 * _m.mp_have[37]))) + (no * _gap);
+        wait = max(0.8, ((global.by_mode(2.6, 1.9, 1.5) + (1.2 * _m.mp_have[28])) - (0.6 * _m.mp_have[37]))) + (no * _gap);
         var _t = _m.mp_trail_time - wait;
         var _n = array_length(_m.mp_trail);
         if (_n == 0 || at >= _n)
@@ -1678,10 +1678,22 @@ global.mp_map_fx = function(arg0)
     }
     with (arg0)
     {
-        ambient = #B4AAB4;
+        // dark blue like skeld, so the walls throw real shadows
+        ambient = 7355962;
         room_names = other.mp_mira_rooms;
         lamps = [];
-        array_copy(lamps, 0, other.mp_mira_lamps, 0, array_length(other.mp_mira_lamps));
+        // same kind of colors as the skeld lamps, one per room. weaker, because the floors here are white
+        var _cols = [ #8C96AA, #A55F2D, #3C96AA, #A58C32, #96876E, #2D7D50, #3C82AA, #96785A, #46965A, #32A078, #96876E, #6E8C5A, #A56E46, #A0505A, #7D7864, #5A6478, #3C5AA0, #3C5AA0, #3C5AA0, #7D7864, #468C50, #78504B, #4B5A73];
+        for (var i = 0; i < array_length(other.mp_mira_lamps); i++)
+        {
+            var _l = other.mp_mira_lamps[i];
+            var _q = _cols[i % array_length(_cols)];
+            var _r = color_get_red(_q);
+            var _g = color_get_green(_q);
+            var _b = color_get_blue(_q);
+            var _mid = (_r + _g + _b) / 3;
+            lamps[i] = [_l[0], _l[1], _l[2] * 1.15, make_color_rgb(clamp((_mid + ((_r - _mid) * 1.45)) * 0.85, 0, 255), clamp((_mid + ((_g - _mid) * 1.45)) * 0.85, 0, 255), clamp((_mid + ((_b - _mid) * 1.45)) * 0.85, 0, 255)), _l[4]];
+        }
         engines = [[-4000, -4000, 0.1]];
         panels = other.mp_mira_panels;
         vents = other.mp_mira_vents;
@@ -1702,6 +1714,27 @@ global.mp_map_vents = function(arg0)
         {
             floors[i] = [spots[i][0], spots[i][1] - 6];
         }
+    }
+};
+
+// the sky is outside, so the darkness of the rooms does not touch it
+global.mp_sky_light = function(arg0, arg1, arg2, arg3)
+{
+    if (global.mp_map == 1)
+    {
+        gpu_set_blendmode(bm_normal);
+        draw_sprite_ext(spr_mp_mira_out, 0, -arg0 * arg2, -arg1 * arg3, (1366 / 866) * arg2, (768 / 487) * arg3, 0, #E6E1F0, 1);
+        // and everything past the end of the map picture
+        var _x1 = -arg0 * arg2;
+        var _y1 = -arg1 * arg3;
+        var _x2 = (1366 - arg0) * arg2;
+        var _y2 = (768 - arg1) * arg3;
+        draw_set_alpha(1);
+        draw_rectangle_color(_x1 - 5000, _y1 - 5000, _x2 + 5000, _y1, #E6E1F0, #E6E1F0, #E6E1F0, #E6E1F0, false);
+        draw_rectangle_color(_x1 - 5000, _y2 - 1, _x2 + 5000, _y2 + 5000, #E6E1F0, #E6E1F0, #E6E1F0, #E6E1F0, false);
+        draw_rectangle_color(_x1 - 5000, _y1 - 1, _x1, _y2 + 1, #E6E1F0, #E6E1F0, #E6E1F0, #E6E1F0, false);
+        draw_rectangle_color(_x2 - 1, _y1 - 1, _x2 + 5000, _y2 + 1, #E6E1F0, #E6E1F0, #E6E1F0, #E6E1F0, false);
+        gpu_set_blendmode(bm_add);
     }
 };
 

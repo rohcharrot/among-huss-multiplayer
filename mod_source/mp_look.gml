@@ -153,8 +153,57 @@ mp_blend = function(arg0)
     }
 };
 
-mp_glass = function(arg0, arg1, arg2)
+// color 18 (added to the list in the menu) is "..?": the skin of the husk is on everything, even the visor
+mp_husk_col = 18;
+mp_fuzz = {};
+
+// a copy of a sprite picture with the husk texture on it
+mp_husk_spr = function(arg0, arg1, arg2, arg3)
 {
+    var _key = sprite_get_name(arg0) + string(arg1);
+    if (variable_struct_exists(mp_fuzz, _key))
+    {
+        var _old = variable_struct_get(mp_fuzz, _key);
+        if (sprite_exists(_old))
+        {
+            return _old;
+        }
+    }
+    var _w = sprite_get_width(arg0);
+    var _h = sprite_get_height(arg0);
+    var _ox = sprite_get_xoffset(arg0);
+    var _oy = sprite_get_yoffset(arg0);
+    var _was = gpu_get_tex_filter();
+    var _s = surface_create(_w, _h);
+    surface_set_target(_s);
+    draw_clear_alpha(c_black, 0);
+    gpu_set_tex_filter(true);
+    mp_blend(false);
+    draw_sprite_ext(arg0, arg1, _ox, _oy, 1, 1, 0, c_white, 1);
+    mp_blend(true);
+    for (var i = 0; i < (_w / (256 * arg2)); i++)
+    {
+        for (var j = 0; j < (_h / (256 * arg2)); j++)
+        {
+            draw_sprite_ext(spr_mp_husktex, 0, i * 256 * arg2, j * 256 * arg2, arg2, arg2, 0, arg3, 1);
+        }
+    }
+    gpu_set_blendmode(bm_normal);
+    surface_reset_target();
+    var _spr = sprite_create_from_surface(_s, 0, 0, _w, _h, false, false, _ox, _oy);
+    surface_free(_s);
+    gpu_set_tex_filter(_was);
+    variable_struct_set(mp_fuzz, _key, _spr);
+    return _spr;
+};
+
+mp_glass = function(arg0, arg1, arg2, arg3 = 0)
+{
+    if (arg3 == mp_husk_col)
+    {
+        draw_sprite_ext(mp_husk_spr(spr_skin_visor, 0, 0.8, #E6C8FF), 0, arg0, arg1, 1, 1, 0, (arg2 == 0) ? c_white : mp_tints[arg2][1], 1);
+        exit;
+    }
     draw_sprite_ext(spr_skin_visor, 0, arg0, arg1, 1, 1, 0, mp_tints[arg2][1], 1);
     if (arg2 > 0)
     {
@@ -172,7 +221,19 @@ mp_bake_walk = function(arg0, arg1, arg2, arg3, arg4)
     var _light = (arg4 == 0) ? #95CADC : mp_tints[arg4][1];
     var _dark = merge_color(_light, #20303C, 0.55);
     var _filter = gpu_get_tex_filter();
-    var _draw_v = !mp_empty(arg1);
+    var _husk = arg0 == mp_husk_col;
+    if (_husk)
+    {
+        // made before anything is drawn on the other surface
+        for (var k = 0; k < 5; k++)
+        {
+            mp_husk_spr(spr_mp_look, k * 5, 0.24, #82828C);
+            mp_husk_spr(spr_mp_look, (k * 5) + 1, 0.24, #AAAAB4);
+            mp_husk_spr(spr_mp_look, (k * 5) + 2, 0.2, #E6C8FF);
+            mp_husk_spr(spr_mp_look, (k * 5) + 3, 0.2, #A082B4);
+        }
+    }
+    var _draw_v = !mp_empty(arg1) && !_husk;
     var _draw_b = !mp_empty(arg2);
     var _spr = -1;
     gpu_set_tex_filter(false);
@@ -181,16 +242,33 @@ mp_bake_walk = function(arg0, arg1, arg2, arg3, arg4)
         surface_set_target(_surf);
         draw_clear_alpha(c_black, 0);
         mp_blend(false);
-        draw_sprite_ext(spr_mp_look, k * 5, 55, 85, 1, 1, 0, _col[2], 1);
-        draw_sprite_ext(spr_mp_look, (k * 5) + 1, 55, 85, 1, 1, 0, _col[1], 1);
+        if (_husk)
+        {
+            draw_sprite_ext(mp_husk_spr(spr_mp_look, k * 5, 0.24, c_white), 0, 55, 85, 1, 1, 0, c_white, 1);
+            draw_sprite_ext(mp_husk_spr(spr_mp_look, (k * 5) + 1, 0.24, c_white), 0, 55, 85, 1, 1, 0, c_white, 1);
+        }
+        else
+        {
+            draw_sprite_ext(spr_mp_look, k * 5, 55, 85, 1, 1, 0, _col[2], 1);
+            draw_sprite_ext(spr_mp_look, (k * 5) + 1, 55, 85, 1, 1, 0, _col[1], 1);
+        }
         if (_draw_b)
         {
             mp_blend(true);
             mp_cells(arg2, mp_bw, mp_bh, mp_bod[k][0], mp_bod[k][1] + 30, mp_bod[k][2] / mp_bw, mp_bod[k][3] / mp_bh);
             mp_blend(false);
         }
-        draw_sprite_ext(spr_mp_look, (k * 5) + 2, 55, 85, 1, 1, 0, _light, 1);
-        draw_sprite_ext(spr_mp_look, (k * 5) + 3, 55, 85, 1, 1, 0, _dark, 1);
+        if (_husk)
+        {
+            var _tint = (arg4 == 0) ? c_white : mp_tints[arg4][1];
+            draw_sprite_ext(mp_husk_spr(spr_mp_look, (k * 5) + 2, 0.2, c_white), 0, 55, 85, 1, 1, 0, _tint, 1);
+            draw_sprite_ext(mp_husk_spr(spr_mp_look, (k * 5) + 3, 0.2, c_white), 0, 55, 85, 1, 1, 0, _tint, 1);
+        }
+        else
+        {
+            draw_sprite_ext(spr_mp_look, (k * 5) + 2, 55, 85, 1, 1, 0, _light, 1);
+            draw_sprite_ext(spr_mp_look, (k * 5) + 3, 55, 85, 1, 1, 0, _dark, 1);
+        }
         if (_draw_v && mp_vis[k][2] > 0)
         {
             mp_blend(true);
@@ -230,13 +308,25 @@ mp_bake_stand = function(arg0, arg1, arg2, arg3, arg4)
     draw_clear_alpha(c_black, 0);
     gpu_set_tex_filter(false);
     mp_blend(false);
-    draw_sprite_ext(spr_skin_shade, 0, 250, 390, 1, 1, 0, _col[2], 1);
-    draw_sprite_ext(spr_skin_body, 0, 250, 390, 1, 1, 0, _col[1], 1);
+    if (arg0 == mp_husk_col)
+    {
+        draw_sprite_ext(mp_husk_spr(spr_skin_shade, 0, 1, #82828C), 0, 250, 390, 1, 1, 0, c_white, 1);
+        draw_sprite_ext(mp_husk_spr(spr_skin_body, 0, 1, #AAAAB4), 0, 250, 390, 1, 1, 0, c_white, 1);
+        mp_blend(false);
+    }
+    else
+    {
+        draw_sprite_ext(spr_skin_shade, 0, 250, 390, 1, 1, 0, _col[2], 1);
+        draw_sprite_ext(spr_skin_body, 0, 250, 390, 1, 1, 0, _col[1], 1);
+    }
     mp_blend(true);
     mp_cells(arg2, mp_bw, mp_bh, 101, 187, 4, 4);
     mp_blend(false);
-    mp_glass(250, 390, arg4);
-    mp_cells(arg1, 76, 50, 243, 248, 2, 2);
+    mp_glass(250, 390, arg4, arg0);
+    if (arg0 != mp_husk_col)
+    {
+        mp_cells(arg1, 76, 50, 243, 248, 2, 2);
+    }
     draw_sprite_ext(spr_skin_lines, 0, 250, 390, 1, 1, 0, c_white, 1);
     if (arg3 > 0)
     {
@@ -354,22 +444,41 @@ mp_zoom = custom_tall / 448;
 mp_panel = function(arg0, arg1, arg2, arg3)
 {
     var _col = skin_colors[global.skin_color];
+    var _sh = spr_skin_shade;
+    var _bo = spr_skin_body;
+    var _vi = spr_skin_visor;
+    var _c1 = _col[2];
+    var _c2 = _col[1];
+    var _c3 = mp_tints[mp_tint][1];
+    if (global.skin_color == mp_husk_col)
+    {
+        _sh = mp_husk_spr(spr_skin_shade, 0, 1, #82828C);
+        _bo = mp_husk_spr(spr_skin_body, 0, 1, #AAAAB4);
+        _vi = mp_husk_spr(spr_skin_visor, 0, 0.8, #E6C8FF);
+        _c1 = c_white;
+        _c2 = c_white;
+        _c3 = (mp_tint == 0) ? c_white : _c3;
+    }
     if (mp_part == 0)
     {
-        draw_sprite_part_ext(spr_skin_shade, 0, 233, 98, 172, 120, arg0, arg1, 4, 4, _col[2], 1);
-        draw_sprite_part_ext(spr_skin_body, 0, 233, 98, 172, 120, arg0, arg1, 4, 4, _col[1], 1);
-        draw_sprite_part_ext(spr_skin_visor, 0, 233, 98, 172, 120, arg0, arg1, 4, 4, mp_tints[mp_tint][1], 1);
-        mp_cells(visor, 76, 50, custom_grid_x + arg2, custom_grid_y + arg3, 8, 8);
+        draw_sprite_part_ext(_sh, 0, 233, 98, 172, 120, arg0, arg1, 4, 4, _c1, 1);
+        draw_sprite_part_ext(_bo, 0, 233, 98, 172, 120, arg0, arg1, 4, 4, _c2, 1);
+        draw_sprite_part_ext(_vi, 0, 233, 98, 172, 120, arg0, arg1, 4, 4, _c3, 1);
+        if (global.skin_color != mp_husk_col)
+        {
+            mp_cells(visor, 76, 50, custom_grid_x + arg2, custom_grid_y + arg3, 8, 8);
+        }
         draw_sprite_part_ext(spr_skin_lines, 0, 233, 98, 172, 120, arg0, arg1, 4, 4, c_white, 1);
         exit;
     }
     var _x = arg0 + (custom_wide / 2);
     var _y = arg1 + ((250 - 26) * mp_zoom);
-    draw_sprite_ext(spr_skin_shade, 0, _x, _y, mp_zoom, mp_zoom, 0, _col[2], 1);
-    draw_sprite_ext(spr_skin_body, 0, _x, _y, mp_zoom, mp_zoom, 0, _col[1], 1);
+    draw_sprite_ext(_sh, 0, _x, _y, mp_zoom, mp_zoom, 0, _c1, 1);
+    draw_sprite_ext(_bo, 0, _x, _y, mp_zoom, mp_zoom, 0, _c2, 1);
     mp_cells(visor, mp_bw, mp_bh, custom_grid_x + arg2, custom_grid_y + arg3, custom_cell, custom_cell);
-    draw_sprite_ext(spr_skin_visor, 0, _x, _y, mp_zoom, mp_zoom, 0, mp_tints[mp_tint][1], 1);
-    mp_cells(mp_visor_cells, 76, 50, _x + ((243 - 250) * mp_zoom), _y + ((108 - 250) * mp_zoom), 2 * mp_zoom, 2 * mp_zoom);
+    draw_sprite_ext(_vi, 0, _x, _y, mp_zoom, mp_zoom, 0, _c3, 1);
+    if (global.skin_color != mp_husk_col)
+        mp_cells(mp_visor_cells, 76, 50, _x + ((243 - 250) * mp_zoom), _y + ((108 - 250) * mp_zoom), 2 * mp_zoom, 2 * mp_zoom);
     draw_sprite_ext(spr_skin_lines, 0, _x, _y, mp_zoom, mp_zoom, 0, c_white, 1);
 };
 

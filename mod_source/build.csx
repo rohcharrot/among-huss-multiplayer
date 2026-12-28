@@ -97,6 +97,21 @@ Rep("knightcut_Step_0","global.boss_retry = false;\n            room_goto(BOSS);
 Pre("intro_Other_4","if (global.mp_coming_back)\n{\n    exit;\n}\nglobal.mp_map_room();");
 // ==== version 5: maps, special rounds, more bosses ====
 src["skeld_fx_Create_0"]=Get("skeld_fx_Create_0")+"\nglobal.mp_map_fx(id);\n";
+Rep("menu_Create_0","[\"coral\", 6579415, 6439860]];","[\"coral\", 6579415, 6439860], [\"..?\", 6828624, 2626078]];",1);
+Rep("menu_Create_0","global.skin_npcs = array_create(18, -1);","global.skin_npcs = array_create(19, -1);",1);
+Rep("menu_Create_0","for (var i = 0; i < 18; i++)\n{\n    global.skin_names[i]","for (var i = 0; i < 19; i++)\n{\n    global.skin_names[i]",1);
+Rep("menu_Create_0","ini_read_real(\"custom\", \"color\", 0)), 0, 17)","ini_read_real(\"custom\", \"color\", 0)), 0, 18)",1);
+Rep("menu_Create_0","    for (var i = 0; i < 18; i++)\n    {\n        if (point_distance(_mx, _my, custom_swatch_x","    for (var i = 0; i < 19; i++)\n    {\n        if (point_distance(_mx, _my, custom_swatch_x",1);
+Rep("menu_Create_0","custom_color((_row + 1) % 18);","custom_color((_row + 1) % 19);",1);
+Rep("menu_Create_0","custom_color((_row + 17) % 18);","custom_color((_row + 18) % 19);",1);
+Rep("menu_Create_0","custom_color((_row + 6) % 18);","custom_color((_row + 6) % 19);",1);
+Rep("menu_Create_0","custom_color((_row + 12) % 18);","custom_color((_row + 13) % 19);",1);
+Rep("skeld_fx_Draw_73","    var scan = frac(fx_time * 0.35);","    var skeld_only = global.mp_map != 1;\n    var scan = frac(fx_time * 0.35);");
+Rep("skeld_fx_Draw_73","sin(pi * scan) * 0.8)","sin(pi * scan) * 0.8 * skeld_only)");
+Rep("skeld_fx_Draw_73","for (var i = 0; i < 3; i++)\n    {\n        var ring","for (var i = 0; i < (3 * skeld_only); i++)\n    {\n        var ring");
+Rep("skeld_fx_Draw_73","for (var i = 0; i < 4; i++)\n    {\n        var climb","for (var i = 0; i < (4 * skeld_only); i++)\n    {\n        var climb");
+Rep("skeld_fx_Draw_73","for (var i = 0; i < 5; i++)\n    {\n        var rise","for (var i = 0; i < (5 * skeld_only); i++)\n    {\n        var rise");
+Rep("skeld_fx_Draw_73","    draw_surface(soft_surface, (light_vx - vx) * zoom_x, (light_vy - vy) * zoom_y);","    draw_surface(soft_surface, (light_vx - vx) * zoom_x, (light_vy - vy) * zoom_y);\n    global.mp_sky_light(vx, vy, zoom_x, zoom_y);");
 Rep("skeld_fx_Create_0","draw_space = function()\n{","draw_space = function()\n{\n    if (global.mp_map == 1)\n    {\n        global.mp_sky();\n        exit;\n    }");
 src["vents_Create_0"]=Get("vents_Create_0")+"\nglobal.mp_map_vents(id);\n";
 Rep("skeld_fx_Step_0","if (irandom(110) == 0)","if (irandom(110) == 0 && global.mp_map == 0)");
@@ -185,7 +200,7 @@ Rx("npcs_Draw_0",@"\ndraw_sprite_ext\(sprite_index, image_index, x \+ shake_x","
 src["vents_Draw_73"]="global.mp_dark();\n"+Get("vents_Draw_73");
 // the painter: same screen, but the picture part can also show the whole body
 string mc=new DecompileContext(gctx, Data.Code.ByName(N("menu_Create_0")), Data.ToolInfo.DecompilerSettings).DecompileToString().Replace("\r","");
-string cd; { int a=mc.IndexOf("\ncustom_draw = function"); int b=mc.IndexOf("\n};\n",a)+4; cd=mc.Substring(a,b-a); int c=cd.IndexOf("    draw_sprite_part_ext(spr_skin_shade"); int e=cd.IndexOf("\n",cd.IndexOf("    draw_sprite_part_ext(spr_skin_lines"))+1; cd=cd.Substring(0,c)+"    mp_panel(_x1, _y1, _slide + _jx, _jy);\n"+cd.Substring(e); }
+string cd; { int a=mc.IndexOf("\ncustom_draw = function"); int b=mc.IndexOf("\n};\n",a)+4; cd=mc.Substring(a,b-a); int c=cd.IndexOf("    draw_sprite_part_ext(spr_skin_shade"); int e=cd.IndexOf("\n",cd.IndexOf("    draw_sprite_part_ext(spr_skin_lines"))+1; cd=cd.Replace("i < 18","i < 19").Replace("% 18][1]","% 19][1]").Substring(0,c)+"    mp_panel(_x1, _y1, _slide + _jx, _jy);\n"+cd.Substring(e); }
 
 // ---- pictures: 4 card sides, crewmate layers, hats ----
 var heart=Data.Sprites.ByName("spr_heart"); var tg=Data.TextureGroupInfo.First(t=>t.Name.Content=="default");
@@ -248,6 +263,10 @@ MagickImage Trim(string f,int border=0){ var im=new MagickImage(Path.Combine(dir
   new Drawables().FillColor(MagickColors.White).Ellipse(945,355,205,232,0,360).Draw(card);
   using var sh=(MagickImage)hu.Clone(); sh.Colorize(MagickColors.Black,new Percentage(100)); sh.Resize(new MagickGeometry(400,410)); card.Composite(sh,945-(int)sh.Width/2,350-(int)sh.Height/2,CompositeOperator.Over);
   var cp=new MagickImage(MagickColors.Transparent,2048,1024); cp.Composite(card,2,2,CompositeOperator.Copy); if(test) card.Write("work/huskcard.png",MagickFormat.Png32);
+  // a piece of the husk's arm, mirrored so it repeats without seams, for the "..?" crewmate
+  { using var pa=new MagickImage(Path.Combine(dir,"husk.png")); pa.Crop(new MagickGeometry(405,217,46,46)); pa.ResetPage(); pa.Alpha(AlphaOption.Off); pa.Modulate(new Percentage(210),new Percentage(125),new Percentage(100)); pa.Resize(new MagickGeometry(128,128){IgnoreAspectRatio=true});
+    var htp=new MagickImage(MagickColors.Transparent,256,256); for(int i=0;i<4;i++){ using var hc2=(MagickImage)pa.Clone(); if(i%2==1) hc2.Flop(); if(i>1) hc2.Flip(); htp.Composite(hc2,(i%2)*128,(i/2)*128,CompositeOperator.Copy); }
+    if(test) htp.Write("work/husktex.png",MagickFormat.Png32); AddSpr("spr_mp_husktex",256,256,0,0,AddPage(htp),new List<(int x,int y)>{(0,0)}); }
   AddSpr("spr_mp_huskcard",1280,720,0,0,AddPage(cp),new List<(int x,int y)>{(2,2)});
   // king dice, his cards and the casino
   { // king dice frame by frame. the pages are finished palette pngs, so they stay small
@@ -272,6 +291,9 @@ MagickImage Trim(string f,int border=0){ var im=new MagickImage(Path.Combine(dir
   foreach(var q in new[]{(5,5),(600,300),(1100,500),(869,620),(430,700),(860,800),(5,970),(1195,960),(600,650),(300,960)}) mi.FloodFill(MagickColors.Transparent,q.Item1,q.Item2);
   mi.BackgroundColor=MagickColors.Transparent; mi.Extent(1732,974,Gravity.Center); if(test) mi.Write("work/mira_preview.png",MagickFormat.Png32); var mp=new MagickImage(MagickColors.Transparent,4096,4096); mp.Composite(mi,2,2,CompositeOperator.Copy);
   AddSpr("spr_mp_mira",(int)mi.Width,(int)mi.Height,0,0,AddPage(mp),new List<(int x,int y)>{(2,2)});
+  // white where the sky is, half size
+  using var ma2=(MagickImage)mi.Clone(); ma2.Alpha(AlphaOption.Extract); ma2.Negate(); using var wh=new MagickImage(MagickColors.White,ma2.Width,ma2.Height); wh.Alpha(AlphaOption.Set); wh.Composite(ma2,CompositeOperator.CopyAlpha); wh.Resize(new MagickGeometry(866,487){IgnoreAspectRatio=true}); if(test) wh.Write("work/mira_out.png",MagickFormat.Png32);
+  var mo=new MagickImage(MagickColors.Transparent,1024,512); mo.Composite(wh,2,2,CompositeOperator.Copy); AddSpr("spr_mp_mira_out",866,487,0,0,AddPage(mo),new List<(int x,int y)>{(2,2)});
 }
 foreach(var sn in new[]{"snd_husk","snd_kd_intro","snd_kd_death","snd_kd_go1","snd_kd_go2","snd_kd_go3","snd_kd_laugh1","snd_kd_laugh2","snd_kd_laugh3","snd_kd_laugh4","snd_m_jump","snd_m_stomp","snd_m_bump","snd_m_hurt","snd_m_grow","snd_m_fire","snd_m_dead"}) { var hs=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,sn+".ogg")) }; Data.EmbeddedAudio.Add(hs); var like=Data.Sounds.ByName("snd_huh");
   Data.Sounds.Add(new UndertaleSound(){ Name=Data.Strings.MakeString(sn), Type=Data.Strings.MakeString(".ogg"), File=Data.Strings.MakeString(sn+".ogg"), Flags=UndertaleSound.AudioEntryFlags.IsCompressed|UndertaleSound.AudioEntryFlags.Regular, Volume=0.8f, Pitch=like.Pitch, Effects=0, AudioFile=hs, AudioID=Data.EmbeddedAudio.Count-1, AudioGroup=like.AudioGroup, GroupID=like.GroupID }); }
