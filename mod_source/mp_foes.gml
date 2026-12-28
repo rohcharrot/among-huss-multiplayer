@@ -220,19 +220,12 @@ mp_cup_x = function(arg0, arg1)
 // upside down cup. arg0 middle, arg1 where it stands, arg2 the colour
 mp_cup = function(arg0, arg1, arg2)
 {
-    var _top = arg1 - 98;
-    for (var k = 0; k < 2; k++)
-    {
-        var _o = (k == 0) ? 5 : 0;
-        var _c = (k == 0) ? c_black : arg2;
-        var _d = (k == 0) ? c_black : merge_color(arg2, #781446, 0.45);
-        draw_triangle_color(arg0 - 33 - _o, _top - _o, arg0 + 33 + _o, _top - _o, arg0 - 50 - _o, arg1 - 8, _c, _d, _c, false);
-        draw_triangle_color(arg0 + 33 + _o, _top - _o, arg0 + 50 + _o, arg1 - 8, arg0 - 50 - _o, arg1 - 8, _d, _d, _c, false);
-        draw_roundrect_color_ext(arg0 - 56 - _o, arg1 - 16 - _o, arg0 + 56 + _o, arg1 + _o, 12, 12, (k == 0) ? c_black : merge_color(arg2, c_white, 0.35), (k == 0) ? c_black : merge_color(arg2, c_white, 0.15), false);
-    }
-    draw_set_alpha(0.5);
-    draw_triangle_color(arg0 - 26, _top + 8, arg0 - 14, _top + 8, arg0 - 38, arg1 - 24, c_white, c_white, c_white, false);
-    draw_set_alpha(1);
+    // the same cup as on the info page
+    var _w = 48;
+    var _h = 49;
+    var _y = arg1 - _h;
+    global.ink_poly([arg0 - (_w * 0.68), _y - _h, arg0 + (_w * 0.68), _y - _h, arg0 + _w, _y + _h, arg0 - _w, _y + _h], arg2, 6, 0);
+    global.ink_poly([arg0 - (_w * 0.84), _y - (_h * 0.1), arg0 + (_w * 0.84), _y - (_h * 0.1), arg0 + (_w * 0.93), _y + (_h * 0.45), arg0 - (_w * 0.93), _y + (_h * 0.45)], 16777215);
 };
 
 mp_femme_draw = function(arg0, arg1)
@@ -287,7 +280,7 @@ mp_femme_draw = function(arg0, arg1)
             }
             if (st == 3)
             {
-                _m.menu_text(_x, _y - 46, string(at[i] + 1), 32, 16777215);
+                _m.menu_text(_x, _y - 41, string(at[i] + 1), 30, 11164415);
             }
         }
         gpu_set_tex_filter(false);
@@ -837,6 +830,7 @@ mp_short_go = function()
     {
         time: 0,
         long: 12,
+        win: false,
         who: _w[0],
         what: _w[1],
         likes: irandom_range(12, 980),
@@ -867,7 +861,14 @@ mp_short_tick = function(arg0)
         mp_short_wait -= arg0;
         if (mp_short_wait <= 0)
         {
-            mp_short_go();
+            if (irandom(1) == 0)
+            {
+                mp_short_go();
+            }
+            else
+            {
+                mp_win_go();
+            }
         }
     }
 };
@@ -879,6 +880,15 @@ mp_short_draw = function(arg0, arg1)
         exit;
     }
     var _s = mp_short;
+    if (_s.win)
+    {
+        if (_s.time > 0.3 && _s.time < 3)
+        {
+            draw_set_halign(fa_center);
+            menu_text(arg0 / 2, 610, "NO MORE FULLSCREEN", 40, 5298175);
+        }
+        exit;
+    }
     var _k = clamp(_s.time / 0.4, 0, 1) * clamp((_s.long - _s.time) / 0.3, 0, 1);
     _k = 1 - power(1 - _k, 3);
     var _half = ((arg1 * 9) / 16) / 2;
@@ -1562,4 +1572,164 @@ mp_foes_reset = function()
     mp_visit_wait = 28;
     mp_pocket = 0;
     mp_still = 0;
+};
+
+// ================= NO MORE FULLSCREEN =================
+// the game turns into a small window on ur desktop, but the foes dont care about the window
+mp_win_forced = false;
+mp_win_safe = false;
+mp_win_surf = -1;
+mp_win_x = 683;
+mp_win_y = 384;
+
+mp_win_go = function()
+{
+    mp_short =
+    {
+        time: 0,
+        long: 14,
+        win: true
+    };
+    mp_win_x = 683;
+    mp_win_y = 384;
+    if (!window_get_fullscreen() && !mp_win_safe)
+    {
+        mp_win_forced = true;
+        window_set_fullscreen(true);
+    }
+    audio_sound_pitch(audio_play_sound(snd_huh, 1, false), 0.8);
+};
+
+// after the event the players own setting comes back
+mp_win_on = function()
+{
+    var _on = mp_short != undefined && mp_short.win && mode == "off" && !mp_paused && room == Skeld && instance_exists(obj_player);
+    if (mp_win_forced && (mp_short == undefined || !mp_short.win))
+    {
+        mp_win_forced = false;
+        window_set_fullscreen(fullscreen);
+    }
+    return _on;
+};
+
+mp_win_desk = function()
+{
+    // a desktop that looks like windows
+    draw_rectangle_color(0, 0, 1366, 768, #00101F, #0A3F70, #0B4F86, #001A33, false);
+    gpu_set_blendmode(bm_add);
+    for (var i = 0; i < 5; i++)
+    {
+        var _to = -120 + (i * 230);
+        draw_triangle_color(930, 250 + (i * 55), 930, 300 + (i * 55), -60, _to, #0F4B78, #0F4B78, c_black, false);
+    }
+    draw_circle_color(1080, 384, 420, #0F5A8C, c_black, false);
+    gpu_set_blendmode(bm_normal);
+    for (var i = 0; i < 4; i++)
+    {
+        var _x = 940 + ((i % 2) * 142);
+        var _y = 250 + ((i div 2) * 138);
+        draw_rectangle_color(_x, _y, _x + 132, _y + 128, #50BEE6, #A0EBFF, #82D7F8, #3CA0D2, false);
+    }
+    draw_rectangle_color(0, 728, 1366, 768, #14161E, #14161E, #14161E, #14161E, false);
+    for (var i = 0; i < 4; i++)
+    {
+        var _x = 14 + ((i % 2) * 10);
+        var _y = 739 + ((i div 2) * 10);
+        draw_rectangle_color(_x, _y, _x + 8, _y + 8, #5AC8FF, #5AC8FF, #5AC8FF, #5AC8FF, false);
+    }
+    draw_rectangle_color(48, 730, 92, 767, #32343E, #32343E, #32343E, #32343E, false);
+    draw_rectangle_color(48, 765, 92, 767, #5AC8FF, #5AC8FF, #5AC8FF, #5AC8FF, false);
+    mp_fit(spr_amogu, 70, 747, 28);
+};
+
+// arg0-3: where the picture is on the screen
+mp_win_post = function(arg0, arg1, arg2, arg3)
+{
+    var _cam = view_camera[1];
+    var _cw = camera_get_view_width(_cam);
+    var _ch = camera_get_view_height(_cam);
+    var _aw = surface_get_width(application_surface);
+    var _ah = surface_get_height(application_surface);
+    var _k = clamp(mp_short.time / 0.6, 0, 1) * clamp((mp_short.long - mp_short.time) / 0.5, 0, 1);
+    _k = _k * _k * (3 - (2 * _k));
+    var _hw = lerp(683, 310, _k);
+    var _hh = lerp(384, 195, _k);
+    // the window follows the player around the desktop
+    var _px = ((obj_player.x - camera_get_view_x(_cam)) / _cw) * 1366;
+    var _py = ((obj_player.y - camera_get_view_y(_cam)) / _ch) * 768;
+    mp_win_x = lerp(mp_win_x, _px, 0.12);
+    mp_win_y = lerp(mp_win_y, _py, 0.12);
+    var _x = clamp(mp_win_x, _hw, 1366 - _hw);
+    var _y = clamp(mp_win_y, _hh + (30 * _k), 768 - _hh);
+    if (!surface_exists(mp_win_surf) || surface_get_width(mp_win_surf) != _aw || surface_get_height(mp_win_surf) != _ah)
+    {
+        if (surface_exists(mp_win_surf))
+        {
+            surface_free(mp_win_surf);
+        }
+        mp_win_surf = surface_create(_aw, _ah);
+    }
+    // every foe again, without the map behind them
+    surface_set_target(mp_win_surf);
+    draw_clear_alpha(c_black, 0);
+    camera_apply(_cam);
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+    var _who = [obj_tinkywinky, obj_flowery, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_tenna, obj_pink, obj_mp_husk, obj_mp_remote];
+    for (var i = 0; i < array_length(_who); i++)
+    {
+        with (_who[i])
+        {
+            if (visible)
+            {
+                event_perform(ev_draw, ev_draw_normal);
+            }
+        }
+    }
+    if (mp_b != undefined && mp_b.kind == 100)
+    {
+        mp_e_draw();
+    }
+    mp_world_draw();
+    gpu_set_blendmode(bm_normal);
+    gpu_set_blendenable(true);
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+    surface_reset_target();
+    var _was = matrix_get(matrix_world);
+    matrix_set(matrix_world, matrix_build(arg0, arg1, 0, 0, 0, 0, arg2 / 1366, arg3 / 768, 1));
+    gpu_set_tex_filter(true);
+    mp_win_desk();
+    var _l = _x - _hw;
+    var _t = _y - _hh;
+    if (_k > 0.02)
+    {
+        draw_set_alpha(0.35 * _k);
+        draw_rectangle_color(_l - 8, _t - 32, _l + (_hw * 2) + 10, _t + (_hh * 2) + 12, c_black, c_black, c_black, c_black, false);
+        draw_set_alpha(1);
+        draw_rectangle_color(_l - 2, _t - (30 * _k), _l + (_hw * 2) + 1, _t + (_hh * 2) + 1, #F0F0F0, #F0F0F0, #F0F0F0, #F0F0F0, false);
+    }
+    gpu_set_blendenable(false);
+    draw_surface_part_ext(application_surface, (_l / 1366) * _aw, (_t / 768) * _ah, ((_hw * 2) / 1366) * _aw, ((_hh * 2) / 768) * _ah, _l, _t, 1366 / _aw, 768 / _ah, c_white, 1);
+    gpu_set_blendenable(true);
+    if (_k > 0.9)
+    {
+        var _r = _l + (_hw * 2);
+        var _b = _t - 15;
+        mp_fit(spr_amogu, _l + 16, _b, 22);
+        draw_set_font(fnt_pink);
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_middle);
+        var _size = 15 / max(1, string_height("A"));
+        draw_text_transformed_color(_l + 32, _b, "Among Huss", _size, _size, 0, c_black, c_black, c_black, c_black, 1);
+        draw_rectangle_color(_r - 44, _t - 30, _r + 1, _t - 1, #E81123, #E81123, #E81123, #E81123, false);
+        draw_line_width_color(_r - 27, _b - 5, _r - 17, _b + 5, 2, c_white, c_white);
+        draw_line_width_color(_r - 27, _b + 5, _r - 17, _b - 5, 2, c_white, c_white);
+        draw_rectangle_color(_r - 73, _b - 5, _r - 63, _b + 5, c_black, c_black, c_black, c_black, true);
+        draw_line_width_color(_r - 119, _b, _r - 108, _b, 2, c_black, c_black);
+    }
+    // the foes go over everything, also over the edge of the window
+    draw_surface_stretched_ext(mp_win_surf, 0, 0, 1366, 768, c_white, _k);
+    gpu_set_tex_filter(false);
+    matrix_set(matrix_world, _was);
 };

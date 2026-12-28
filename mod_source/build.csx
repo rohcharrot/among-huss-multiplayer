@@ -285,6 +285,7 @@ MagickImage Trim(string f,int border=0){ var im=new MagickImage(Path.Combine(dir
     var bpg=new MagickImage(MagickColors.Transparent,4096,2048); var spot=new[]{(2,2),(1290,2),(2,730)}; var bn=new[]{"femme","simon","qte"}; var bi=new[]{fem,sim,qt};
     for(int i=0;i<3;i++){ string own=Path.Combine(dir,"banner_"+bn[i]+".png"); using var card2=File.Exists(own)?new MagickImage(own):(MagickImage)blank.Clone(); if(File.Exists(own)){ if(card2.Width!=1280||card2.Height!=720) card2.Resize(new MagickGeometry(1280,720){IgnoreAspectRatio=true}); } else card2.Composite(bi[i],940-(int)bi[i].Width/2,352-(int)bi[i].Height/2,CompositeOperator.Over); bpg.Composite(card2,spot[i].Item1,spot[i].Item2,CompositeOperator.Copy); }
     using var i1=(MagickImage)sim.Clone(); i1.Resize(new MagickGeometry(200,200)); using var i2=(MagickImage)qt.Clone(); i2.Resize(new MagickGeometry(200,200)); foreach(var im2 in new[]{i1,i2}){ var wh=new MagickImage(MagickColors.White,200,200); wh.Composite(im2,0,0,CompositeOperator.Over); bpg.Composite(wh,im2==i1?1290:1500,730,CompositeOperator.Copy); }
+    { string oq=Path.Combine(dir,"banner_qte.png"); if(File.Exists(oq)){ using var q1=new MagickImage(oq); q1.Resize(new MagickGeometry(1280,720){IgnoreAspectRatio=true}); q1.Crop(new MagickGeometry(711,168,390,390)); q1.ResetPage(); q1.Threshold(new Percentage(40)); q1.Resize(new MagickGeometry(200,200)); bpg.Composite(q1,1500,730,CompositeOperator.Copy); } }
     var btx=AddPage(bpg); for(int i=0;i<3;i++) AddSpr("spr_mp_"+bn[i]+"card",1280,720,0,0,btx,new List<(int x,int y)>{spot[i]});
     AddSpr("spr_mp_simon",200,200,100,100,btx,new List<(int x,int y)>{(1290,730)}); AddSpr("spr_mp_qte",200,200,100,100,btx,new List<(int x,int y)>{(1500,730)}); }
   // king dice, his cards and the casino
@@ -345,6 +346,7 @@ g.QueueReplace("gml_Object_obj_mp_boss_Draw_0","global.mp_b_floor();");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_73","global.mp_b_draw();");
 g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("mp_init.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml"));
 g.QueueReplace("gml_Object_obj_menu_Other_68","if (variable_instance_exists(id, \"mp_ready\"))\n{\n    mp_async(async_load);\n}");
+Rep("menu_Draw_77","gpu_set_tex_filter(true);\ngpu_set_blendenable(false);\ndraw_surface_stretched(application_surface, _spot[0], _spot[1], _w, _h);","if (variable_instance_exists(id, \"mp_ready\") && mp_win_on())\n{\n    mp_win_post(_spot[0], _spot[1], _w, _h);\n    exit;\n}\ngpu_set_tex_filter(true);\ngpu_set_blendenable(false);\ndraw_surface_stretched(application_surface, _spot[0], _spot[1], _w, _h);");
 foreach(var kv in src) g.QueueReplace(N(kv.Key),kv.Value);
 g.Import();
 Console.WriteLine("MOD OK "+src.Count+" patched");
