@@ -1733,7 +1733,36 @@ global.mp_mira_draw = function()
 };
 
 // mira is bigger than the skeld, so the room has to be too. runs right before going there
-mp_mira_zoom = 1.4;
+mp_mira_zoom = 1.8;
+
+// every spot u can walk to with room to spare. the normal one also finds closed off corners
+global.mp_mira_find = function()
+{
+    var _size = 8;
+    var _wide = ceil(room_width / _size);
+    var _tall = ceil(room_height / _size);
+    var _seen = array_create(_wide * _tall, false);
+    var _todo = [[round(mp_mira_start[0] / _size), round(mp_mira_start[1] / _size)]];
+    global.amogu_spots = [];
+    for (var _at = 0; _at < array_length(_todo); _at++)
+    {
+        var _cx = _todo[_at][0];
+        var _cy = _todo[_at][1];
+        if (_cx < 0 || _cy < 0 || _cx >= _wide || _cy >= _tall || _seen[(_cy * _wide) + _cx])
+        {
+            continue;
+        }
+        _seen[(_cy * _wide) + _cx] = true;
+        var _x = _cx * _size;
+        var _y = _cy * _size;
+        if (collision_rectangle(_x - 11, _y - 3, _x + 11, _y + 15, obj_collider, true, false) != -4)
+        {
+            continue;
+        }
+        array_push(_todo, [_cx + 1, _cy], [_cx - 1, _cy], [_cx, _cy + 1], [_cx, _cy - 1]);
+        array_push(global.amogu_spots, [_x, _y]);
+    }
+};
 global.mp_map_size = function()
 {
     var _z = (global.mp_map == 1) ? mp_mira_zoom : 1;
