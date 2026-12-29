@@ -10,7 +10,7 @@ Unofficial multiplayer mod for the Among Huss demo. The original game was create
 Download `among-huss-linux.tar.gz` from the same page, extract it, then run `./Play.sh` in a terminal. It is for normal 64-bit PCs. If something is missing, it tells you what to install.
 
 ### Browser
-`among-huss-web.zip` is the browser version, for people who host it on a website. `mod_source/web/setup.sh` sets it up on the same VPS as the relay. In the browser you play with others through FIND A GAME, not JOIN BY IP.
+`among-huss-web.zip` is the browser version, for people who host it on a website. The server in the `server` folder can host it too, at `/play/`. In the browser you play with others through FIND A GAME, not JOIN BY IP.
 
 Linux and browser are new and havent been tested yet.
 

@@ -17,7 +17,10 @@ You need a computer that stays on (a cheap VPS is fine) and a domain or subdomai
 
 5. Start it: `TRUST_PROXY=1 npm start`. To keep it running after you log out, use a tool like pm2 or systemd.
 
-There is also a `Dockerfile` for hosts that run containers. It uses the `PORT` variable if there is one, or 8787.
+## With Docker (Render and similar)
+Use the `Dockerfile` in this folder and set `TRUST_PROXY=1` if the host puts a proxy in front. It uses the `PORT` variable if there is one, or 8787.
+
+It also downloads the browser version of the game and serves it at `/play/`. The version is in the download link in the `Dockerfile`, so deploy again after a new release. Without Docker, extract `among-huss-web.zip` from the release into `public/play` next to `server.js`.
 
 ## Check it
 Open `https://huss.example.com` in a browser. It should say "Among Huss relay is running".

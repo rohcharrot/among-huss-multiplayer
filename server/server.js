@@ -1,18 +1,82 @@
 // Among Huss relay: keeps the server list and passes messages between a host and their players.
 // Nobody needs open ports, and players never see each other's IP. Nothing is saved.
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
 const { WebSocketServer } = require('ws');
 
 const PORT = Number(process.env.PORT) || 8787;
 const PROXY = process.env.TRUST_PROXY === '1'; // only behind Caddy, nginx or Cloudflare
 const MAX_ROOMS = 200, MAX_PLAYERS = 8, MAX_PER_IP = 12, MAX_ALL = 1500;
 const MAX_MSG = 200 * 1024, MSGS_PER_SEC = 1500, BYTES_PER_SEC = 1024 * 1024, MAX_WAITING = 4 * 1024 * 1024;
+const WEB_ROOT = path.resolve(__dirname, 'public', 'play');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.unx': 'application/octet-stream',
+  '.data': 'application/octet-stream',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.ogg': 'audio/ogg',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+};
 
 const rooms = new Map(); // id -> { id, host, guests: Map(cid -> ws), next, info }
 const perIp = new Map();
 let nextRoom = 1;
 
 const http_ = http.createServer((req, res) => {
+  const urlPath = (req.url || '/').split('?')[0];
+
+  if (urlPath === '/play') {
+    res.writeHead(301, { Location: '/play/' });
+    return res.end();
+  }
+
+  if (urlPath.startsWith('/play/')) {
+    const rel = urlPath.slice('/play/'.length) || 'index.html';
+    const filePath = path.resolve(WEB_ROOT, rel);
+
+    if (!filePath.startsWith(WEB_ROOT + path.sep) && filePath !== WEB_ROOT) {
+      res.writeHead(403, { 'content-type': 'text/plain' });
+      return res.end('Forbidden\n');
+    }
+
+    fs.stat(filePath, (err, stat) => {
+      const target = (!err && stat.isDirectory()) ? path.join(filePath, 'index.html') : filePath;
+      fs.stat(target, (statErr, file) => {
+        if (statErr || !file.isFile()) {
+          res.writeHead(404, { 'content-type': 'text/plain' });
+          return res.end('Not found\n');
+        }
+        // the etag lets browsers keep their copy, so nobody downloads the 95 MB game again until it changes
+        const etag = '"' + file.size.toString(16) + '-' + Math.floor(file.mtimeMs).toString(16) + '"';
+        const headers = { 'cache-control': 'no-cache', etag };
+        if (String(req.headers['if-none-match'] || '').includes(etag)) {
+          res.writeHead(304, headers);
+          return res.end();
+        }
+        headers['content-type'] = MIME[path.extname(target).toLowerCase()] || 'application/octet-stream';
+        headers['content-length'] = file.size;
+        res.writeHead(200, headers);
+        if (req.method === 'HEAD') return res.end();
+        // send it in small pieces instead of loading the whole file into memory for every visitor
+        const stream = fs.createReadStream(target);
+        stream.on('error', () => res.destroy());
+        res.on('close', () => stream.destroy());
+        stream.pipe(res);
+      });
+    });
+    return;
+  }
+
   res.writeHead(200, { 'content-type': 'text/plain' });
   res.end('Among Huss relay is running. Games: ' + rooms.size + '\n');
 });
