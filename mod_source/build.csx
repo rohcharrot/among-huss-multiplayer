@@ -1,7 +1,12 @@
 // Among Huss multiplayer mod. usage: set MP_MOD_DIR, then run with UndertaleModCli load data.win -s build.csx -o out.win
 using System.IO; using ImageMagick; using ImageMagick.Drawing; using System.Linq; using System.Collections.Generic; using UndertaleModLib.Util; using UndertaleModLib.Compiler; using Underanalyzer.Decompiler;
 string dir = Environment.GetEnvironmentVariable("MP_MOD_DIR"); bool test = Environment.GetEnvironmentVariable("MP_TEST")=="1";
-string R(string f)=>File.ReadAllText(Path.Combine(dir,f)).Replace("\r","");
+// every place that reads the clock or a key press goes through the frame gate (fps_create.gml)
+string T(string t){ string X(string a,string b)=>t=System.Text.RegularExpressions.Regex.Replace(t,a,b);
+    X(@"(?<![\w.])delta_time\b","global.mp_dt"); X(@"(?<![\w.])keyboard_check_pressed\(","global.mp_kp("); X(@"(?<![\w.])mouse_check_button_pressed\(","global.mp_mp(");
+    X(@"(?<![\w.])mouse_wheel_up\(","global.mp_wu("); X(@"(?<![\w.])mouse_wheel_down\(","global.mp_wd("); X(@"(?<![\w.])game_set_speed\((.+), gamespeed_fps\)","global.mp_speed($1)");
+    X(@"(?<![\w.])game_get_speed\(gamespeed_fps\)","global.mp_rate"); X(@"(?<![\w.])room_speed\b","global.mp_rate"); return t; }
+string R(string f){ var t=File.ReadAllText(Path.Combine(dir,f)).Replace("\r",""); return f.EndsWith(".gml") ? T(t) : t; }
 var gctx = new GlobalDecompileContext(Data);
 var src = new Dictionary<string,string>();
 string N(string s)=>"gml_Object_obj_"+s;
@@ -30,10 +35,10 @@ else
 " + (test ? "var _t0 = get_timer();\nmp_tick();\nvar _t1 = get_timer() - _t0;\n"+R("test.gml")+"\nif (global.mp_on)\n{\n    tus += _t1;\n    tusn++;\n}" : "mp_tick();"));
 Rep("menu_Step_0","if (mode == \"custom\")\n{","if (mode == \"mp\")\n{\n    mp_update(dt);\n    exit;\n}\nif (mode == \"custom\")\n{");
 Rep("menu_Step_0","        pause_game();","        if (global.mp_on)\n        {\n            mp_esc = !mp_esc && !mp_over;\n        }\n        else\n        {\n            pause_game();\n        }");
-Rep("menu_Step_0","[0, 1, 4, 5, 2, 3], selected","[0, 0, 1, 4, 5, 2, 3], selected");
+Rep("menu_Step_0","[0, 1, 4, 5, 2, 3], selected","[0, 0, 4, 5, 2, 3], selected");
 Rep("menu_Draw_64","else if (mode == \"custom\")\n{","else if (mode == \"mp\")\n{\n    mp_draw(gw, gh);\n}\nelse if (mode == \"custom\")\n{");
 Rep("menu_Draw_64","mode != \"custom\" &&","mode != \"custom\" && mode != \"mp\" &&");
-Rep("menu_Draw_64","(selected == 1 && knight_state < 2)","(selected == 2 && knight_state < 2)");
+Rep("menu_Draw_64","(selected == 1 && knight_state < 2)","(false)");
 Rep("menu_Draw_64","if (mode == \"credits\")\n{","if (global.mp_on)\n{\n    mp_hud(gw, gh);\n}\nif (mode == \"credits\")\n{");
 
 // title: AMONG HUSS / IF IT WAS ACTUALLY GOOD
@@ -335,13 +340,13 @@ foreach(var on in new[]{"obj_mp_husk","obj_mp_boss","obj_mp_femme","obj_mp_simon
 foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+R("mp_look.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
 var g=new CodeImportGroup(Data);
 g.QueueReplace("gml_Object_obj_mp_remote_Create_0",R("remote_Create.gml"));
-g.QueueReplace("gml_Object_obj_mp_remote_Step_0",R("remote_Step.gml"));
+g.QueueReplace("gml_Object_obj_mp_remote_Step_0","if (!global.mp_hold)\n{\n    "+R("remote_Step.gml")+"\n}");
 g.QueueReplace("gml_Object_obj_mp_remote_Draw_0",R("remote_Draw.gml"));
-g.QueueReplace("gml_Object_obj_mp_husk_Step_0","global.mp_husk_step(id);");
+g.QueueReplace("gml_Object_obj_mp_husk_Step_0","if (!global.mp_hold)\n{\n    global.mp_husk_step(id);\n}");
 g.QueueReplace("gml_Object_obj_mp_husk_Draw_0","global.mp_husk_draw(id);");
-g.QueueReplace("gml_Object_obj_mp_femme_Step_0","global.mp_femme_step(id);");
-g.QueueReplace("gml_Object_obj_mp_simon_Step_0","global.mp_simon_step(id);");
-g.QueueReplace("gml_Object_obj_mp_qte_Step_0","global.mp_qte_step(id);");
+g.QueueReplace("gml_Object_obj_mp_femme_Step_0","if (!global.mp_hold)\n{\n    global.mp_femme_step(id);\n}");
+g.QueueReplace("gml_Object_obj_mp_simon_Step_0","if (!global.mp_hold)\n{\n    global.mp_simon_step(id);\n}");
+g.QueueReplace("gml_Object_obj_mp_qte_Step_0","if (!global.mp_hold)\n{\n    global.mp_qte_step(id);\n}");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_0","global.mp_b_floor();");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_73","global.mp_b_draw();");
 g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml"));
@@ -359,7 +364,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="1.0.0";
+string rel="1.1.0";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
@@ -383,6 +388,35 @@ catch (_problem)
 {
 }
 ";
-foreach(var kv in src) g.QueueReplace(N(kv.Key),kv.Value);
+// no KNIGHT FIGHT in the menu. the knight still comes after round 15
+Rep("menu_Create_0","\"PLAY\", \"KNIGHT FIGHT\", \"INFO\"","\"PLAY\", \"INFO\"");
+Rep("menu_Other_4","knight_state = 1;","knight_state = 2;");
+Rep("menu_Create_0","knight_state = 1;","knight_state = 2;");
+Rx("menu_Create_0",@"(knight_state = clamp\(floor\(ini_read_real\(""record"", ""knight"".*\n)","$1if (knight_state == 1)\n{\n    knight_state = 2;\n}\n",1);
+// max fps, in the video settings
+Rep("menu_Create_0","\"FLASHES\", \"SHOW FPS\", \"BACK\"]","\"FLASHES\", \"MAX FPS\", \"SHOW FPS\", \"BACK\"]");
+Rep("menu_Create_0","return @@array_get@@([72, 54, 42, 96], settings_tab);","return @@array_get@@([72, 48, 42, 96], settings_tab);");
+Rep("menu_Create_0","        case \"SHOW FPS\":\n            show_fps = !show_fps;","        case \"MAX FPS\":\n            mp_cap_next(1);\n            break;\n        case \"SHOW FPS\":\n            show_fps = !show_fps;");
+Rep("menu_Create_0","    ini_write_real(\"video\", \"fps\", show_fps);","    ini_write_real(\"video\", \"fps\", show_fps);\n    ini_write_real(\"video\", \"maxfps\", global.mp_cap);");
+Rep("menu_Create_0","show_fps = ini_read_real(\"video\", \"fps\", 0) > 0;","show_fps = ini_read_real(\"video\", \"fps\", 0) > 0;\nmp_caps = [60, 75, 90, 120, 144, 165, 240, 999];\nmp_cap_next = function(arg0)\n{\n    var _n = array_length(mp_caps);\n    var _at = max(0, array_get_index(mp_caps, global.mp_cap));\n    global.mp_cap_set(mp_caps[(_at + arg0 + _n) % _n]);\n    save_settings();\n};\nvar _cap = floor(ini_read_real(\"video\", \"maxfps\", 60));\nglobal.mp_cap = array_contains(mp_caps, _cap) ? _cap : 60;");
+Rep("menu_Step_0","        else if (item == \"FULLSCREEN\" || item == \"POTATO PC\"","        else if (item == \"MAX FPS\")\n        {\n            mp_cap_next(go_right ? 1 : -1);\n            blip(snd_menuclick, 1.2);\n        }\n        else if (item == \"FULLSCREEN\" || item == \"POTATO PC\"");
+Rep("menu_Draw_64","                case \"SHOW FPS\":\n","                case \"MAX FPS\":\n                    menu_text(set_x, button_y, (global.mp_cap > 900) ? \"NO LIMIT\" : string(global.mp_cap), set_size, gold);\n                    set_hint = \"ur screen does \" + string(display_get_frequency());\n                    break;\n                case \"SHOW FPS\":\n");
+src["menu_Create_0"]+="\nglobal.mp_speed(60);\n";
+var origSrc=new HashSet<string>(src.Keys);
+// on an in-between frame nothing thinks, it only gets drawn
+foreach(var cn in Data.Code.Where(c=>c!=null && c.ParentEntry==null).Select(c=>c.Name.Content).ToList()) {
+    if(!cn.StartsWith("gml_Object_obj_")) continue;
+    string k=cn.Substring(15); string t0=Get(k); bool was=origSrc.Contains(k);
+    bool step=System.Text.RegularExpressions.Regex.IsMatch(k,@"_Step_[012]$") && !k.StartsWith("menu_Step_");
+    if(step) src[k]="if (global.mp_hold)\n{\n    exit;\n}\n"+t0;
+    else if(!was && T(t0)==t0) src.Remove(k);
+}
+foreach(var on in new[]{"spamton_Mouse_53","popups_Step_0","pink_Step_0"}) src[on]=Get(on).Replace("global.click_used) <= 8","global.click_used) <= 24").Replace("global.click_used) > 8","global.click_used) > 24");
+src["menu_Draw_64"]=Get("menu_Draw_64").Replace("delta_time","global.mp_ddt");
+src["menu_Step_1"]="if (global.mp_gate())\n{\n    exit;\n}\n"+Get("menu_Step_1");
+src["menu_Step_2"]="if (global.mp_gate_end())\n{\n    exit;\n}\n"+Get("menu_Step_2");
+g.QueueReplace("gml_Object_obj_menu_Draw_76","global.mp_shift();");
+g.QueueReplace("gml_Object_obj_menu_Draw_75",(test ? "if (variable_instance_exists(id, \"tlog\") && array_length(global.mp_shifted) > 0 && !global.intro_active)\n{\n    if (!variable_instance_exists(id, \"tsm\"))\n    {\n        tsm = 0;\n    }\n    if (tsm < 14)\n    {\n        tsm++;\n        var _q = global.mp_shifted[0];\n        tlog(\"SMOOTH n=\" + string(array_length(global.mp_shifted)) + \" \" + object_get_name(_q[0].object_index) + \" real=\" + string(_q[1]) + \",\" + string(_q[2]) + \" drawn=\" + string(_q[0].x) + \",\" + string(_q[0].y) + \" cam=\" + string(camera_get_view_x(global.game_camera)));\n    }\n}\n" : "")+"global.mp_put_back();");
+foreach(var kv in src) g.QueueReplace(N(kv.Key),(kv.Key=="menu_Create_0" ? File.ReadAllText(Path.Combine(dir,"fps_create.gml")).Replace("\r","")+"\n" : "")+T(kv.Value));
 g.Import();
 Console.WriteLine("MOD OK "+src.Count+" patched");

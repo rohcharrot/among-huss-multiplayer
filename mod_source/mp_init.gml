@@ -2378,7 +2378,7 @@ get_items = function()
 mp_gap_old = item_gap;
 item_gap = function()
 {
-    return (page == "main") ? 46 : mp_gap_old();
+    return (page == "main") ? 52 : mp_gap_old();
 };
 mp_size_old = item_size;
 item_size = function()
@@ -2396,27 +2396,18 @@ press_item = function(arg0)
     }
     else if (arg0 == "BACK" && _main && page == "main")
     {
-        go_page("main", 5);
+        go_page("main", 4);
     }
 };
 mp_info_old = close_info;
 close_info = function()
 {
     mp_info_old();
-    go_page("main", 3);
+    go_page("main", 2);
 };
 mp_custom_old = close_custom;
 close_custom = function()
 {
     mp_custom_old();
-    go_page("main", 4);
-};
-mp_unlock_old = start_unlock;
-start_unlock = function(arg0)
-{
-    mp_unlock_old(arg0);
-    if (arg0 == 0)
-    {
-        selected = 2;
-    }
+    go_page("main", 3);
 };
