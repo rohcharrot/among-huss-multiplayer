@@ -1569,6 +1569,22 @@ mp_map_pick = function(arg0)
     return (global.mp_map + 1 + irandom(_n - 2)) % _n;
 };
 
+// amogu_positions are from when the run started, so they are wrong after the map changes or grows
+global.mp_gooby_spot = function()
+{
+    if (array_length(global.amogu_spots) == 0)
+    {
+        global.find_spots();
+    }
+    var _all = (array_length(global.amogu_spots) > 0) ? global.amogu_spots : global.amogu_positions;
+    return _all[irandom(array_length(_all) - 1)];
+};
+
+global.mp_gooby_time = function()
+{
+    return ((global.mp_map == 1) ? 1.5 : 1) * global.mp_zoom;
+};
+
 // runs once at the start of the room: more amogus than the room has
 global.mp_amogu_pad = function()
 {

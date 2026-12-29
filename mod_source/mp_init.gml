@@ -410,6 +410,7 @@ mp_begin = function(arg0, arg1, arg2)
     mp_next = undefined;
     mp_late = [];
     mp_over = false;
+    global.killer = "";
     mp_esc = false;
     mp_taken = {};
     mp_cards_reset();
@@ -2344,7 +2345,11 @@ mp_hud = function(arg0, arg1)
         draw_set_alpha(0.75 * min(1, mp_over_time * 2));
         draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, c_black, c_black, c_black, c_black, false);
         draw_set_alpha(1);
-        menu_text(arg0 / 2, arg1 * 0.42, "EVERYBODY IS DED", 84, 3984895);
+        menu_text(arg0 / 2, arg1 * 0.42, mp_solo ? "U ARE DED" : "EVERYBODY IS DED", 84, 3984895);
+        if (global.killer != "")
+        {
+            menu_text(arg0 / 2, arg1 * 0.64, (mp_solo ? "killed by " : "u got killed by ") + global.killer, 32, 5298175);
+        }
         menu_text(arg0 / 2, arg1 * 0.56, "u got to round " + string(mp_over_round), 40, 16777215);
     }
     else if (mp_esc)
