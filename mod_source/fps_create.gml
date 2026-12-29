@@ -26,6 +26,10 @@ global.mp_cam_now = undefined;
 // presses that happen on an in-between frame wait for the next real one
 global.mp_kp = function(arg0)
 {
+    if (!global.mp_hold && arg0 >= 1 && arg0 < 256 && global.mp_vp[arg0])
+    {
+        return true;
+    }
     if (global.mp_cap > 60 && (arg0 == 1 || (arg0 >= 8 && arg0 < 256)))
     {
         return global.mp_keys[arg0] || global.mp_now[arg0];
@@ -67,6 +71,8 @@ global.mp_forget = function()
     global.mp_now = array_create(256, false);
     global.mp_btns = array_create(10, false);
     global.mp_mnow = array_create(10, false);
+    global.mp_vp = array_create(256, false);
+    global.mp_vmp = array_create(10, false);
 };
 
 global.mp_kc = function(arg0)
@@ -76,6 +82,7 @@ global.mp_kc = function(arg0)
     {
         global.mp_keys[arg0] = false;
         global.mp_now[arg0] = false;
+        global.mp_vp[arg0] = false;
     }
 };
 
@@ -86,6 +93,7 @@ global.mp_mc = function(arg0)
     {
         global.mp_btns[arg0] = false;
         global.mp_mnow[arg0] = false;
+        global.mp_vmp[arg0] = false;
     }
 };
 
@@ -97,6 +105,10 @@ global.mp_ic = function()
 
 global.mp_mp = function(arg0)
 {
+    if (!global.mp_hold && arg0 >= 1 && arg0 < 6 && global.mp_vmp[arg0])
+    {
+        return true;
+    }
     if (global.mp_cap > 60 && arg0 >= 1 && arg0 < 6)
     {
         return global.mp_btns[arg0] || global.mp_mnow[arg0];
@@ -141,6 +153,7 @@ global.mp_gate = function()
     {
         global.mp_hold = false;
         global.mp_dt = delta_time;
+        global.mp_pad_poll();
         return false;
     }
     global.mp_scan();
@@ -220,6 +233,7 @@ global.mp_gate = function()
     }
     var _cam = global.mp_cam_get();
     global.mp_cam_old = _cam;
+    global.mp_pad_poll();
     return false;
 };
 

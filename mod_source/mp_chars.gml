@@ -3,10 +3,14 @@
 mp_char_names = ["CREWMATE", "LUIGI", "SUSIE", "SANS"];
 mp_char_tints = [ #5AC8FF, #5AE650, #D25AFF, #5A96FF];
 mp_char_power = ["DASH", "SUPER STAR", "RUDE BUSTER", "TIRED"];
-mp_char_info = [["ur own character.", "SPACE: dash"], ["SPACE: a super star.", "nothing can hurt u for 5s"], ["SPACE: rude buster.", "stuns a foe for 4s"], ["dodges hits, but gets tired.", "at 100% the next hit kills"]];
+mp_char_info = [["ur own character.", "SPACE: dash"], ["SPACE: a super star.", "nothing can hurt u for 5s"], ["hold SPACE to charge rude", "buster, aim with the mouse"], ["dodges hits, but gets tired.", "at 100% the next hit kills"]];
 mp_chsel = undefined;
 mp_star = 0;
 mp_cast = 0;
+// susie: seconds she charges already, and the most she can
+mp_charge = 0;
+mp_charge_top = 2;
+global.mp_slow_me = 1;
 mp_cool = 0;
 mp_cool_all = 1;
 mp_tired = 0;
@@ -35,6 +39,8 @@ mp_chars_reset = function()
 {
     mp_star = 0;
     mp_cast = 0;
+    mp_charge = 0;
+    global.mp_slow_me = 1;
     mp_cool = 0;
     mp_tired = 0;
     mp_miss = [];
@@ -78,6 +84,9 @@ mp_an_step = function(arg0, arg1, arg2, arg3)
     arg0.t = (arg0.move > 0) ? (arg0.t + arg3) : 0;
 };
 
+// 1 normally, less than 0 upside down for reflections
+mp_char_ys = 1;
+
 // who, how they move, place, alpha, colour, star seconds, cast seconds, asleep, size
 mp_char_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9)
 {
@@ -91,20 +100,20 @@ mp_char_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, ar
             // the colours change fast, and slower when its almost over
             var _pal = (arg6 > 0) ? (floor(current_time / ((arg6 < 1.2) ? 130 : 45)) % 4) : 0;
             var _pose = (arg1.move > 0) ? (1 + (floor(arg1.t * 12) % 3)) : 0;
-            draw_sprite_ext(spr_mp_luigi, (_pal * 4) + _pose, arg2, _feet, arg9 * arg1.side, arg9, 0, arg5, arg4);
+            draw_sprite_ext(spr_mp_luigi, (_pal * 4) + _pose, arg2, _feet, arg9 * arg1.side, arg9 * mp_char_ys, 0, arg5, arg4);
             break;
         case 2:
             if (arg7 > 0)
             {
-                draw_sprite_ext(spr_mp_susiecast, clamp(floor((1 - (arg7 / 0.6)) * 9), 0, 8), arg2, _feet, 0.8 * arg9 * arg1.side, 0.8 * arg9, 0, arg5, arg4);
+                draw_sprite_ext(spr_mp_susiecast, clamp(floor((1 - (arg7 / 0.6)) * 9), 0, 8), arg2, _feet, 0.8 * arg9 * arg1.side, 0.8 * arg9 * mp_char_ys, 0, arg5, arg4);
             }
             else
             {
-                draw_sprite_ext(spr_mp_susie, (arg1.face * 4) + _step, arg2, _feet, 0.8 * arg9, 0.8 * arg9, 0, arg5, arg4);
+                draw_sprite_ext(spr_mp_susie, (arg1.face * 4) + _step, arg2, _feet, 0.8 * arg9, 0.8 * arg9 * mp_char_ys, 0, arg5, arg4);
             }
             break;
         case 3:
-            draw_sprite_ext(spr_mp_sans, arg8 ? (16 + (floor(current_time / 700) % 2)) : ((arg1.face * 4) + _step), arg2, _feet, arg9, arg9, 0, arg5, arg4);
+            draw_sprite_ext(spr_mp_sans, arg8 ? (16 + (floor(current_time / 700) % 2)) : ((arg1.face * 4) + _step), arg2, _feet, arg9, arg9 * mp_char_ys, 0, arg5, arg4);
             break;
     }
     gpu_set_tex_filter(_filter);
@@ -123,7 +132,39 @@ global.mp_body_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7)
     {
         mp_me_an = mp_an_new(arg0.x, arg0.y);
     }
-    mp_char_draw(_w, mp_me_an, arg0.x, arg0.y, arg7, arg6, mp_star, mp_cast, _w == 3 && mp_tired > 90 && mp_me_an.move <= 0, (arg0.taunt_timer > 0) ? 1.2 : 1);
+    mp_char_draw(_w, mp_me_an, arg0.x, arg0.y, arg7, arg6, mp_star, (mp_charge > 0) ? 0.45 : mp_cast, _w == 3 && mp_tired > 90 && mp_me_an.move <= 0, (arg0.taunt_timer > 0) ? 1.2 : 1);
+};
+
+global.mp_body_mirror = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7)
+{
+    if (mp_who() == 0 || global.mp_side)
+    {
+        global.skin_draw(arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+        exit;
+    }
+    mp_char_ys = -0.7;
+    global.mp_body_draw(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+    mp_char_ys = 1;
+};
+
+// the trail behind somebody fast. true = drawn
+global.mp_trail = function(arg0)
+{
+    var _w = mp_who();
+    if (_w == 0 || global.mp_side || mp_me_an == undefined || !instance_exists(obj_player))
+    {
+        return false;
+    }
+    if (arg0.sprite_index != spr_crewmate && arg0.sprite_index != obj_player.sprite_index)
+    {
+        return false;
+    }
+    if (!variable_instance_exists(arg0, "mp_pose"))
+    {
+        arg0.mp_pose = variable_clone(mp_me_an);
+    }
+    mp_char_draw(_w, arg0.mp_pose, arg0.x, arg0.y, arg0.image_alpha, arg0.image_blend, 0, 0, false, 1);
+    return true;
 };
 
 // a small picture of somebody: lobby, hearts, votes, results
@@ -170,52 +211,73 @@ mp_power = function()
     {
         mp_star = 5;
         audio_play_sound(snd_m_grow, 1, false);
-        mp_cool_go(30);
+        mp_cool_go(27);
         exit;
     }
-    // susie aims at the closest foe, or where she looks
-    var _p = obj_player;
-    var _dir = 0;
-    if (mp_me_an != undefined)
+    // susie: hold to charge, let go to throw. mp_charge_tick does the rest
+    if (mp_charge <= 0 && mp_cast <= 0)
     {
-        var _dirs = [270, 180, 0, 90];
-        _dir = _dirs[mp_me_an.face];
+        mp_charge = 0.001;
+        audio_sound_pitch(audio_play_sound(snd_warning, 1, false, 0.5), 0.7);
     }
-    var _far = 460;
-    var _all = [obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_flowery, obj_mp_husk, obj_knight];
-    for (var i = 0; i < 7; i++)
+};
+
+mp_charge_dir = function()
+{
+    var _cam = global.game_camera;
+    var _tx = camera_get_view_x(_cam) + ((global.mouse_gx() / display_get_gui_width()) * camera_get_view_width(_cam));
+    var _ty = camera_get_view_y(_cam) + ((global.mouse_gy() / display_get_gui_height()) * camera_get_view_height(_cam));
+    return point_direction(obj_player.x, obj_player.y - 4, _tx, _ty);
+};
+
+// charge 0 to 100: how long it stuns
+mp_charge_stun = function(arg0)
+{
+    return lerp(1.5, 7, arg0 / 100);
+};
+
+mp_charge_tick = function(arg0)
+{
+    global.mp_slow_me = (mp_who() == 2 && (mp_charge > 0 || mp_cast > 0)) ? 0.45 : 1;
+    if (mp_charge <= 0)
     {
-        with (_all[i])
-        {
-            if (object_index == obj_mp_husk && (!variable_instance_exists(id, "here") || !here))
-            {
-                continue;
-            }
-            var _d = point_distance(_p.x, _p.y, x, y);
-            if (_d < _far && !global.mp_stunned(id))
-            {
-                _far = _d;
-                _dir = point_direction(_p.x, _p.y, x, y);
-            }
-        }
+        exit;
     }
-    if (mp_b != undefined && mp_b.kind == 100 && point_distance(_p.x, _p.y, mp_b.rx, mp_b.ry) < _far)
+    if (!mp_ab_ok() || mp_who() != 2 || mp_vote != undefined || obj_player.in_vent || obj_player.cutscene_frozen)
     {
-        _dir = point_direction(_p.x, _p.y, mp_b.rx, mp_b.ry);
+        // that doesnt cost anything
+        mp_charge = 0;
+        exit;
     }
-    mp_cast = 0.6;
+    var _dir = mp_charge_dir();
     if (mp_me_an != undefined)
     {
         mp_me_an.side = (lengthdir_x(1, _dir) < 0) ? -1 : 1;
     }
+    if (global.key_down("dash"))
+    {
+        var _was = mp_charge;
+        mp_charge = min(mp_charge_top, mp_charge + arg0);
+        if (_was < mp_charge_top && mp_charge >= mp_charge_top)
+        {
+            audio_sound_pitch(audio_play_sound(snd_ding, 1, false), 1.3);
+        }
+        exit;
+    }
+    var _c = round((mp_charge / mp_charge_top) * 100);
+    mp_charge = 0;
+    mp_cast = 0.6;
     mp_cool_go(18);
-    mp_rb_fire(_p.x, _p.y - 4, _dir, mp_me);
+    var _x = obj_player.x;
+    var _y = obj_player.y - 4;
+    mp_rb_fire(_x, _y, _dir, mp_me, _c);
     var _m =
     {
         t: "rb",
-        x: round(_p.x),
-        y: round(_p.y - 4),
+        x: round(_x),
+        y: round(_y),
         d: round(_dir),
+        c: _c,
         i: mp_me
     };
     if (mp_host)
@@ -228,7 +290,7 @@ mp_power = function()
     }
 };
 
-mp_rb_fire = function(arg0, arg1, arg2, arg3)
+mp_rb_fire = function(arg0, arg1, arg2, arg3, arg4)
 {
     if (array_length(mp_rb) > 8)
     {
@@ -240,9 +302,10 @@ mp_rb_fire = function(arg0, arg1, arg2, arg3)
         y: arg1,
         d: arg2,
         t: 0,
+        c: arg4,
         mine: arg3 == mp_me
     });
-    audio_sound_pitch(audio_play_sound(snd_sword, 1, false), 0.7);
+    audio_sound_pitch(audio_play_sound(snd_sword, 1, false), 0.85 - (arg4 * 0.0025));
     audio_sound_pitch(audio_play_sound(snd_RAHH, 1, false, 0.6), 1.25);
 };
 
@@ -265,9 +328,9 @@ global.mp_touch = function(arg0, arg1)
     return _hit;
 };
 
-mp_stun = function(arg0)
+mp_stun = function(arg0, arg1)
 {
-    arg0.mp_zz = 4;
+    arg0.mp_zz = arg1;
     var _x = arg0.x;
     var _y = arg0.y;
     with (obj_skeld_fx)
@@ -285,26 +348,6 @@ mp_rb_tick = function(arg0)
     {
         var _s = mp_rb[i];
         _s.t += arg0;
-        // it bends a bit towards the closest foe
-        var _near = 220;
-        var _to = _s.d;
-        for (var k = 0; k < 6; k++)
-        {
-            with (_types[k])
-            {
-                if (object_index == obj_mp_husk && (!variable_instance_exists(id, "here") || !here))
-                {
-                    continue;
-                }
-                var _d = point_distance(x, y, _s.x, _s.y);
-                if (_d < _near && !global.mp_stunned(id) && abs(angle_difference(point_direction(_s.x, _s.y, x, y), _s.d)) < 80)
-                {
-                    _near = _d;
-                    _to = point_direction(_s.x, _s.y, x, y);
-                }
-            }
-        }
-        _s.d += clamp(angle_difference(_to, _s.d), -300 * arg0, 300 * arg0);
         _s.x += lengthdir_x(560 * arg0, _s.d);
         _s.y += lengthdir_y(560 * arg0, _s.d);
         var _done = _s.t > 0.95;
@@ -317,7 +360,7 @@ mp_rb_tick = function(arg0)
                 {
                     continue;
                 }
-                if (point_distance(x, y, _s.x, _s.y) < 42 && !global.mp_stunned(id))
+                if (point_distance(x, y, _s.x, _s.y) < (36 + (_s.c * 0.2)) && !global.mp_stunned(id))
                 {
                     _who = id;
                 }
@@ -330,17 +373,18 @@ mp_rb_tick = function(arg0)
             if (k < 2)
             {
                 // everybody has their own flowery and husk
-                mp_stun(_who);
+                mp_stun(_who, mp_charge_stun(_s.c));
             }
             else if (!global.mp_client)
             {
-                mp_stun(_who);
+                mp_stun(_who, mp_charge_stun(_s.c));
                 mp_all(
                 {
                     t: "sn",
                     k: k,
                     x: round(_who.x),
-                    y: round(_who.y)
+                    y: round(_who.y),
+                    z: round(mp_charge_stun(_s.c) * 10)
                 });
             }
         }
@@ -361,7 +405,7 @@ mp_rb_tick = function(arg0)
                     _done = true;
                     if (_s.mine)
                     {
-                        hurt_knight(30, false, true);
+                        hurt_knight(round(lerp(15, 60, _s.c / 100)), false, true);
                     }
                 }
             }
@@ -411,6 +455,7 @@ mp_ab_tick = function(arg0)
             }
         }
     }
+    mp_charge_tick(arg0);
     mp_rb_tick(arg0);
     for (var i = array_length(mp_miss) - 1; i >= 0; i--)
     {
@@ -468,8 +513,26 @@ mp_ab_world = function()
         var _a = min(1, (0.95 - _s.t) * 6);
         for (var k = 3; k >= 0; k--)
         {
-            draw_sprite_ext(spr_mp_buster, (floor(_s.t * 24) + k) % 7, _s.x - lengthdir_x(k * 12, _s.d), _s.y - lengthdir_y(k * 12, _s.d), 0.9 - (k * 0.1), 0.9 - (k * 0.1), _s.d, c_white, _a * (1 - (k * 0.25)));
+            draw_sprite_ext(spr_mp_buster, (floor(_s.t * 24) + k) % 7, _s.x - lengthdir_x(k * 12, _s.d), _s.y - lengthdir_y(k * 12, _s.d), (0.9 - (k * 0.1)) * (0.75 + (_s.c * 0.008)), (0.9 - (k * 0.1)) * (0.75 + (_s.c * 0.008)), _s.d, c_white, _a * (1 - (k * 0.25)));
         }
+    }
+    if (mp_charge > 0 && instance_exists(obj_player))
+    {
+        // where it will fly, and how strong it is
+        var _dir = mp_charge_dir();
+        var _c = mp_charge / mp_charge_top;
+        var _px = obj_player.x;
+        var _py = obj_player.y - 4;
+        var _col = (_c >= 1) ? #FFD23C : #DC5AFF;
+        for (var k = 0; k < 12; k++)
+        {
+            var _d = 34 + (k * 26) + ((current_time * 0.06) % 26);
+            draw_set_alpha((1 - (_d / 380)) * 0.8);
+            draw_circle_color(_px + lengthdir_x(_d, _dir), _py + lengthdir_y(_d, _dir), 1.5 + (_c * 1.8), _col, _col, false);
+        }
+        draw_set_alpha(1);
+        var _shake = (_c >= 1) ? random_range(-1, 1) : 0;
+        draw_sprite_ext(spr_mp_buster, floor(current_time / 40) % 7, _px + lengthdir_x(24, _dir) + _shake, _py + lengthdir_y(24, _dir) + _shake, 0.3 + (_c * 0.5), 0.3 + (_c * 0.5), _dir, c_white, 0.9);
     }
     gpu_set_tex_filter(_filter);
     var _types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD];
@@ -531,12 +594,12 @@ mp_ab_hud = function(arg0, arg1)
         exit;
     }
     var _x = (room == BOSS) ? (arg0 - 120) : (arg0 / 2);
-    var _full = (_w == 3) ? (mp_tired / 100) : ((_w == 1 && mp_star > 0) ? (mp_star / 5) : ((mp_cool > 0) ? (1 - (mp_cool / max(0.1, mp_cool_all))) : 1));
+    var _full = (mp_charge > 0) ? (mp_charge / mp_charge_top) : ((_w == 3) ? (mp_tired / 100) : ((_w == 1 && mp_star > 0) ? (mp_star / 5) : ((mp_cool > 0) ? (1 - (mp_cool / max(0.1, mp_cool_all))) : 1)));
     var _wait = _w != 3 && mp_cool > 0 && mp_star <= 0;
     draw_set_alpha(0.7);
     draw_circle_color(_x, _y, 56, #14101E, #14101E, false);
     draw_set_alpha(1);
-    var _fill = (_w == 3) ? merge_color(#5A96FF, #FF3C3C, _full) : ((mp_star > 0) ? #FFD23C : (_wait ? #6E6E78 : #E6E6F0));
+    var _fill = (mp_charge > 0) ? ((mp_charge >= mp_charge_top) ? #FFD23C : #DC5AFF) : ((_w == 3) ? merge_color(#5A96FF, #FF3C3C, _full) : ((mp_star > 0) ? #FFD23C : (_wait ? #6E6E78 : #E6E6F0)));
     draw_set_color(_fill);
     draw_set_alpha(0.55);
     // fills up from the bottom
@@ -578,7 +641,11 @@ mp_ab_hud = function(arg0, arg1)
     {
         menu_text(_x, _y - 50, global.key_text("dash"), 17, 16777215);
         menu_text(_x, _y + 48, mp_char_power[_w], 20, 16777215);
-        if (mp_star > 0)
+        if (mp_charge > 0)
+        {
+            menu_text(_x, _y, string_format(mp_charge_stun((mp_charge / mp_charge_top) * 100), 1, 1) + "s", 28, 16777215);
+        }
+        else if (mp_star > 0)
         {
             menu_text(_x, _y, string_format(mp_star, 1, 1), 28, 16777215);
         }
@@ -815,15 +882,15 @@ mp_ch_draw = function(arg0, arg1)
         }
         else
         {
-            menu_text(_x, _low, mp_char_info[i][0], 19, 14141640);
-            menu_text(_x, _low + 24, mp_char_info[i][1], 19, 14141640);
+            menu_text(_x, _low, global.mp_hint(mp_char_info[i][0]), 19, 14141640);
+            menu_text(_x, _low + 24, global.mp_hint(mp_char_info[i][1]), 19, 14141640);
         }
     }
     if (mp_msg_time > 0)
     {
         menu_text(arg0 / 2, arg1 * 0.9, mp_msg, 26, 5921535);
     }
-    menu_text(arg0 / 2, arg1 - 26, "ARROWS OR MOUSE: PICK   ENTER: OK   ESC: BACK", 20, 14997463);
+    menu_text(arg0 / 2, arg1 - 26, global.mp_hint("ARROWS OR MOUSE: PICK   ENTER: OK   ESC: BACK"), 20, 14997463);
     draw_set_halign(fa_left);
 };
 

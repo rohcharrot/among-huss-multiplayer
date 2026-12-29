@@ -322,7 +322,7 @@ mp_femme_draw = function(arg0, arg1)
         else if (st == 3)
         {
             var _time = global.by_mode(6, 4.5, 3.5);
-            _word = "WHICH CUP?  CLICK IT OR PRESS 1, 2, 3    " + string(max(0, ceil(_time - t)));
+            _word = (global.mp_pad_on ? "WHICH CUP?  D-PAD LEFT, UP OR RIGHT    " : "WHICH CUP?  CLICK IT OR PRESS 1, 2, 3    ") + string(max(0, ceil(_time - t)));
             _col = 5298175;
         }
         else if (st == 4)
@@ -840,7 +840,7 @@ mp_qte_draw = function(arg0, arg1)
             var _now = i == at;
             var _kx = _x + ((i - at) * 96) + ((i > at) ? 34 : 0);
             draw_set_alpha(_now ? 1 : (0.85 - ((i - at) * 0.16)));
-            _m.mp_keycap(_kx + (_now ? random_range(-_j, _j) : 0), _y, _now ? 96 : 60, chr(keys[i]), _now ? ((bad > 0.2) ? #E62832 : #7846E6) : #464155);
+            _m.mp_keycap(_kx + (_now ? random_range(-_j, _j) : 0), _y, _now ? 96 : 60, global.mp_qte_name(keys[i]), _now ? ((bad > 0.2) ? #E62832 : #7846E6) : #464155);
             draw_set_alpha(1);
         }
         // the ring closes in on the key

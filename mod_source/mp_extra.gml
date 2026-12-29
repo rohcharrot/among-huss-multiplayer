@@ -1531,7 +1531,7 @@ mp_b_hud = function(arg0, arg1)
     menu_text(_x, _y, mp_b_name() + "   " + string(ceil((100 * mp_b.hp) / mp_b.top)) + "%", 24, 16777215);
     if (mp_b.clock < 8 && mp_b.over < 0)
     {
-        menu_text(arg0 / 2, (mp_b.kind == 100) ? (_y - 44) : (arg1 * 0.6), (mp_b.kind == 100) ? "TAUNT CLOSE TO IT TO HURT IT" : "HOLD RIGHT CLICK: SHOOT    W OR SPACE: JUMP, AND AGAIN ON PINK HEARTS", 28, 5298175);
+        menu_text(arg0 / 2, (mp_b.kind == 100) ? (_y - 44) : (arg1 * 0.6), (mp_b.kind == 100) ? "TAUNT CLOSE TO IT TO HURT IT" : global.mp_hint("HOLD RIGHT CLICK: SHOOT    W OR SPACE: JUMP, AND AGAIN ON PINK HEARTS"), 28, 5298175);
     }
     if (mp_gun_boost > 0 && global.mp_guns)
     {
@@ -1892,7 +1892,7 @@ mp_maps_draw = function(arg0, arg1)
         menu_text(arg0 / 2, arg1 * 0.87, "C: CARDS, CURSES AND NEW BOSSES " + (mp_solo_cards ? "ON" : "OFF"), 28, 16777215);
         menu_text(arg0 / 2, arg1 * 0.92, mp_solo_cards ? "it goes on forever, like multiplayer" : "the original game, it ends at the knight", 20, 14141640);
     }
-    menu_text(arg0 / 2, arg1 - 26, "ARROWS OR MOUSE: PICK   ENTER: PLAY   ESC: BACK", 20, 14997463);
+    menu_text(arg0 / 2, arg1 - 26, global.mp_hint("ARROWS OR MOUSE: PICK   ENTER: PLAY   ESC: BACK"), 20, 14997463);
     draw_set_halign(fa_left);
 };
 

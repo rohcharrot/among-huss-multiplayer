@@ -1200,9 +1200,10 @@ mp_from_client = function(arg0, arg1)
                     x: mp_num(arg1.x, 0, -500, 9000),
                     y: mp_num(arg1.y, 0, -500, 9000),
                     d: mp_num(arg1.d, 0, 0, 360),
+                    c: mp_num(variable_struct_get(arg1, "c"), 45, 0, 100),
                     i: arg0.pid
                 };
-                mp_rb_fire(_rb.x, _rb.y, _rb.d, _rb.i);
+                mp_rb_fire(_rb.x, _rb.y, _rb.d, _rb.i, _rb.c);
                 mp_all(_rb);
             }
             break;
@@ -1381,7 +1382,7 @@ mp_from_host = function(arg0)
         case "rb":
             if (global.mp_on && arg0.i != mp_me)
             {
-                mp_rb_fire(arg0.x, arg0.y, arg0.d, arg0.i);
+                mp_rb_fire(arg0.x, arg0.y, arg0.d, arg0.i, mp_num(variable_struct_get(arg0, "c"), 45, 0, 100));
             }
             break;
         case "sn":
@@ -1391,7 +1392,7 @@ mp_from_host = function(arg0)
                 var _near = instance_nearest(arg0.x, arg0.y, _types[floor(mp_num(arg0.k, 2, 2, 5))]);
                 if (_near != -4)
                 {
-                    mp_stun(_near);
+                    mp_stun(_near, mp_num(variable_struct_get(arg0, "z"), 40, 5, 100) / 10);
                 }
             }
             break;
@@ -2236,7 +2237,7 @@ mp_type = function(arg0, arg1, arg2)
         arg0 = string_copy(arg0, 1, string_length(arg0) - 1);
         blip(snd_menuclick, 0.8);
     }
-    return arg0;
+    return global.mp_pad_type(arg0, arg1);
 };
 
 mp_br_key = "";
@@ -2535,7 +2536,7 @@ mp_draw = function(arg0, arg1)
         menu_text(66, arg1 * ((mp_phase == "lobby") ? 0.965 : 0.93), mp_note, 28, 5298175);
     }
     draw_set_halign(fa_right);
-    menu_text(arg0 - 30, arg1 - 26, "ARROWS: MOVE   ENTER: PICK   ESC: " + ((mp_phase == "off") ? "BACK" : "LEAVE"), 20, 14997463);
+    menu_text(arg0 - 30, arg1 - 26, global.mp_hint("ARROWS: MOVE   ENTER: PICK   ESC: " + ((mp_phase == "off") ? "BACK" : "LEAVE")), 20, 14997463);
     draw_set_halign(fa_left);
 };
 
@@ -2649,7 +2650,7 @@ mp_hud = function(arg0, arg1)
         draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, c_black, c_black, c_black, c_black, false);
         draw_set_alpha(1);
         menu_text(arg0 / 2, arg1 * 0.4, "LEAVE THE GAME?", 70, 16777215);
-        menu_text(arg0 / 2, arg1 * 0.52, "ENTER: LEAVE     ESC: KEEP PLAYING", 32, 5298175);
+        menu_text(arg0 / 2, arg1 * 0.52, global.mp_hint("ENTER: LEAVE     ESC: KEEP PLAYING"), 32, 5298175);
         menu_text(arg0 / 2, arg1 * 0.6, mp_paused ? "the game is paused" : (mp_host ? "the game doesnt stop while this is open. P: PAUSE IT" : "the game doesnt stop while this is open"), 22, 14141640);
         if (mp_host)
         {

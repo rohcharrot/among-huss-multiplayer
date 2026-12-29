@@ -20,5 +20,8 @@ Linux and browser are new and havent been tested yet.
 - If the host leaves, the next player in the list becomes the host (not for JOIN BY IP).
 - Luigi, Susie and Sans can each be picked by one person per lobby.
 
+## Controller
+Plug it in and press a button. Left stick moves, A is dash or your ability, B parry, X taunt, Y vent, right stick aims or moves the cursor, RT clicks and Start pauses. The hints on screen change to match.
+
 ## Updating
 Play.bat gets the newest release and then starts the game, so you are always up to date. To only update, close the game and open Update.bat. The main menu also tells you when a new version is out.

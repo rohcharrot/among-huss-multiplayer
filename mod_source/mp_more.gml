@@ -218,7 +218,7 @@ mp_pause_draw = function(arg0, arg1)
         {
             draw_set_halign(fa_center);
             menu_text(arg0 / 2, arg1 * 0.44, "PAUSED", 110, 16777215);
-            menu_text(arg0 / 2, arg1 * 0.58, mp_host ? "P: KEEP PLAYING     ESC: LEAVE" : "the host paused the game     ESC: LEAVE", 28, 5298175);
+            menu_text(arg0 / 2, arg1 * 0.58, global.mp_hint(mp_host ? "P: KEEP PLAYING     ESC: LEAVE" : "the host paused the game     ESC: LEAVE"), 28, 5298175);
         }
     }
     if (mp_host && !mp_over && !mp_esc)

@@ -3,7 +3,7 @@ using System.IO; using ImageMagick; using ImageMagick.Drawing; using System.Linq
 string dir = Environment.GetEnvironmentVariable("MP_MOD_DIR"); bool test = Environment.GetEnvironmentVariable("MP_TEST")=="1";
 // every place that reads the clock or a key press goes through the frame gate (fps_create.gml)
 string T(string t){ string X(string a,string b)=>t=System.Text.RegularExpressions.Regex.Replace(t,a,b);
-    X(@"(?<![\w.])delta_time\b","global.mp_dt"); X(@"(?<![\w.])keyboard_check_pressed\(","global.mp_kp("); X(@"(?<![\w.])mouse_check_button_pressed\(","global.mp_mp(");
+    X(@"(?<![\w.])delta_time\b","global.mp_dt"); X(@"(?<![\w.])keyboard_check_pressed\(","global.mp_kp("); X(@"(?<![\w.])mouse_check_button_pressed\(","global.mp_mp("); X(@"(?<![\w.])keyboard_check\(","global.mp_kh("); X(@"(?<![\w.])mouse_check_button\(","global.mp_mh("); X(@"(?<![\w.])device_mouse_x_to_gui\(","global.mp_mx("); X(@"(?<![\w.])device_mouse_y_to_gui\(","global.mp_my2(");
     X(@"(?<![\w.])keyboard_clear\(","global.mp_kc("); X(@"(?<![\w.])mouse_clear\(","global.mp_mc("); X(@"(?<![\w.])io_clear\(","global.mp_ic("); X(@"(?<![\w.])mouse_wheel_up\(","global.mp_wu("); X(@"(?<![\w.])mouse_wheel_down\(","global.mp_wd("); X(@"(?<![\w.])game_set_speed\((.+), gamespeed_fps\)","global.mp_speed($1)");
     X(@"(?<![\w.])game_get_speed\(gamespeed_fps\)","global.mp_rate"); X(@"(?<![\w.])room_speed\b","global.mp_rate"); return t; }
 string R(string f){ var t=File.ReadAllText(Path.Combine(dir,f)).Replace("\r",""); return f.EndsWith(".gml") ? T(t) : t; }
@@ -370,7 +370,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="1.4.0";
+string rel="1.5.0";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
@@ -426,6 +426,21 @@ Rep("pink_Step_0","if (!global.mp_down && !in_vent)","if (!global.mp_down && !in
 Pre("flowery_Step_0","if (global.mp_stunned(id))\n{\n    exit;\n}");
 Rep("amogu_ui_Step_0","hud_show = lerp(hud_show, hud_wanted, 0.12);","if (global.mp_hide_hud())\n{\n    hud_wanted = 0;\n}\nhud_show = lerp(hud_show, hud_wanted, 0.12);");
 Rep("amogu_ui_Draw_64","    if (global.amogu_combo > 1)\n    {","    if (global.amogu_combo > 1)\n    {\n        hud_y -= global.mp_ab_lift;");
+// ==== controller ====
+Rep("player_Step_0","var move_length = point_distance(0, 0, move_x, move_y);","if (global.mp_lx != 0 || global.mp_ly != 0)\n{\n    move_x = global.mp_lx * global.mp_flip;\n    move_y = global.mp_ly * global.mp_flip * global.mp_side_y;\n}\nvar move_length = point_distance(0, 0, move_x, move_y);");
+Rep("player_Step_0","    if (dash_input_x != 0 || dash_input_y != 0)","    if (global.mp_lx != 0 || global.mp_ly != 0)\n    {\n        dash_input_x = global.mp_lx * global.mp_flip;\n        dash_input_y = global.mp_ly * global.mp_flip * global.mp_side_y;\n    }\n    if (dash_input_x != 0 || dash_input_y != 0)");
+Rep("menu_Create_0","global.key_text = function(arg0)\n{","global.key_text = function(arg0)\n{\n    if (global.mp_pad_on && !((mode == \"main\" || mode == \"pause\") && page == \"settings\"))\n    {\n        return global.mp_pad_name(arg0);\n    }");
+Rep("menu_Create_0","global.move_text = function()\n{","global.move_text = function()\n{\n    if (global.mp_pad_on)\n    {\n        return \"STICK\";\n    }");
+Rep("menu_Draw_64","menu_text(controls_x, gh - 26, controls_text, 20","menu_text(controls_x, gh - 26, global.mp_hint(controls_text), 20");
+Rep("menu_Create_0","\"A/D: COLOR   MOUSE: DRAW   RIGHT CLICK: ERASE   Z: UNDO   ESC: BACK\"","global.mp_hint(\"A/D: COLOR   MOUSE: DRAW   RIGHT CLICK: ERASE   Z: UNDO   ESC: BACK\")");
+Rep("menu_Create_0","\"WASD: LOOK AROUND   Q/E: TABS   ENTER: \" + ((info_tab == 5) ? \"PLAY OR PAUSE\" : \"POKE\") + \"   ESC: BACK\"","global.mp_hint(\"WASD: LOOK AROUND   Q/E: TABS   ENTER: \" + ((info_tab == 5) ? \"PLAY OR PAUSE\" : \"POKE\") + \"   ESC: BACK\")");
+Rep("knight_Draw_64","\"press space\"","global.mp_hint(\"press space\")");
+Rep("amogu_ui_Step_0","    help_keys[3].key = global.key_text(\"vent\");","    help_keys[3].key = global.key_text(\"vent\");\n    help_keys[4].key = global.mp_pad_on ? \"START\" : \"ESC\";");
+Rep("menu_Draw_64","    toast_draw(gw, gh);\n}","    toast_draw(gw, gh);\n}\nglobal.mp_pad_draw(gw, gh);");
+Rep("player_Step_0","* global.cheat_speed * sticky;","* global.cheat_speed * sticky * global.mp_slow_me;",2);
+// reflections and speed trails of the other characters
+Rep("skeld_fx_Draw_0","global.skin_draw(x, mirror_y,","global.mp_body_mirror(id, x, mirror_y,");
+Rep("afterimage_Draw_0","if (sprite_index == spr_crewmate)","if (global.mp_trail(id))\n{\n}\nelse if (sprite_index == spr_crewmate)");
 var origSrc=new HashSet<string>(src.Keys);
 // on an in-between frame nothing thinks, it only gets drawn
 foreach(var cn in Data.Code.Where(c=>c!=null && c.ParentEntry==null).Select(c=>c.Name.Content).ToList()) {
@@ -439,10 +454,10 @@ foreach(var cn in Data.Code.Where(c=>c!=null && c.ParentEntry==null).Select(c=>c
 foreach(var on in new[]{"spamton_Mouse_53","popups_Step_0","pink_Step_0"}) src[on]=Get(on).Replace("global.click_used) <= 8","global.click_used) <= 24").Replace("global.click_used) > 8","global.click_used) > 24");
 src["menu_Draw_64"]=Get("menu_Draw_64").Replace("delta_time","global.mp_ddt");
 // the mod has to be set up before the first frame gets drawn, even when that is an in-between frame
-src["menu_Step_1"]="if (!variable_instance_exists(id, \"mp_ready\"))\n{\n    event_user(5);\n}\nif (global.mp_gate())\n{\n    exit;\n}\n"+Get("menu_Step_1");
+src["menu_Step_1"]="if (!variable_instance_exists(id, \"mp_ready\"))\n{\n    event_user(5);\n}\nif (global.mp_gate())\n{\n    exit;\n}\nif (global.mp_vmp[1])\n{\n    with (obj_spamton)\n    {\n        event_perform(ev_mouse, ev_global_left_press);\n    }\n}\n"+Get("menu_Step_1");
 src["menu_Step_2"]="if (global.mp_gate_end())\n{\n    exit;\n}\n"+Get("menu_Step_2");
 g.QueueReplace("gml_Object_obj_menu_Draw_76","global.mp_shift();");
 g.QueueReplace("gml_Object_obj_menu_Draw_75",(test ? "if (variable_instance_exists(id, \"tlog\") && array_length(global.mp_shifted) > 0 && !global.intro_active)\n{\n    if (!variable_instance_exists(id, \"tsm\"))\n    {\n        tsm = 0;\n    }\n    if (tsm < 14)\n    {\n        tsm++;\n        var _q = global.mp_shifted[0];\n        tlog(\"SMOOTH n=\" + string(array_length(global.mp_shifted)) + \" \" + object_get_name(_q[0].object_index) + \" real=\" + string(_q[1]) + \",\" + string(_q[2]) + \" drawn=\" + string(_q[0].x) + \",\" + string(_q[0].y) + \" cam=\" + string(camera_get_view_x(global.game_camera)));\n    }\n}\n" : "")+"global.mp_put_back();");
-foreach(var kv in src) g.QueueReplace(N(kv.Key),(kv.Key=="menu_Create_0" ? File.ReadAllText(Path.Combine(dir,"fps_create.gml")).Replace("\r","")+"\n" : "")+T(kv.Value));
+foreach(var kv in src) g.QueueReplace(N(kv.Key),(kv.Key=="menu_Create_0" ? File.ReadAllText(Path.Combine(dir,"pad.gml")).Replace("\r","")+"\n"+File.ReadAllText(Path.Combine(dir,"fps_create.gml")).Replace("\r","")+"\n" : "")+T(kv.Value));
 g.Import();
 Console.WriteLine("MOD OK "+src.Count+" patched");
