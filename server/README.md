@@ -20,7 +20,7 @@ You need a computer that stays on (a cheap VPS is fine) and a domain or subdomai
 ## With Docker (Render and similar)
 Use the `Dockerfile` in this folder and set `TRUST_PROXY=1` if the host puts a proxy in front. It uses the `PORT` variable if there is one, or 8787.
 
-It also downloads the browser version of the game and serves it at `/play/`. The version is in the download link in the `Dockerfile`, so deploy again after a new release. Without Docker, extract `among-huss-web.zip` from the release into `public/play` next to `server.js`.
+It also downloads the browser version of the game and serves it at `/play/`. It gets the newest release, so deploy again after a new one comes out. Without Docker, extract `among-huss-web.zip` from the release into `public/play` next to `server.js`.
 
 ## Check it
 Open `https://huss.example.com` in a browser. It should say "Among Huss relay is running".
