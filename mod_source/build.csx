@@ -364,7 +364,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="1.1.4";
+string rel="1.1.5";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
@@ -419,7 +419,8 @@ foreach(var cn in Data.Code.Where(c=>c!=null && c.ParentEntry==null).Select(c=>c
 }
 foreach(var on in new[]{"spamton_Mouse_53","popups_Step_0","pink_Step_0"}) src[on]=Get(on).Replace("global.click_used) <= 8","global.click_used) <= 24").Replace("global.click_used) > 8","global.click_used) > 24");
 src["menu_Draw_64"]=Get("menu_Draw_64").Replace("delta_time","global.mp_ddt");
-src["menu_Step_1"]="if (global.mp_gate())\n{\n    exit;\n}\n"+Get("menu_Step_1");
+// the mod has to be set up before the first frame gets drawn, even when that is an in-between frame
+src["menu_Step_1"]="if (!variable_instance_exists(id, \"mp_ready\"))\n{\n    event_user(5);\n}\nif (global.mp_gate())\n{\n    exit;\n}\n"+Get("menu_Step_1");
 src["menu_Step_2"]="if (global.mp_gate_end())\n{\n    exit;\n}\n"+Get("menu_Step_2");
 g.QueueReplace("gml_Object_obj_menu_Draw_76","global.mp_shift();");
 g.QueueReplace("gml_Object_obj_menu_Draw_75",(test ? "if (variable_instance_exists(id, \"tlog\") && array_length(global.mp_shifted) > 0 && !global.intro_active)\n{\n    if (!variable_instance_exists(id, \"tsm\"))\n    {\n        tsm = 0;\n    }\n    if (tsm < 14)\n    {\n        tsm++;\n        var _q = global.mp_shifted[0];\n        tlog(\"SMOOTH n=\" + string(array_length(global.mp_shifted)) + \" \" + object_get_name(_q[0].object_index) + \" real=\" + string(_q[1]) + \",\" + string(_q[2]) + \" drawn=\" + string(_q[0].x) + \",\" + string(_q[0].y) + \" cam=\" + string(camera_get_view_x(global.game_camera)));\n    }\n}\n" : "")+"global.mp_put_back();");
