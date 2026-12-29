@@ -9,6 +9,7 @@ mp_rl_room = 0;
 mp_rl_want = 0;
 mp_rl_got = false;
 mp_rl_buf = buffer_create(1024, buffer_grow, 1);
+mp_rl_in = buffer_create(4096, buffer_grow, 1);
 mp_rl_games = [];
 mp_rl_sent = 0;
 mp_rl_listed = -99999;
@@ -219,10 +220,17 @@ mp_rl_async = function(arg0)
         // every message ends with a zero, and one event can hold a piece of one or a few of them
         var _ended = buffer_peek(_b, _size - 1, buffer_u8) == 0;
         var _all = [];
-        buffer_seek(_b, buffer_seek_start, 0);
-        while (buffer_tell(_b) < _size)
+        // only the bytes that belong to this event, a piece has no zero of its own to stop at
+        if (buffer_get_size(mp_rl_in) < (_size + 1))
         {
-            array_push(_all, buffer_read(_b, buffer_string));
+            buffer_resize(mp_rl_in, _size + 1);
+        }
+        buffer_copy(_b, 0, _size, mp_rl_in, 0);
+        buffer_poke(mp_rl_in, _size, buffer_u8, 0);
+        buffer_seek(mp_rl_in, buffer_seek_start, 0);
+        while (buffer_tell(mp_rl_in) < _size)
+        {
+            array_push(_all, buffer_read(mp_rl_in, buffer_string));
         }
         for (var i = 0; i < array_length(_all); i++)
         {

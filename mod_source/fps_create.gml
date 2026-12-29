@@ -10,6 +10,11 @@ global.mp_frames = 0;
 global.mp_drift = 0;
 global.mp_keys = array_create(256, false);
 global.mp_btns = array_create(10, false);
+global.mp_now = array_create(256, false);
+global.mp_was = array_create(256, false);
+global.mp_was_any = false;
+global.mp_mnow = array_create(10, false);
+global.mp_mwas = array_create(10, false);
 global.mp_latched = false;
 global.mp_wheel_u = false;
 global.mp_wheel_d = false;
@@ -21,12 +26,82 @@ global.mp_cam_now = undefined;
 // presses that happen on an in-between frame wait for the next real one
 global.mp_kp = function(arg0)
 {
-    return keyboard_check_pressed(arg0) || (arg0 >= 0 && arg0 < 256 && global.mp_keys[arg0]);
+    if (global.mp_cap > 60 && (arg0 == 1 || (arg0 >= 8 && arg0 < 256)))
+    {
+        return global.mp_keys[arg0] || global.mp_now[arg0];
+    }
+    return keyboard_check_pressed(arg0);
+};
+
+// a press only counts on the first frame it shows up, or one press can count twice
+global.mp_scan = function()
+{
+    var _any = keyboard_check_pressed(vk_anykey);
+    if (_any || global.mp_was_any)
+    {
+        global.mp_now[1] = false;
+        for (var i = 8; i < 256; i++)
+        {
+            var _p = _any && keyboard_check_pressed(i);
+            global.mp_now[i] = _p && !global.mp_was[i];
+            global.mp_was[i] = _p;
+            if (global.mp_now[i])
+            {
+                global.mp_now[1] = true;
+            }
+        }
+    }
+    global.mp_was_any = _any;
+    for (var i = 1; i < 6; i++)
+    {
+        var _m = mouse_check_button_pressed(i);
+        global.mp_mnow[i] = _m && !global.mp_mwas[i];
+        global.mp_mwas[i] = _m;
+    }
+};
+
+// the game asks to forget a press: forget the remembered one too
+global.mp_forget = function()
+{
+    global.mp_keys = array_create(256, false);
+    global.mp_now = array_create(256, false);
+    global.mp_btns = array_create(10, false);
+    global.mp_mnow = array_create(10, false);
+};
+
+global.mp_kc = function(arg0)
+{
+    keyboard_clear(arg0);
+    if (arg0 >= 0 && arg0 < 256)
+    {
+        global.mp_keys[arg0] = false;
+        global.mp_now[arg0] = false;
+    }
+};
+
+global.mp_mc = function(arg0)
+{
+    mouse_clear(arg0);
+    if (arg0 >= 0 && arg0 < 10)
+    {
+        global.mp_btns[arg0] = false;
+        global.mp_mnow[arg0] = false;
+    }
+};
+
+global.mp_ic = function()
+{
+    io_clear();
+    global.mp_forget();
 };
 
 global.mp_mp = function(arg0)
 {
-    return mouse_check_button_pressed(arg0) || (arg0 >= 0 && arg0 < 10 && global.mp_btns[arg0]);
+    if (global.mp_cap > 60 && arg0 >= 1 && arg0 < 6)
+    {
+        return global.mp_btns[arg0] || global.mp_mnow[arg0];
+    }
+    return mouse_check_button_pressed(arg0);
 };
 
 global.mp_wu = function()
@@ -47,6 +122,8 @@ global.mp_speed = function(arg0)
 
 global.mp_cap_set = function(arg0)
 {
+    global.mp_scan();
+    global.mp_forget();
     global.mp_cap = arg0;
     global.mp_acc = 0;
     global.mp_since = 0;
@@ -66,6 +143,7 @@ global.mp_gate = function()
         global.mp_dt = delta_time;
         return false;
     }
+    global.mp_scan();
     var _step = 1000000 / global.mp_rate;
     global.mp_acc += delta_time;
     global.mp_since += delta_time;
@@ -73,21 +151,17 @@ global.mp_gate = function()
     if (global.mp_acc < (_step - 300))
     {
         global.mp_hold = true;
-        if (keyboard_check_pressed(vk_anykey))
+        for (var i = 1; i < 256; i++)
         {
-            global.mp_latched = true;
-            global.mp_keys[1] = true;
-            for (var i = 8; i < 256; i++)
+            if (global.mp_now[i])
             {
-                if (keyboard_check_pressed(i))
-                {
-                    global.mp_keys[i] = true;
-                }
+                global.mp_latched = true;
+                global.mp_keys[i] = true;
             }
         }
         for (var i = 1; i < 6; i++)
         {
-            if (mouse_check_button_pressed(i))
+            if (global.mp_mnow[i])
             {
                 global.mp_latched = true;
                 global.mp_btns[i] = true;

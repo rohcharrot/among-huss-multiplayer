@@ -79,6 +79,8 @@ mp_pause = function(arg0)
 {
     if (arg0 == mp_paused)
     {
+        // paused again while still counting down
+        mp_unpause = 0;
         exit;
     }
     mp_paused = arg0;

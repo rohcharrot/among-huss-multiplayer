@@ -4,7 +4,7 @@ string dir = Environment.GetEnvironmentVariable("MP_MOD_DIR"); bool test = Envir
 // every place that reads the clock or a key press goes through the frame gate (fps_create.gml)
 string T(string t){ string X(string a,string b)=>t=System.Text.RegularExpressions.Regex.Replace(t,a,b);
     X(@"(?<![\w.])delta_time\b","global.mp_dt"); X(@"(?<![\w.])keyboard_check_pressed\(","global.mp_kp("); X(@"(?<![\w.])mouse_check_button_pressed\(","global.mp_mp(");
-    X(@"(?<![\w.])mouse_wheel_up\(","global.mp_wu("); X(@"(?<![\w.])mouse_wheel_down\(","global.mp_wd("); X(@"(?<![\w.])game_set_speed\((.+), gamespeed_fps\)","global.mp_speed($1)");
+    X(@"(?<![\w.])keyboard_clear\(","global.mp_kc("); X(@"(?<![\w.])mouse_clear\(","global.mp_mc("); X(@"(?<![\w.])io_clear\(","global.mp_ic("); X(@"(?<![\w.])mouse_wheel_up\(","global.mp_wu("); X(@"(?<![\w.])mouse_wheel_down\(","global.mp_wd("); X(@"(?<![\w.])game_set_speed\((.+), gamespeed_fps\)","global.mp_speed($1)");
     X(@"(?<![\w.])game_get_speed\(gamespeed_fps\)","global.mp_rate"); X(@"(?<![\w.])room_speed\b","global.mp_rate"); return t; }
 string R(string f){ var t=File.ReadAllText(Path.Combine(dir,f)).Replace("\r",""); return f.EndsWith(".gml") ? T(t) : t; }
 var gctx = new GlobalDecompileContext(Data);
@@ -364,7 +364,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="1.1.1";
+string rel="1.1.2";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
@@ -401,7 +401,7 @@ Rep("menu_Create_0","\"FLASHES\", \"SHOW FPS\", \"BACK\"]","\"FLASHES\", \"MAX F
 Rep("menu_Create_0","return @@array_get@@([72, 54, 42, 96], settings_tab);","return @@array_get@@([72, 48, 42, 96], settings_tab);");
 Rep("menu_Create_0","        case \"SHOW FPS\":\n            show_fps = !show_fps;","        case \"MAX FPS\":\n            mp_cap_next(1);\n            break;\n        case \"SHOW FPS\":\n            show_fps = !show_fps;");
 Rep("menu_Create_0","    ini_write_real(\"video\", \"fps\", show_fps);","    ini_write_real(\"video\", \"fps\", show_fps);\n    ini_write_real(\"video\", \"maxfps\", global.mp_cap);");
-Rep("menu_Create_0","show_fps = ini_read_real(\"video\", \"fps\", 0) > 0;","show_fps = ini_read_real(\"video\", \"fps\", 0) > 0;\nmp_caps = [60, 75, 90, 120, 144, 165, 240, 999];\nmp_cap_next = function(arg0)\n{\n    var _n = array_length(mp_caps);\n    var _at = max(0, array_get_index(mp_caps, global.mp_cap));\n    global.mp_cap_set(mp_caps[(_at + arg0 + _n) % _n]);\n    save_settings();\n};\nvar _cap = floor(ini_read_real(\"video\", \"maxfps\", 60));\nglobal.mp_cap = array_contains(mp_caps, _cap) ? _cap : 60;");
+Rep("menu_Create_0","show_fps = ini_read_real(\"video\", \"fps\", 0) > 0;","show_fps = ini_read_real(\"video\", \"fps\", 0) > 0;\nmp_caps = [60, 75, 90, 120, 144, 165, 240, 999];\nmp_cap_at = -9999;\nmp_cap_next = function(arg0)\n{\n    if ((current_time - mp_cap_at) < 150)\n    {\n        exit;\n    }\n    mp_cap_at = current_time;\n    var _n = array_length(mp_caps);\n    var _at = max(0, array_get_index(mp_caps, global.mp_cap));\n    global.mp_cap_set(mp_caps[(_at + arg0 + _n) % _n]);\n    save_settings();\n};\nvar _cap = floor(ini_read_real(\"video\", \"maxfps\", 60));\nglobal.mp_cap = array_contains(mp_caps, _cap) ? _cap : 60;");
 Rep("menu_Step_0","        else if (item == \"FULLSCREEN\" || item == \"POTATO PC\"","        else if (item == \"MAX FPS\")\n        {\n            mp_cap_next(go_right ? 1 : -1);\n            blip(snd_menuclick, 1.2);\n        }\n        else if (item == \"FULLSCREEN\" || item == \"POTATO PC\"");
 Rep("menu_Draw_64","                case \"SHOW FPS\":\n","                case \"MAX FPS\":\n                    menu_text(set_x, button_y, (global.mp_cap > 900) ? \"NO LIMIT\" : string(global.mp_cap), set_size, gold);\n                    set_hint = \"ur screen does \" + string(display_get_frequency());\n                    break;\n                case \"SHOW FPS\":\n");
 src["menu_Create_0"]+="\nglobal.mp_speed(60);\n";

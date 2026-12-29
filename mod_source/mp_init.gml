@@ -526,14 +526,22 @@ mp_host_take = function(arg0, arg1, arg2)
     {
         mp_gone(arg0, true);
     }
-    mp_all(
+    var _tk =
     {
         t: "tk",
         r: mp_round,
         i: arg0,
         by: arg1,
         n: global.amongu
-    });
+    };
+    var _by = mp_find(arg1);
+    if (_by != undefined)
+    {
+        // where they are, so they never stand still while amogus disappear
+        _tk.x = round(_by.px);
+        _tk.y = round(_by.py);
+    }
+    mp_all(_tk);
     if (arg1 >= 0 && global.amongu > 0 && random(1) < (0.2 * mp_have[11]))
     {
         var _more = [];
@@ -591,7 +599,9 @@ global.mp_take = function(arg0)
         {
             t: "take",
             r: mp_round,
-            i: arg0.mp_id
+            i: arg0.mp_id,
+            x: round(obj_player.x),
+            y: round(obj_player.y)
         });
     }
 };
@@ -1117,6 +1127,11 @@ mp_from_client = function(arg0, arg1)
                 var _i = floor(mp_num(arg1.i, -1, -1, 100000));
                 if (_i >= 0 && _i < global.amogu_total)
                 {
+                    if (variable_struct_exists(arg1, "x"))
+                    {
+                        arg0.px = mp_num(arg1.x, arg0.px, -500, 9000);
+                        arg0.py = mp_num(arg1.y, arg0.py, -500, 9000);
+                    }
                     mp_host_take(_i, arg0.pid, true);
                 }
             }
@@ -1272,6 +1287,12 @@ mp_from_host = function(arg0)
                 global.amongu = arg0.n;
                 if (arg0.by != mp_me)
                 {
+                    var _p = mp_find(arg0.by);
+                    if (_p != undefined && variable_struct_exists(arg0, "x"))
+                    {
+                        _p.px = mp_num(arg0.x, _p.px, -500, 9000);
+                        _p.py = mp_num(arg0.y, _p.py, -500, 9000);
+                    }
                     mp_gone(arg0.i, true);
                 }
             }
