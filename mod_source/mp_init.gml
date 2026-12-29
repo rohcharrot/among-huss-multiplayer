@@ -655,6 +655,7 @@ global.mp_take = function(arg0)
         if (mp_juice >= ((mp_have[25] > 1) ? 25 : 40))
         {
             mp_juice = 0;
+            mp_tired = max(0, mp_tired - 20);
             with (obj_player)
             {
                 if (player_health < max_health)

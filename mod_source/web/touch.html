@@ -1,0 +1,167 @@
+    <!-- phones and tablets: buttons on the screen that act like a controller -->
+    <style>
+      #ht { position: fixed; inset: 0; z-index: 40; display: none; pointer-events: none; font-family: "Lucida Console", Monaco, monospace; color: #fff; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      #ht.on { display: block; }
+      #ht .b { position: absolute; display: none; align-items: center; justify-content: center; flex-direction: column; box-sizing: border-box; width: 17vmin; height: 17vmin; border-radius: 50%; border: 3px solid rgba(255,255,255,.75); background: rgba(10,8,24,.45); font-size: 6vmin; line-height: 1; pointer-events: auto; touch-action: none; }
+      #ht .b small { font-size: 2.1vmin; margin-top: .6vmin; }
+      #ht .b.p { background: rgba(255,255,255,.45); }
+      #ht .s { width: auto; height: 9vmin; padding: 0 3vmin; border-radius: 2vmin; font-size: 3.2vmin; }
+      #htjoy { position: absolute; display: none; left: 0; bottom: 0; width: 42vw; height: 72vh; pointer-events: auto; touch-action: none; }
+      #htring { position: absolute; width: 32vmin; height: 32vmin; margin: -16vmin 0 0 -16vmin; box-sizing: border-box; border-radius: 50%; border: 3px solid rgba(255,255,255,.5); background: rgba(10,8,24,.3); }
+      #htknob { position: absolute; width: 14vmin; height: 14vmin; margin: -7vmin 0 0 -7vmin; border-radius: 50%; background: rgba(255,255,255,.6); }
+      #httype { position: absolute; display: none; top: 2vh; left: 50%; transform: translateX(-50%); width: 60vw; box-sizing: border-box; padding: 10px; font: 20px "Lucida Console", Monaco, monospace; text-align: center; color: #fff; background: #14101e; border: 3px solid #ffcc33; pointer-events: auto; }
+      #htturn { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; text-align: center; padding: 20px; background: #06060f; color: #ffcc33; font: 22px "Lucida Console", Monaco, monospace; }
+      @media (orientation: portrait) { #ht.on ~ #htturn { display: flex; } }
+      canvas.emscripten { touch-action: none; }
+    </style>
+    <div id="ht">
+      <div id="htjoy"><div id="htring"></div><div id="htknob"></div></div>
+      <div class="b" id="htA" style="right: 5vmin; bottom: 8vmin; width: 21vmin; height: 21vmin">A<small></small></div>
+      <div class="b" id="htB" style="right: 29vmin; bottom: 5vmin">B<small></small></div>
+      <div class="b" id="htX" style="right: 25vmin; bottom: 25vmin">X<small></small></div>
+      <div class="b" id="htY" style="right: 6vmin; bottom: 32vmin">Y<small></small></div>
+      <div class="b" id="htR" style="right: 6vmin; bottom: 34vmin; width: 23vmin; height: 23vmin"><small style="font-size: 3vmin">SHOOT</small></div>
+      <div class="b s" id="htL1" style="right: 34vmin; bottom: 26vmin">&lt;</div>
+      <div class="b s" id="htR1" style="right: 22vmin; bottom: 26vmin">&gt;</div>
+      <div class="b s" id="htBack" style="left: 3vmin; bottom: 3vmin">BACK</div>
+      <div class="b s" id="htEsc" style="left: 50%; top: 1vmin; transform: translateX(-50%)">MENU</div>
+      <input id="httype" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Type here">
+    </div>
+    <div id="htturn">turn ur phone sideways</div>
+    <script>
+      var hussTouch = (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var pad = { id: "HussTouch (STANDARD GAMEPAD)", index: 0, connected: true, mapping: "standard", timestamp: 1, axes: [0, 0, 0, 0], buttons: [] };
+        for (var i = 0; i < 17; i++) pad.buttons.push({ pressed: false, touched: false, value: 0 });
+        var on = false, state = "menu", real = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : function () { return []; };
+        var press = function (n, down) { pad.buttons[n].pressed = pad.buttons[n].touched = down; pad.buttons[n].value = down ? 1 : 0; };
+
+        function start() {
+          if (on) return;
+          on = true;
+          $("ht").classList.add("on");
+          navigator.getGamepads = function () { pad.timestamp = performance.now(); return [pad, null, null, null]; };
+          var e = new Event("gamepadconnected");
+          e.gamepad = pad;
+          window.dispatchEvent(e);
+          show();
+        }
+
+        // stick: arg is where the finger is compared to the middle, in pixels
+        function stick(first, x, y, size) {
+          var d = Math.hypot(x, y), k = d > 0 ? Math.min(1, d / size) / d : 0;
+          pad.axes[first] = x * k;
+          pad.axes[first + 1] = y * k;
+        }
+
+        function button(id, n, aims) {
+          var el = $(id), who = null, x0 = 0, y0 = 0;
+          el.addEventListener("pointerdown", function (e) {
+            if (who !== null) return;
+            who = e.pointerId; x0 = e.clientX; y0 = e.clientY;
+            try { el.setPointerCapture(who); } catch (_) {}
+            el.classList.add("p"); press(n, true); e.preventDefault();
+          });
+          // hold and drag to aim
+          if (aims) el.addEventListener("pointermove", function (e) {
+            if (e.pointerId === who) stick(2, e.clientX - x0, e.clientY - y0, Math.min(innerWidth, innerHeight) * 0.09);
+          });
+          var up = function (e) {
+            if (e.pointerId !== who) return;
+            who = null; el.classList.remove("p");
+            // a quick tap still has to last long enough for the game to see it
+            setTimeout(function () { if (who === null) { press(n, false); if (aims) { pad.axes[2] = pad.axes[3] = 0; } } }, 50);
+          };
+          el.addEventListener("pointerup", up);
+          el.addEventListener("pointercancel", up);
+        }
+
+        function joy() {
+          var el = $("htjoy"), who = null, x0, y0;
+          var rest = function () {
+            var m = Math.min(innerWidth, innerHeight);
+            place(m * 0.24, el.clientHeight - m * 0.24, 0, 0);
+          };
+          var place = function (x, y, dx, dy) {
+            $("htring").style.left = x + "px"; $("htring").style.top = y + "px";
+            $("htknob").style.left = x + dx + "px"; $("htknob").style.top = y + dy + "px";
+          };
+          var move = function (e) {
+            if (e.pointerId !== who) return;
+            var r = Math.min(innerWidth, innerHeight) * 0.13, dx = e.clientX - x0, dy = e.clientY - y0, d = Math.hypot(dx, dy) || 1, k = Math.min(1, r / d), b = el.getBoundingClientRect();
+            stick(0, dx, dy, r);
+            place(x0 - b.left, y0 - b.top, dx * k, dy * k);
+          };
+          el.addEventListener("pointerdown", function (e) {
+            if (who !== null) return;
+            who = e.pointerId; x0 = e.clientX; y0 = e.clientY;
+            try { el.setPointerCapture(who); } catch (_) {}
+            move(e); e.preventDefault();
+          });
+          el.addEventListener("pointermove", move);
+          var up = function (e) { if (e.pointerId === who) { who = null; pad.axes[0] = pad.axes[1] = 0; rest(); } };
+          el.addEventListener("pointerup", up);
+          el.addEventListener("pointercancel", up);
+          return rest;
+        }
+
+        function show() {
+          var s = state.split("|"), k = s[0], play = k === "play";
+          var a = play ? ["DASH", "STAR", "HOLD + AIM", ""][Number(s[1])] || "" : "JUMP";
+          var vis = { htjoy: k !== "menu" && k !== "type", htA: (play && a) || k === "jump" || k === "guns", htB: play, htX: play, htY: play || k === "ghost", htR: k === "guns", htL1: k === "ghost", htR1: k === "ghost", htBack: k === "menu" || k === "type", htEsc: k !== "menu" && k !== "type", httype: k === "type" };
+          for (var id in vis) $(id).style.display = vis[id] ? (id === "htjoy" || id === "httype" ? "block" : "flex") : "none";
+          $("htA").lastElementChild.textContent = a;
+          $("htB").lastElementChild.textContent = "PARRY";
+          $("htX").lastElementChild.textContent = "TAUNT";
+          $("htY").lastElementChild.textContent = k === "ghost" ? "FOLLOW" : "VENT";
+          rest();
+          if (k === "type") { last = s.slice(2).join("|"); $("httype").value = last; } else $("httype").blur();
+        }
+
+        // the phone keyboard writes into a normal box, and the game gets it as key presses
+        var last = "";
+        function key(type, name, code) {
+          var e = new KeyboardEvent(type, { key: name, code: name.length === 1 ? "" : name, keyCode: code, which: code, charCode: type === "keypress" ? code : 0, bubbles: true, cancelable: true });
+          (document.getElementById("canvas") || window).dispatchEvent(e);
+        }
+        var queue = [], busy = false;
+        function next() {
+          if (!queue.length) { busy = false; return; }
+          busy = true;
+          var c = queue.shift(), code = c === "Backspace" ? 8 : c.toUpperCase().charCodeAt(0);
+          key("keydown", c, code);
+          if (c !== "Backspace") key("keypress", c, c.charCodeAt(0));
+          setTimeout(function () { key("keyup", c, code); setTimeout(next, 35); }, 35);
+        }
+        function typed() {
+          var now = $("httype").value, same = 0;
+          while (same < now.length && same < last.length && now[same] === last[same]) same++;
+          for (var i = last.length; i > same; i--) queue.push("Backspace");
+          for (i = same; i < now.length; i++) queue.push(now[i]);
+          last = now;
+          if (!busy) next();
+        }
+
+        button("htA", 0, true); button("htB", 1); button("htX", 2); button("htY", 3); button("htR", 7, true);
+        button("htL1", 4); button("htR1", 5); button("htBack", 1); button("htEsc", 8);
+        var rest = joy();
+        window.addEventListener("resize", rest);
+        ["keydown", "keyup", "keypress"].forEach(function (t) { $("httype").addEventListener(t, function (e) { e.stopPropagation(); if (e.key === "Enter") this.blur(); }); });
+        $("httype").addEventListener("input", typed);
+        document.addEventListener("contextmenu", function (e) { if (on) e.preventDefault(); });
+
+        // full screen and sideways needs a tap first, and iphones cant do it
+        function big() {
+          if (!on || document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+          document.documentElement.requestFullscreen().then(function () { return screen.orientation.lock("landscape"); }).catch(function () {});
+        }
+        window.addEventListener("pointerup", function (e) { if (e.pointerType === "touch") { start(); if (e.target.id !== "httype") big(); } }, true);
+        // somebody plugged in a real controller or keyboard: that one wins
+        window.addEventListener("gamepadconnected", function (e) {
+          if (e.gamepad && e.gamepad !== pad && on) { on = false; $("ht").classList.remove("on"); navigator.getGamepads = real; }
+        });
+        if (matchMedia("(pointer: coarse)").matches && navigator.maxTouchPoints > 0) start();
+
+        return { line: function (t) { t = String(t); var i = t.lastIndexOf("HUSSUI|"), j = t.indexOf("|HUSSEND", i); if (i >= 0 && j > i) { state = t.slice(i + 7, j); show(); } } };
+      })();
+    </script>

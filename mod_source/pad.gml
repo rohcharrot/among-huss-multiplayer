@@ -19,6 +19,50 @@ global.mp_rep = array_create(4, 0);
 global.mp_rep_ls = [0, 0];
 global.mp_rum = 0;
 global.mp_rum_hp = -1;
+// phones: the web page has buttons on it that act like a controller (web/touch.html).
+// we tell it what to show with lines in the console
+global.mp_touch = false;
+global.mp_touch_said = "";
+global.mp_typing = ["", 0, -9];
+global.mp_steps = 0;
+
+global.mp_touch_tell = function()
+{
+    var _say = "menu";
+    if ((global.mp_steps - global.mp_typing[2]) < 4)
+    {
+        _say = "type|" + string(global.mp_typing[1]) + "|" + global.mp_typing[0];
+        if (string_copy(global.mp_touch_said, 1, 4 + 1 + string_length(string(global.mp_typing[1])) + 1) == ("type|" + string(global.mp_typing[1]) + "|"))
+        {
+            // the same box, only the text is different
+            exit;
+        }
+    }
+    else if (mode == "off" && instance_exists(obj_player) && !wipe_on && !mp_esc && !mp_over && !(global.mp_on && mp_paused))
+    {
+        if (global.mp_on && global.mp_down)
+        {
+            _say = "ghost";
+        }
+        else if (global.mp_on && global.mp_guns)
+        {
+            _say = "guns";
+        }
+        else if (global.mp_on && global.mp_side)
+        {
+            _say = "jump";
+        }
+        else
+        {
+            _say = "play|" + string(global.mp_on ? mp_who() : 0);
+        }
+    }
+    if (_say != global.mp_touch_said)
+    {
+        global.mp_touch_said = _say;
+        show_debug_message("HUSSUI|" + _say + "|HUSSEND");
+    }
+};
 
 global.mp_pad_read = function(arg0)
 {
@@ -122,13 +166,33 @@ global.mp_pad_poll = function()
     global.mp_vp = array_create(256, false);
     global.mp_vmh = array_create(10, false);
     global.mp_vmp = array_create(10, false);
+    global.mp_steps++;
     global.mp_lx = 0;
     global.mp_ly = 0;
     var _was = global.mp_pad_on;
     var _r = global.mp_pad_raw();
     var _rx = device_mouse_x_to_gui(0);
     var _ry = device_mouse_y_to_gui(0);
-    if (keyboard_check_pressed(vk_anykey) || mouse_check_button_pressed(mb_any) || (abs(_rx - global.mp_pc_real[0]) + abs(_ry - global.mp_pc_real[1])) > 5)
+    if (os_type == 24 && global.mp_pad >= 0 && !global.mp_touch && string_pos("HussTouch", gamepad_get_description(global.mp_pad)) > 0)
+    {
+        global.mp_touch = true;
+    }
+    if (global.mp_touch && _r == undefined)
+    {
+        _r = [array_create(16, false), [0, 0, 0, 0], true];
+    }
+    if (global.mp_touch)
+    {
+        // a finger on the screen is the cursor, and the buttons keep working
+        global.mp_pad_on = true;
+        _r[2] = true;
+        if (mouse_check_button(mb_left) || (abs(_rx - global.mp_pc_real[0]) + abs(_ry - global.mp_pc_real[1])) > 1)
+        {
+            global.mp_pcx = _rx;
+            global.mp_pcy = _ry;
+        }
+    }
+    else if (keyboard_check_pressed(vk_anykey) || mouse_check_button_pressed(mb_any) || (abs(_rx - global.mp_pc_real[0]) + abs(_ry - global.mp_pc_real[1])) > 5)
     {
         global.mp_pad_on = false;
     }
@@ -184,6 +248,10 @@ global.mp_pad_poll = function()
         global.mp_pad_keys(_r[1][2], _r[1][3]);
     }
     global.mp_pad_shake();
+    if (global.mp_touch)
+    {
+        global.mp_touch_tell();
+    }
 };
 
 global.mp_pad_keys = function(arg0, arg1)
@@ -515,7 +583,8 @@ global.mp_qte_name = function(arg0)
 // writing without a keyboard. LB and RB change the last letter, X adds one, Y takes one away
 global.mp_pad_type = function(arg0, arg1)
 {
-    if (!global.mp_pad_on || global.mp_hold)
+    global.mp_typing = [arg0, arg1, global.mp_steps];
+    if (!global.mp_pad_on || global.mp_hold || global.mp_touch)
     {
         return arg0;
     }
@@ -548,7 +617,7 @@ global.mp_pad_type = function(arg0, arg1)
 
 global.mp_pad_draw = function(arg0, arg1)
 {
-    if (!global.mp_pad_on)
+    if (!global.mp_pad_on || (global.mp_touch && !(mp_charge > 0 || global.mp_guns)))
     {
         exit;
     }

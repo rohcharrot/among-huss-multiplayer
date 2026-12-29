@@ -10,6 +10,9 @@ mp_cast = 0;
 // susie: seconds she charges already, and the most she can
 mp_charge = 0;
 mp_charge_top = 2;
+mp_star_top = 5;
+// letting go before this does nothing
+mp_charge_min = 1;
 global.mp_slow_me = 1;
 mp_cool = 0;
 mp_cool_all = 1;
@@ -209,7 +212,8 @@ mp_power = function()
     }
     if (_w == 1)
     {
-        mp_star = 5;
+        mp_star_top = 5 + ((mp_have[22] > 0) ? 1.5 : 0);
+        mp_star = mp_star_top;
         audio_play_sound(snd_m_grow, 1, false);
         mp_cool_go(27);
         exit;
@@ -258,16 +262,31 @@ mp_charge_tick = function(arg0)
     {
         var _was = mp_charge;
         mp_charge = min(mp_charge_top, mp_charge + arg0);
+        if (_was < mp_charge_min && mp_charge >= mp_charge_min)
+        {
+            blip(snd_ding, 0.9);
+        }
         if (_was < mp_charge_top && mp_charge >= mp_charge_top)
         {
             audio_sound_pitch(audio_play_sound(snd_ding, 1, false), 1.3);
         }
         exit;
     }
+    if (mp_charge < mp_charge_min)
+    {
+        mp_charge = 0;
+        blip(snd_huh, 1.4);
+        mp_say("HOLD IT LONGER TO CHARGE");
+        exit;
+    }
     var _c = round((mp_charge / mp_charge_top) * 100);
     mp_charge = 0;
     mp_cast = 0.6;
-    mp_cool_go(18);
+    mp_cool_go(28);
+    if (mp_have[22] > 0)
+    {
+        global.mp_field_go(obj_player, 1.5);
+    }
     var _x = obj_player.x;
     var _y = obj_player.y - 4;
     mp_rb_fire(_x, _y, _dir, mp_me, _c);
@@ -469,11 +488,65 @@ mp_ab_tick = function(arg0)
     if (mp_who() == 3 && !global.mp_down && mp_vote == undefined && mp_me_an.move <= 0)
     {
         // resting: 10% is one more dodge
-        mp_tired = max(0, mp_tired - (arg0 * 4));
+        mp_tired = max(0, mp_tired - (arg0 * mp_rest_speed()));
     }
 };
 
 // true = that hit didnt count
+// sans only has 1 heart, so heart cards change how tired he gets
+mp_dodge_cost = function()
+{
+    return 10 * power(0.85, mp_have[0]) * power(1.25, mp_have[13]);
+};
+mp_rest_speed = function()
+{
+    return 4 * power(1.25, mp_have[3]) * power(0.8, mp_have[17]) * ((mp_have[39] > 0) ? 0.7 : 1) * ((mp_have[15] > 0) ? 0.8 : 1) * ((mp_have[68] > 0) ? 0.85 : 1);
+};
+
+// what a card says for ur own character, if its different
+mp_card_text = function(arg0)
+{
+    var _c = mp_deck[arg0];
+    var _w = mp_who();
+    var _t = undefined;
+    if (_w == 1 || _w == 2)
+    {
+        switch (arg0)
+        {
+            case 3: _t = ["ur ability recharges", "15% faster"]; break;
+            case 17: _t = ["ur ability recharges", "20% slower"]; break;
+            case 39: _t = ["ur ability takes 2.5 seconds", "longer to recharge"]; break;
+            case 22: _t = (_w == 1) ? ["the super star lasts", "1.5 seconds longer"] : ["nothing can hurt u for 1.5", "seconds after a rude buster"]; break;
+        }
+    }
+    else if (_w == 3)
+    {
+        switch (arg0)
+        {
+            case 0: _t = ["dodging costs 15% less,", "and u are rested right now"]; break;
+            case 3: _t = ["u rest 25% faster", ""]; break;
+            case 13: _t = ["dodging costs 25% more", ""]; break;
+            case 15: _t = ["u rest 20% slower", ""]; break;
+            case 17: _t = ["u rest 20% slower", ""]; break;
+            case 22: _t = ["after a dodge u are safe", "for 1 second longer"]; break;
+            case 23: _t = ["after a dodge u are safe", "for 0.8 seconds longer"]; break;
+            case 25: _t = ["every 40 amogus u grab", "give 20% energy back"]; break;
+            case 29: _t = ["after a dodge u run", "40% faster for 3 seconds"]; break;
+            case 30: _t = ["15% energy back", "after every round"]; break;
+            case 33: _t = ["after a dodge u are safe for", "half a second less"]; break;
+            case 36: _t = ["25% chance that a dodge", "costs double"]; break;
+            case 38: _t = ["every round starts with", "15% less energy"]; break;
+            case 39: _t = ["u rest 30% slower", ""]; break;
+            case 52: _t = ["with under 30% energy left", "u run 15% faster"]; break;
+            case 54: _t = ["3 seconds in a vent give 30%", "energy back, once a round"]; break;
+            case 67: _t = ["after a dodge u are 40%", "slower for 3 seconds"]; break;
+            case 68: _t = ["u rest 15% slower", ""]; break;
+            case 69: _t = ["every vent trip costs", "20% energy"]; break;
+        }
+    }
+    return (_t == undefined) ? [_c.line1, _c.line2] : _t;
+};
+
 mp_ab_block = function()
 {
     if (!global.mp_on || global.mp_down)
@@ -493,7 +566,22 @@ mp_ab_block = function()
         // no room for another 10%
         return false;
     }
-    mp_tired = min(100, mp_tired + 10);
+    var _cost = mp_dodge_cost();
+    if (random(1) < (0.25 * mp_have[36]))
+    {
+        _cost *= 2;
+        mp_say("BIG OUCH");
+    }
+    mp_tired = min(100, mp_tired + _cost);
+    // the cards that do something after a hit
+    if (mp_have[29] > 0)
+    {
+        mp_wind = 3;
+    }
+    if (mp_have[67] > 0)
+    {
+        mp_wob = 3;
+    }
     array_push(mp_miss, [obj_player.x, obj_player.y - 30, 0.9]);
     audio_sound_pitch(audio_play_sound(snd_dash, 1, false), 1.5);
     if (mp_tired > 90)
@@ -524,7 +612,7 @@ mp_ab_world = function()
         var _c = mp_charge / mp_charge_top;
         var _px = obj_player.x;
         var _py = obj_player.y - 4;
-        var _col = (_c >= 1) ? #FFD23C : #DC5AFF;
+        var _col = (_c >= 1) ? #FFD23C : ((mp_charge >= mp_charge_min) ? #DC5AFF : #828291);
         for (var k = 0; k < 12; k++)
         {
             var _d = 34 + (k * 26) + ((current_time * 0.06) % 26);
@@ -605,7 +693,7 @@ mp_sans_ui = function(arg0, arg1, arg2, arg3)
     if (arg3)
     {
         var _p = obj_player;
-        var _left = _low ? 0 : (((90 - mp_tired) div 10) + 1);
+        var _left = _low ? 0 : (((90 - mp_tired) div mp_dodge_cost()) + 1);
         var _names = ["DODGE", "PARRY", "TAUNT", "VENT"];
         var _keys = [string(_left), global.key_text("parry"), global.key_text("taunt"), global.key_text("vent")];
         var _on = [array_length(mp_miss) > 0, _p.parry_flash > 0, _p.taunt_timer > 0, _p.in_vent];
@@ -684,12 +772,12 @@ mp_ab_hud = function(arg0, arg1)
         }
         exit;
     }
-    var _full = (mp_charge > 0) ? (mp_charge / mp_charge_top) : ((_w == 3) ? (mp_tired / 100) : ((_w == 1 && mp_star > 0) ? (mp_star / 5) : ((mp_cool > 0) ? (1 - (mp_cool / max(0.1, mp_cool_all))) : 1)));
+    var _full = (mp_charge > 0) ? (mp_charge / mp_charge_top) : ((_w == 3) ? (mp_tired / 100) : ((_w == 1 && mp_star > 0) ? (mp_star / mp_star_top) : ((mp_cool > 0) ? (1 - (mp_cool / max(0.1, mp_cool_all))) : 1)));
     var _wait = _w != 3 && mp_cool > 0 && mp_star <= 0;
     draw_set_alpha(0.7);
     draw_circle_color(_x, _y, 56, #14101E, #14101E, false);
     draw_set_alpha(1);
-    var _fill = (mp_charge > 0) ? ((mp_charge >= mp_charge_top) ? #FFD23C : #DC5AFF) : ((_w == 3) ? merge_color(#5A96FF, #FF3C3C, _full) : ((mp_star > 0) ? #FFD23C : (_wait ? #6E6E78 : #E6E6F0)));
+    var _fill = (mp_charge > 0) ? ((mp_charge >= mp_charge_top) ? #FFD23C : ((mp_charge >= mp_charge_min) ? #DC5AFF : #6E6E78)) : ((_w == 3) ? merge_color(#5A96FF, #FF3C3C, _full) : ((mp_star > 0) ? #FFD23C : (_wait ? #6E6E78 : #E6E6F0)));
     draw_set_color(_fill);
     draw_set_alpha(0.55);
     // fills up from the bottom
@@ -733,7 +821,7 @@ mp_ab_hud = function(arg0, arg1)
         menu_text(_x, _y + 48, mp_char_power[_w], 20, 16777215);
         if (mp_charge > 0)
         {
-            menu_text(_x, _y, string_format(mp_charge_stun((mp_charge / mp_charge_top) * 100), 1, 1) + "s", 28, 16777215);
+            menu_text(_x, _y, (mp_charge < mp_charge_min) ? "HOLD" : (string_format(mp_charge_stun((mp_charge / mp_charge_top) * 100), 1, 1) + "s"), 28, 16777215);
         }
         else if (mp_star > 0)
         {

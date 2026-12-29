@@ -173,11 +173,7 @@ global.mp_block = function()
     {
         return false;
     }
-    if (mp_ab_block())
-    {
-        return true;
-    }
-    if (mp_have[22] > 0 && obj_player.is_dashing)
+    if (mp_star > 0 || (mp_have[22] > 0 && obj_player.is_dashing))
     {
         return true;
     }
@@ -185,6 +181,10 @@ global.mp_block = function()
     {
         audio_sound_pitch(audio_play_sound(snd_ding, 1, false), 1.3);
         mp_say("LUCKY!! THAT DIDNT COUNT");
+        return true;
+    }
+    if (mp_ab_block())
+    {
         return true;
     }
     if (mp_shield <= 0)
@@ -240,6 +240,7 @@ mp_card_apply = function(arg0)
     switch (arg0)
     {
         case 0:
+            mp_tired = 0;
             with (obj_player)
             {
                 if (!global.mp_down)
@@ -691,8 +692,9 @@ mp_card_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6)
         mp_frame(_c.b, 56, 10, 150, _c.tint);
         menu_text(56, -98, "+", 40, 16777215);
         menu_text(0, 118, _c.name, 32, _evil ? #FFE678 : merge_color(_c.tint, c_white, 0.2));
-        menu_text(0, 153, _c.line1, 15, 16777215);
-        menu_text(0, 172, _c.line2, 15, 16777215);
+        var _say = mp_card_text(arg0);
+        menu_text(0, 153, _say[0], 15, 16777215);
+        menu_text(0, 172, _say[1], 15, 16777215);
     }
     gpu_set_tex_filter(false);
     matrix_set(2, _m);

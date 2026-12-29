@@ -15,6 +15,8 @@ Download `among-huss-mac.tar.gz` and extract it. It needs macOS 12 or newer. The
 ### Browser
 `among-huss-web.zip` is the browser version, for people who host it on a website. The server in the `server` folder can host it too, at `/play/`. In the browser you play with others through FIND A GAME, not JOIN BY IP.
 
+It works on phones too: hold it sideways and use the buttons on the screen. Hold the ability button and drag to aim. Older phones may not have enough memory for it.
+
 Linux, Mac and browser are new and havent been tested yet.
 
 ## Multiplayer
