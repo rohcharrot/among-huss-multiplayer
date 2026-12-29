@@ -324,8 +324,7 @@ mp_rb_fire = function(arg0, arg1, arg2, arg3, arg4)
         c: arg4,
         mine: arg3 == mp_me
     });
-    audio_sound_pitch(audio_play_sound(snd_sword, 1, false), 0.85 - (arg4 * 0.0025));
-    audio_sound_pitch(audio_play_sound(snd_RAHH, 1, false, 0.6), 1.25);
+    audio_play_sound(snd_rb_swing, 1, false);
 };
 
 global.mp_stunned = function(arg0)
@@ -356,7 +355,7 @@ mp_stun = function(arg0, arg1)
     {
         burst(_x, _y, 30, 16736210, 260);
     }
-    audio_play_sound(snd_hit2, 1, false);
+    audio_play_sound(snd_rb_stun, 1, false);
     global.fx_shake(10, 0.25);
 };
 

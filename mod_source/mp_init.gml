@@ -2740,3 +2740,8 @@ close_custom = function()
     mp_custom_old();
     go_page("main", 3);
 };
+
+if (os_type != 24)
+{
+    window_set_caption("Among Huss If It Was Good");
+}

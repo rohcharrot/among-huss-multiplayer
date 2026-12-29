@@ -41,10 +41,18 @@ Rep("menu_Draw_64","mode != \"custom\" &&","mode != \"custom\" && mode != \"mp\"
 Rep("menu_Draw_64","(selected == 1 && knight_state < 2)","(false)");
 Rep("menu_Draw_64","if (mode == \"credits\")\n{","if (global.mp_on)\n{\n    mp_hud(gw, gh);\n}\nif (mode == \"credits\")\n{");
 
-// title: AMONG HUSS / IF IT WAS ACTUALLY GOOD
-Rep("menu_Draw_64","var words = [\"AMONG\", \"HUSS\"];","var words = [\"AMONG\", \"HUSS\", \"IF IT WAS ACTUALLY GOOD\"];\n        while (array_length(letter_kick) < 40)\n        {\n            array_push(letter_kick, 0);\n        }");
-Rep("menu_Draw_64","var sizes = [104, 196];","var sizes = [96, 176, 42];");
-Rep("menu_Draw_64","var rows = [gh * 0.115, gh * 0.285];","var rows = [gh * 0.095, gh * 0.245, gh * 0.375];");
+// title: the logo / IF IT WAS GOOD
+Rep("menu_Draw_64","var words = [\"AMONG\", \"HUSS\"];","var words = [\"\", \"\", \"IF IT WAS GOOD\"];\n        while (array_length(letter_kick) < 40)\n        {\n            array_push(letter_kick, 0);\n        }");
+Rep("menu_Draw_64","var sizes = [104, 196];","var sizes = [96, 176, 60];");
+Rep("menu_Draw_64","var rows = [gh * 0.115, gh * 0.285];","var rows = [gh * 0.095, gh * 0.245, gh * 0.38];");
+Rep("menu_Draw_64","        var number = 0;\n        for (var w = 0;","        var logo_in = (intro_time >= intro_length) ? 1 : clamp((intro_time - 0.8) / 0.2, 0, 1);\n        if (logo_in > 0)\n        {\n            var logo_big = 0.5 * (1 + (2 * sqr(1 - logo_in))) * (1 + (0.05 * sqr(beat)));\n            var logo_y = (gh * 0.18) + (sin(menu_time * 2.1) * 5);\n            var logo_turn = sin(menu_time * 1.3) * 1.5;\n            var logo_filter = gpu_get_tex_filter();\n            gpu_set_tex_filter(true);\n            global.whip_in(\"logo\", 238 + slide, logo_y, 150, 90);\n            for (var d = 7; d >= 1; d--)\n            {\n                draw_sprite_ext(spr_mp_logo, 0, 238 + slide + d, logo_y + d, logo_big, logo_big, logo_turn, merge_color(#8C0028, #120014, d / 7), logo_in);\n            }\n            draw_sprite_ext(spr_mp_logo, 0, 238 + slide, logo_y, logo_big, logo_big, logo_turn, c_white, logo_in);\n            global.whip_out();\n            gpu_set_tex_filter(logo_filter);\n        }\n        var number = 0;\n        for (var w = 0;");
+Rep("menu_Draw_64","var stamp_x = 56 + ((4 * string_width(\"A\") * sizes[1]) / string_height(\"A\")) + 83 + slide;","var stamp_x = 505 + slide;");
+// discord profile: our picture and name
+Rep("discord_Step_0","\"Hussing\"","\"If It Was Good\"");
+Rep("discord_Step_0","_details = \"Best round: \" + string(obj_menu.best_round);","_text = \"In the menu, best round: \" + string(obj_menu.best_round);");
+Rep("discord_Step_0","np_setpresence_more(\"\", \"Among Huss\", false);","np_setpresence_more(\"\", \"Among Huss If It Was Good\", false);");
+if(test) Pre("discord_Other_70","var _tf = file_text_open_append(\"mptest_discord.txt\");\nfile_text_write_string(_tf, json_encode(async_load) + \"\\n\");\nfile_text_close(_tf);");
+Rep("discord_Step_0","\"logo\"","\"https://raw.githubusercontent.com/rohcharrot/among-huss-multiplayer/main/mod_source/icon.png\"");
 Rep("menu_Draw_64","for (var w = 0; w < 2; w++)","for (var w = 0; w < 3; w++)");
 Rep("menu_Draw_64","clamp((intro_time - 0.73 - (number * 0.07)) / 0.14, 0, 1)","clamp((intro_time - 0.73 - ((w == 2) ? (0.63 + ((number - 9) * 0.011)) : (number * 0.07))) / 0.14, 0, 1)");
 Rep("menu_Draw_64","(sin((menu_time * 2.4) + (number * 0.55)) * 6)","(sin((menu_time * 2.4) + (number * 0.55)) * ((w == 2) ? 2.5 : 6))");
@@ -320,7 +328,8 @@ MagickImage Trim(string f,int border=0){ var im=new MagickImage(Path.Combine(dir
   { var mpg=new MagickImage(MagickColors.Transparent,4096,4096); mpg.Composite(mi,2,2,CompositeOperator.Copy); var mtx=AddPage(mpg); var msp=new UndertaleSprite(){ Name=Data.Strings.MakeString("spr_mp_mira"), Width=5908, Height=3321, MarginRight=5907, MarginBottom=3320, IsSpecialType=true, SVersion=heart.SVersion, GMS2PlaybackSpeed=heart.GMS2PlaybackSpeed, GMS2PlaybackSpeedType=heart.GMS2PlaybackSpeedType, SepMasks=heart.SepMasks };
     var mit=new UndertaleTexturePageItem(){ Name=new UndertaleString("PageItem "+Data.TexturePageItems.Count), SourceX=2, SourceY=2, SourceWidth=4090, SourceHeight=3321, TargetX=909, TargetY=0, TargetWidth=4090, TargetHeight=3321, BoundingWidth=5908, BoundingHeight=3321, TexturePage=mtx }; Data.TexturePageItems.Add(mit); msp.Textures.Add(new UndertaleSprite.TextureEntry(){Texture=mit}); Data.Sprites.Add(msp); tg.Sprites.Add(new UndertaleResourceById<UndertaleSprite, UndertaleChunkSPRT>(msp)); }
 }
-foreach(var sn in new[]{"snd_evilscary","snd_husk","snd_kd_intro","snd_kd_death","snd_kd_go1","snd_kd_go2","snd_kd_go3","snd_kd_laugh1","snd_kd_laugh2","snd_kd_laugh3","snd_kd_laugh4","snd_m_jump","snd_m_stomp","snd_m_bump","snd_m_hurt","snd_m_grow","snd_m_fire","snd_m_dead"}) { var hs=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,sn+".ogg")) }; Data.EmbeddedAudio.Add(hs); var like=Data.Sounds.ByName("snd_huh");
+{ using var lg=new MagickImage(Path.Combine(dir,"logo.png")); var lpg=new MagickImage(MagickColors.Transparent,1024,512); lpg.Composite(lg,2,2,CompositeOperator.Copy); AddSpr("spr_mp_logo",688,470,344,235,AddPage(lpg),new List<(int x,int y)>{(2,2)}); }
+foreach(var sn in new[]{"snd_rb_swing","snd_rb_stun","snd_evilscary","snd_husk","snd_kd_intro","snd_kd_death","snd_kd_go1","snd_kd_go2","snd_kd_go3","snd_kd_laugh1","snd_kd_laugh2","snd_kd_laugh3","snd_kd_laugh4","snd_m_jump","snd_m_stomp","snd_m_bump","snd_m_hurt","snd_m_grow","snd_m_fire","snd_m_dead"}) { var hs=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,sn+".ogg")) }; Data.EmbeddedAudio.Add(hs); var like=Data.Sounds.ByName("snd_huh");
   Data.Sounds.Add(new UndertaleSound(){ Name=Data.Strings.MakeString(sn), Type=Data.Strings.MakeString(".ogg"), File=Data.Strings.MakeString(sn+".ogg"), Flags=UndertaleSound.AudioEntryFlags.IsCompressed|UndertaleSound.AudioEntryFlags.Regular, Volume=0.8f, Pitch=like.Pitch, Effects=0, AudioFile=hs, AudioID=Data.EmbeddedAudio.Count-1, AudioGroup=like.AudioGroup, GroupID=like.GroupID }); }
 
 // ---- polus, minimaps, chat and the multiplayer tab picture ----
@@ -382,7 +391,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="1.7.2";
+string rel="1.7.3";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
