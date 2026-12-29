@@ -3,7 +3,7 @@
 mp_char_names = ["CREWMATE", "LUIGI", "SUSIE", "SANS"];
 mp_char_tints = [ #5AC8FF, #5AE650, #D25AFF, #5A96FF];
 mp_char_power = ["DASH", "SUPER STAR", "RUDE BUSTER", "TIRED"];
-mp_char_info = [["ur own character.", "SPACE: dash"], ["SPACE: a super star.", "nothing can hurt u for 5s"], ["hold SPACE to charge rude", "buster, aim with the mouse"], ["dodges hits, but gets tired.", "at 100% the next hit kills"]];
+mp_char_info = [["ur own character.", "SPACE: dash"], ["SPACE: a super star.", "nothing can hurt u for 5s"], ["hold SPACE to charge rude", "buster, aim with the mouse"], ["dodges hits, but gets tired.", "more dodges in later rounds"]];
 mp_chsel = undefined;
 mp_star = 0;
 mp_cast = 0;
@@ -135,7 +135,7 @@ global.mp_body_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7)
     {
         mp_me_an = mp_an_new(arg0.x, arg0.y);
     }
-    mp_char_draw(_w, mp_me_an, arg0.x, arg0.y, arg7, arg6, mp_star, (mp_charge > 0) ? 0.45 : mp_cast, _w == 3 && mp_tired > 90 && mp_me_an.move <= 0, (arg0.taunt_timer > 0) ? 1.2 : 1);
+    mp_char_draw(_w, mp_me_an, arg0.x, arg0.y, arg7, arg6, mp_star, (mp_charge > 0) ? 0.45 : mp_cast, _w == 3 && mp_tired > mp_dodge_room() && mp_me_an.move <= 0, (arg0.taunt_timer > 0) ? 1.2 : 1);
 };
 
 global.mp_body_mirror = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7)
@@ -487,7 +487,7 @@ mp_ab_tick = function(arg0)
     mp_kr = max(100 - mp_tired, mp_kr - (arg0 * 14));
     if (mp_who() == 3 && !global.mp_down && mp_vote == undefined && mp_me_an.move <= 0)
     {
-        // resting: 10% is one more dodge
+        // resting
         mp_tired = max(0, mp_tired - (arg0 * mp_rest_speed()));
     }
 };
@@ -496,7 +496,13 @@ mp_ab_tick = function(arg0)
 // sans only has 1 heart, so heart cards change how tired he gets
 mp_dodge_cost = function()
 {
-    return 10 * power(0.85, mp_have[0]) * power(1.25, mp_have[13]);
+    // 4 dodges in round 1, and a bit cheaper every round until its 10% from round 16 on
+    return clamp(26 - mp_round, 10, 25) * power(0.85, mp_have[0]) * power(1.25, mp_have[13]);
+};
+// the most tired u can be and still dodge once
+mp_dodge_room = function()
+{
+    return max(0, 100 - mp_dodge_cost()) + 0.01;
 };
 mp_rest_speed = function()
 {
@@ -561,9 +567,9 @@ mp_ab_block = function()
     {
         return false;
     }
-    if (mp_tired > 90)
+    if (mp_tired > mp_dodge_room())
     {
-        // no room for another 10%
+        // not enough energy for one more
         return false;
     }
     var _cost = mp_dodge_cost();
@@ -584,7 +590,7 @@ mp_ab_block = function()
     }
     array_push(mp_miss, [obj_player.x, obj_player.y - 30, 0.9]);
     audio_sound_pitch(audio_play_sound(snd_dash, 1, false), 1.5);
-    if (mp_tired > 90)
+    if (mp_tired > mp_dodge_room())
     {
         mp_say("UR TIRED. THE NEXT HIT KILLS U, STAND STILL TO REST");
     }
@@ -665,7 +671,7 @@ mp_sans_ui = function(arg0, arg1, arg2, arg3)
 {
     // [middle x, y of the name row, size, with the buttons]
     var _hp = 100 - round(mp_tired);
-    var _low = mp_tired > 90;
+    var _low = mp_tired > mp_dodge_room();
     var _l = arg0 - (268 * arg2);
     var _y = arg1;
     draw_set_alpha(0.8);
@@ -693,7 +699,7 @@ mp_sans_ui = function(arg0, arg1, arg2, arg3)
     if (arg3)
     {
         var _p = obj_player;
-        var _left = _low ? 0 : (((90 - mp_tired) div mp_dodge_cost()) + 1);
+        var _left = _low ? 0 : floor((100.01 - mp_tired) / mp_dodge_cost());
         var _names = ["DODGE", "PARRY", "TAUNT", "VENT"];
         var _keys = [string(_left), global.key_text("parry"), global.key_text("taunt"), global.key_text("vent")];
         var _on = [array_length(mp_miss) > 0, _p.parry_flash > 0, _p.taunt_timer > 0, _p.in_vent];
@@ -803,7 +809,7 @@ mp_ab_hud = function(arg0, arg1)
     }
     else
     {
-        draw_sprite_ext(spr_mp_sans, (mp_tired > 90) ? 16 : 0, _x, _y + 30, 1.9, 1.9, 0, _tint, 1);
+        draw_sprite_ext(spr_mp_sans, (mp_tired > mp_dodge_room()) ? 16 : 0, _x, _y + 30, 1.9, 1.9, 0, _tint, 1);
     }
     gpu_set_tex_filter(true);
     draw_sprite_ext(spr_mp_ring, 0, _x, _y, 0.86, 0.86, 0, _tint, 1);
@@ -1611,10 +1617,20 @@ mp_lj_tick = function()
 // ================= A NEW HOST =================
 mp_host_pid = 0;
 mp_heir = undefined;
+mp_heir_nap = false;
+mp_heir_late = undefined;
+mp_heir_wake = 0;
 
 // the server says we are the host now
 mp_heir_tick = function()
 {
+    mp_heir_wake = mp_paused ? 0 : (mp_heir_wake + 1);
+    if (mp_heir_late != undefined && mp_heir_wake > 2)
+    {
+        var _late = mp_heir_late;
+        mp_heir_late = undefined;
+        mp_heir_sync(_late);
+    }
     if (mp_heir == undefined)
     {
         exit;
@@ -1629,6 +1645,16 @@ mp_heir_tick = function()
     // not in the middle of loading or between 2 rounds
     if (global.mp_on && (wipe_on || mp_next != undefined || mp_lj != undefined || global.mp_coming_back || (room != Skeld && room != BOSS)))
     {
+        exit;
+    }
+    if (global.mp_on && mp_paused)
+    {
+        // everything is asleep in a pause, so wake it up for a moment. after a 3 2 1 that already runs it wakes up by itself
+        if (mp_unpause <= 0)
+        {
+            mp_pause(false);
+            mp_heir_nap = true;
+        }
         exit;
     }
     var _d = mp_heir;
@@ -1683,6 +1709,13 @@ mp_heir_tick = function()
     {
         mp_heir_game();
     }
+    if (mp_heir_nap && global.mp_on && !mp_over)
+    {
+        // the old host left in a pause: 3 2 1 and everybody goes on
+        mp_pause(true);
+        mp_pause_ask();
+    }
+    mp_heir_nap = false;
     mp_say("THE HOST LEFT. U ARE THE HOST NOW");
 };
 
@@ -1727,7 +1760,7 @@ mp_heir_game = function()
             array_push(_gone, i);
         }
     }
-    if (obj_amogu_ui.foe_transition == 0 || global.amongu > 0)
+    if (!instance_exists(obj_amogu_ui) || obj_amogu_ui.foe_transition == 0 || global.amongu > 0)
     {
         global.amongu = array_length(_here);
     }
@@ -1743,6 +1776,12 @@ mp_heir_game = function()
 // a new host tells us what is left. what only we saw being taken gets sent again
 mp_heir_sync = function(arg0)
 {
+    if (mp_paused && global.mp_on)
+    {
+        // our amogus are asleep, so we would think they are all gone
+        mp_heir_late = arg0;
+        exit;
+    }
     if (!global.mp_on || mp_next != undefined || mp_lj != undefined || arg0.r != mp_round || room != Skeld)
     {
         exit;

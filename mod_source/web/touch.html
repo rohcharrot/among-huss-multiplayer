@@ -26,10 +26,18 @@
       <div class="b s" id="htBack" style="left: 3vmin; bottom: 3vmin">BACK</div>
       <div class="b s" id="htMap" style="left: 50%; top: 1vmin; transform: translateX(30%)">MAP</div>
       <div class="b s" id="htEsc" style="left: 50%; top: 1vmin; transform: translateX(-90%)">MENU</div>
-      <input id="httype" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Type here">
+      <input id="httype" type="text" name="huss-text" data-form-type="other" data-lpignore="true" data-1p-ignore autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Type here">
     </div>
     <div id="htturn">turn ur phone sideways</div>
     <script>
+      // phone browsers put their own scripts into every page (filling in names, ad blockers). when one of those breaks,
+      // the page only gets told "Script error.", and the engine would stop the player with a popup. errors of the game still show up
+      var hussAlert = window.alert;
+      window.alert = function (text) {
+        if (/^Error occured: Script error\.?$/i.test(text)) console.log("ignored an error that isnt from the game");
+        else hussAlert.call(window, text);
+      };
+
       var hussTouch = (function () {
         var $ = function (id) { return document.getElementById(id); };
         var pad = { id: "HussTouch (STANDARD GAMEPAD)", index: 0, connected: true, mapping: "standard", timestamp: 1, axes: [0, 0, 0, 0], buttons: [] };

@@ -109,7 +109,7 @@ mp_round_extras = function()
         mp_tired = clamp(mp_tired - (15 * mp_have[30]), 0, 100);
         if (mp_have[38] > 0)
         {
-            mp_tired = max(mp_tired, min(90, mp_tired + 15));
+            mp_tired = max(mp_tired, min(mp_dodge_room(), mp_tired + 15));
         }
     }
     with (obj_player)
@@ -423,7 +423,7 @@ global.mp_toll = function()
     }
     if (mp_who() == 3)
     {
-        mp_tired = max(mp_tired, min(90, mp_tired + 20));
+        mp_tired = max(mp_tired, min(mp_dodge_room(), mp_tired + 20));
         exit;
     }
     with (obj_player)
