@@ -1671,7 +1671,7 @@ mp_win_go = function()
     };
     mp_win_x = 683;
     mp_win_y = 384;
-    if (!window_get_fullscreen() && !mp_win_safe)
+    if (os_type != 24 && !window_get_fullscreen() && !mp_win_safe)
     {
         mp_win_forced = true;
         window_set_fullscreen(true);

@@ -37,6 +37,11 @@ if (file_exists("server.txt"))
         file_text_close(_f);
     }
 }
+// a web page has no server.txt next to it
+if (mp_rl_url == "" && os_type == 24)
+{
+    mp_rl_url = "wss://huss.azuretime.lol";
+}
 if (mp_rl_url != "")
 {
     mp_rl_safe = string_copy(mp_rl_url, 1, 6) == "wss://";

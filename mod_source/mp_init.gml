@@ -242,7 +242,7 @@ mp_stop_listen = function()
 
 mp_start_listen = function()
 {
-    if (mp_listen < 0)
+    if (mp_listen < 0 && os_type != 24)
     {
         mp_listen = network_create_server(1, mp_lan_port, 8);
     }
@@ -258,7 +258,7 @@ mp_close = function()
         mp_rl_room = 0;
         mp_rl_listed = current_time - 2200;
     }
-    if (mp_sock >= 0 && mp_sock != mp_via)
+    if (mp_sock >= 0 && mp_sock != mp_via && mp_sock != 99998)
     {
         network_destroy(mp_sock);
     }
@@ -301,7 +301,7 @@ mp_quit = function(arg0)
         });
         // keep the socket for a moment or the goodbye never gets out
         mp_bury();
-        mp_dying = mp_sock;
+        mp_dying = (mp_sock == 99998) ? -1 : mp_sock;
         mp_dying_time = 0.5;
         mp_sock = -1;
     }
@@ -338,7 +338,8 @@ mp_host_game = function()
     mp_bury();
     mp_stop_listen();
     mp_close();
-    mp_sock = network_create_server(0, mp_port, mp_max - 1);
+    // browsers cant open a port, so everyone joins through the relay (99998 = no real socket)
+    mp_sock = (os_type == 24) ? 99998 : network_create_server(0, mp_port, mp_max - 1);
     if (mp_sock < 0)
     {
         mp_sock = -1;
@@ -348,7 +349,7 @@ mp_host_game = function()
         blip(snd_huh, 1);
         exit;
     }
-    mp_udp = network_create_socket(1);
+    mp_udp = (os_type == 24) ? -1 : network_create_socket(1);
     mp_host = true;
     mp_me = 0;
     mp_next_id = 1;
@@ -1916,6 +1917,10 @@ mp_rows = function()
         return mp_host ? [["start", "START"], ["leave", "LEAVE"]] : [["leave", "LEAVE"]];
     }
     var _rows = [["name", "UR NAME"], ["host", "HOST A GAME"], ["browse", "FIND A GAME"], ["ip", "JOIN BY IP"], ["back", "BACK"]];
+    if (os_type == 24)
+    {
+        array_delete(_rows, 3, 1);
+    }
     if (mp_browse)
     {
         _rows = [];

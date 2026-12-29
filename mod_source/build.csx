@@ -364,12 +364,12 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="1.1.5";
+string rel="1.2.0";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
 Rep("menu_Create_0","\"https://gamejolt.com/games/AmongHuss/1134532\"","\"https://github.com/"+relRepo+"/releases/latest\"");
-Rep("menu_Create_0","\"NEW UPDATE IS OUT! PRESS U TO GET IT\"","\"NEW UPDATE! CLOSE THE GAME AND OPEN Play.bat\"");
+Rep("menu_Create_0","\"NEW UPDATE IS OUT! PRESS U TO GET IT\"","((os_type == 6) ? \"NEW UPDATE! CLOSE THE GAME AND OPEN Play.sh\" : \"NEW UPDATE! CLOSE THE GAME AND OPEN Play.bat\")");
 Rep("menu_Create_0","return 24 + update_half();","return display_get_gui_width() - 24 - update_half();");
 Rep("menu_Create_0","update_y = 32;","update_y = 74;");
 src["menu_Other_62"]=@"if (ds_map_find_value(async_load, ""id"") != update_ask || ds_map_find_value(async_load, ""status"") != 0)
@@ -388,6 +388,9 @@ catch (_problem)
 {
 }
 ";
+// linux + browser: the web version is always the newest, and the discord dll only exists on windows
+Rep("menu_Create_0","update_ask = http_get(update_link);","update_ask = (os_type == 24) ? -1 : http_get(update_link);");
+Rep("discord_Create_0","discord_ok = false;\ntry","discord_ok = false;\nif (os_type != 0)\n{\n    exit;\n}\ntry");
 // no KNIGHT FIGHT in the menu. the knight still comes after round 15
 Rep("menu_Create_0","\"PLAY\", \"KNIGHT FIGHT\", \"INFO\"","\"PLAY\", \"INFO\"");
 Rep("menu_Other_4","knight_state = 1;","knight_state = 2;");
