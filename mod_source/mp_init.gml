@@ -2231,7 +2231,11 @@ mp_do = function(arg0)
 
 mp_type = function(arg0, arg1, arg2)
 {
+    // every letter counts once
     var _add = mp_typed;
+    var _del = mp_erase;
+    mp_typed = "";
+    mp_erase = false;
     if (keyboard_check(vk_control))
     {
         _add = "";
@@ -2250,7 +2254,7 @@ mp_type = function(arg0, arg1, arg2)
         blip(snd_menuclick, 1.2);
     }
     arg0 = string_copy(arg0 + _add, 1, arg1);
-    if (mp_erase && string_length(arg0) > 0)
+    if (_del && string_length(arg0) > 0)
     {
         arg0 = string_copy(arg0, 1, string_length(arg0) - 1);
         blip(snd_menuclick, 0.8);
