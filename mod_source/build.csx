@@ -372,7 +372,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="1.6.1";
+string rel="1.6.2";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
@@ -433,7 +433,7 @@ Rep("player_Step_0","var move_length = point_distance(0, 0, move_x, move_y);","i
 Rep("player_Step_0","    if (dash_input_x != 0 || dash_input_y != 0)","    if (global.mp_lx != 0 || global.mp_ly != 0)\n    {\n        dash_input_x = global.mp_lx * global.mp_flip;\n        dash_input_y = global.mp_ly * global.mp_flip * global.mp_side_y;\n    }\n    if (dash_input_x != 0 || dash_input_y != 0)");
 Rep("menu_Create_0","global.key_text = function(arg0)\n{","global.key_text = function(arg0)\n{\n    if (global.mp_pad_on && !((mode == \"main\" || mode == \"pause\") && page == \"settings\"))\n    {\n        return global.mp_pad_name(arg0);\n    }");
 Rep("menu_Create_0","global.move_text = function()\n{","global.move_text = function()\n{\n    if (global.mp_pad_on)\n    {\n        return \"STICK\";\n    }");
-Rep("menu_Draw_64","    draw_set_alpha(0.55);\n    slab(controls_x -","    if (global.mp_touch)\n    {\n        controls_text = \"\";\n    }\n    draw_set_alpha(0.55);\n    slab(controls_x -");
+Rep("menu_Draw_64","    draw_set_alpha(0.55);\n    slab(controls_x -","    if (global.mp_phone)\n    {\n        controls_text = \"\";\n    }\n    draw_set_alpha(0.55);\n    slab(controls_x -");
 Rep("menu_Draw_64","menu_text(controls_x, gh - 26, controls_text, 20","menu_text(controls_x, gh - 26, global.mp_hint(controls_text), 20");
 Rep("menu_Create_0","\"A/D: COLOR   MOUSE: DRAW   RIGHT CLICK: ERASE   Z: UNDO   ESC: BACK\"","global.mp_hint(\"A/D: COLOR   MOUSE: DRAW   RIGHT CLICK: ERASE   Z: UNDO   ESC: BACK\")");
 Rep("menu_Create_0","\"WASD: LOOK AROUND   Q/E: TABS   ENTER: \" + ((info_tab == 5) ? \"PLAY OR PAUSE\" : \"POKE\") + \"   ESC: BACK\"","global.mp_hint(\"WASD: LOOK AROUND   Q/E: TABS   ENTER: \" + ((info_tab == 5) ? \"PLAY OR PAUSE\" : \"POKE\") + \"   ESC: BACK\")");

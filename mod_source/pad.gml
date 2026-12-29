@@ -21,7 +21,7 @@ global.mp_rum = 0;
 global.mp_rum_hp = -1;
 // phones: the web page has buttons on it that act like a controller (web/touch.html).
 // we tell it what to show with lines in the console
-global.mp_touch = false;
+global.mp_phone = false;
 global.mp_touch_said = "";
 global.mp_typing = ["", 0, -9];
 global.mp_steps = 0;
@@ -173,15 +173,15 @@ global.mp_pad_poll = function()
     var _r = global.mp_pad_raw();
     var _rx = device_mouse_x_to_gui(0);
     var _ry = device_mouse_y_to_gui(0);
-    if (os_type == 24 && global.mp_pad >= 0 && !global.mp_touch && string_pos("HussTouch", gamepad_get_description(global.mp_pad)) > 0)
+    if (os_type == 24 && global.mp_pad >= 0 && !global.mp_phone && string_pos("HussTouch", gamepad_get_description(global.mp_pad)) > 0)
     {
-        global.mp_touch = true;
+        global.mp_phone = true;
     }
-    if (global.mp_touch && _r == undefined)
+    if (global.mp_phone && _r == undefined)
     {
         _r = [array_create(16, false), [0, 0, 0, 0], true];
     }
-    if (global.mp_touch)
+    if (global.mp_phone)
     {
         // a finger on the screen is the cursor, and the buttons keep working
         global.mp_pad_on = true;
@@ -248,7 +248,7 @@ global.mp_pad_poll = function()
         global.mp_pad_keys(_r[1][2], _r[1][3]);
     }
     global.mp_pad_shake();
-    if (global.mp_touch)
+    if (global.mp_phone)
     {
         global.mp_touch_tell();
     }
@@ -584,7 +584,7 @@ global.mp_qte_name = function(arg0)
 global.mp_pad_type = function(arg0, arg1)
 {
     global.mp_typing = [arg0, arg1, global.mp_steps];
-    if (!global.mp_pad_on || global.mp_hold || global.mp_touch)
+    if (!global.mp_pad_on || global.mp_hold || global.mp_phone)
     {
         return arg0;
     }
@@ -617,7 +617,7 @@ global.mp_pad_type = function(arg0, arg1)
 
 global.mp_pad_draw = function(arg0, arg1)
 {
-    if (!global.mp_pad_on || (global.mp_touch && !(mp_charge > 0 || global.mp_guns)))
+    if (!global.mp_pad_on || (global.mp_phone && !(mp_charge > 0 || global.mp_guns)))
     {
         exit;
     }

@@ -322,7 +322,7 @@ mp_femme_draw = function(arg0, arg1)
         else if (st == 3)
         {
             var _time = global.by_mode(6, 4.5, 3.5);
-            _word = ((global.mp_pad_on && !global.mp_touch) ? "WHICH CUP?  D-PAD LEFT, UP OR RIGHT    " : "WHICH CUP?  CLICK IT OR PRESS 1, 2, 3    ") + string(max(0, ceil(_time - t)));
+            _word = ((global.mp_pad_on && !global.mp_phone) ? "WHICH CUP?  D-PAD LEFT, UP OR RIGHT    " : "WHICH CUP?  CLICK IT OR PRESS 1, 2, 3    ") + string(max(0, ceil(_time - t)));
             _col = 5298175;
         }
         else if (st == 4)
