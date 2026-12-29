@@ -201,7 +201,7 @@ global.mp_femme_step = function(arg0)
                 var _gh = display_get_gui_height();
                 for (var i = 0; i < 3; i++)
                 {
-                    if (abs(global.mouse_gx() - _m.mp_cup_x(at[i], _gw)) < 62 && abs(global.mouse_gy() - (_gh - 178)) < 70)
+                    if (abs(global.mouse_gx() - _m.mp_cup_x(at[i], _gw)) < 62 && abs(global.mouse_gy() - (_gh - 112)) < 70)
                     {
                         over = i;
                     }
@@ -268,7 +268,7 @@ mp_femme_draw = function(arg0, arg1)
         var _m = other;
         var _in = (st == 1) ? (1 - power(1 - clamp(t / 0.35, 0, 1), 3)) : 1;
         var _out = (st == 4) ? clamp((t - 1.4) / 0.3, 0, 1) : 0;
-        var _base = (arg1 - 122) + ((1 - _in) * 330) + (_out * 330);
+        var _base = (arg1 - 56) + ((1 - _in) * 330) + (_out * 330);
         var _mid = arg0 / 2;
         draw_set_alpha(0.8);
         draw_roundrect_color_ext(_mid - 330, _base - 148, _mid + 238, _base + 14, 22, 22, #2A0A1E, #2A0A1E, false);

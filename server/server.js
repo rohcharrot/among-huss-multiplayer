@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 const PORT = Number(process.env.PORT) || 8787;
@@ -32,7 +33,8 @@ const MIME = {
 const SMALL = new Set(['.html', '.js', '.css', '.wasm', '.json', '.svg']); // the game file itself is already compressed
 const zipped = new Map(); // etag+path -> gzipped file
 
-const rooms = new Map(); // id -> { id, host, guests: Map(cid -> ws), next, info }
+const rooms = new Map(); // id -> { id, code, host, guests: Map(cid -> ws), next, info }
+const codes = new Map(); // lobby code -> room
 const perIp = new Map();
 let nextRoom = 1;
 
@@ -120,17 +122,44 @@ const clean = (text) => {
     n: String(d.n ?? '').replace(/[^\x20-\x7e]/g, '').slice(0, 12) || 'NOBODY',
     v: num(d.v, 0, 9999, 0), m: num(d.m, 0, 2, 1), w: num(d.w, -1, 20, -1),
     r: num(d.r, 0, 9999, 0), o: d.o ? 1 : 0, p: num(d.p, 1, 8, 1),
+    l: String(d.l ?? '').replace(/[^\x20-\x7e]/g, '').slice(0, 20), x: num(d.x, 2, MAX_PLAYERS, MAX_PLAYERS), h: d.h ? 1 : 0,
   };
 };
-const list = () => JSON.stringify([...rooms.values()].slice(-100).map((r) =>
-  ({ ...r.info, id: r.id, x: MAX_PLAYERS, p: Math.max(r.info.p, r.guests.size + 1) })));
+const list = () => JSON.stringify([...rooms.values()].filter((r) => !r.info.h).slice(-100).map((r) =>
+  ({ ...r.info, id: r.id, p: Math.max(r.info.p, r.guests.size + 1) })));
+
+const newCode = () => {
+  for (;;) {
+    let c = '';
+    while (c.length < 5) c += 'ABCDEFGHJKLMNPQRSTUVWXYZ'[crypto.randomInt(24)];
+    if (!codes.has(c)) return c;
+  }
+};
+
+function enter(ws, to) {
+  if (to.guests.size + 1 >= to.info.x) return send(ws, 'NO|the game is full');
+  ws.cid = to.next++;
+  ws.room = to;
+  to.guests.set(ws.cid, ws);
+  send(to.host, 'J|' + ws.cid);
+  return send(ws, 'OK|');
+}
 
 function leave(ws) {
   const room = ws.room;
   ws.room = null;
   if (!room) return;
   if (room.host === ws) {
+    // the next player in the list takes over (the game can do that since version 10)
+    const next = room.info.v >= 10 && [...room.guests.values()].find((g) => g.readyState === 1);
+    if (next) {
+      room.guests.delete(next.cid);
+      room.host = next;
+      send(next, 'M|' + JSON.stringify({ id: room.id, g: [...room.guests.keys()], c: room.code, i: room.info }));
+      return;
+    }
     rooms.delete(room.id);
+    codes.delete(room.code);
     for (const g of room.guests.values()) { g.room = null; send(g, 'X|the host is gone'); }
   } else if (room.guests.get(ws.cid) === ws) {
     room.guests.delete(ws.cid);
@@ -149,20 +178,25 @@ function handle(ws, msg) {
     case 'HOST':
       leave(ws);
       if (rooms.size >= MAX_ROOMS) return send(ws, 'F|the server list is full');
-      ws.room = { id: nextRoom++, host: ws, guests: new Map(), next: 1, info: clean(rest) };
+      ws.room = { id: nextRoom++, code: newCode(), host: ws, guests: new Map(), next: 1, info: clean(rest) };
       rooms.set(ws.room.id, ws.room);
-      return send(ws, 'H|' + ws.room.id);
+      codes.set(ws.room.code, ws.room);
+      send(ws, 'H|' + ws.room.id);
+      return send(ws, 'C|' + ws.room.code);
     case 'INFO': if (hosting) room.info = clean(rest); return;
     case 'JOIN': {
       leave(ws);
       const to = rooms.get(Number(rest));
       if (!to) return send(ws, 'NO|that game is gone');
-      if (to.guests.size + 1 >= MAX_PLAYERS) return send(ws, 'NO|the game is full');
-      ws.cid = to.next++;
-      ws.room = to;
-      to.guests.set(ws.cid, ws);
-      send(to.host, 'J|' + ws.cid);
-      return send(ws, 'OK|');
+      if (to.info.h) return send(ws, 'NO|that game is private, u need the code');
+      return enter(ws, to);
+    }
+    case 'CODE': {
+      leave(ws);
+      const to = codes.get(rest.trim().toUpperCase());
+      if (to) return enter(ws, to);
+      if (++ws.wrong > 25) return ws.terminate(); // no guessing
+      return send(ws, 'NO|no game has that code');
     }
     case 'LEAVE': return leave(ws);
     case 'UP': if (room && !hosting) send(room.host, 'D|' + ws.cid + '|' + rest); return;
@@ -186,7 +220,7 @@ wss.on('connection', (ws, req) => {
   const n = (perIp.get(ip) || 0) + 1;
   if (n > MAX_PER_IP || wss.clients.size > MAX_ALL) return ws.close(1013);
   perIp.set(ip, n);
-  ws.alive = true; ws.room = null; ws.cid = 0; ws.count = 0; ws.bytes = 0;
+  ws.alive = true; ws.room = null; ws.cid = 0; ws.count = 0; ws.bytes = 0; ws.wrong = 0;
   ws._socket.setNoDelay(true);
   ws.on('pong', () => { ws.alive = true; });
   ws.on('error', () => {});
@@ -202,5 +236,5 @@ wss.on('connection', (ws, req) => {
   });
 });
 setInterval(() => { for (const ws of wss.clients) { ws.count = 0; ws.bytes = 0; } }, 1000);
-setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 25000);
+setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 10000); // quick, so a crashed host gets replaced fast
 http_.listen(PORT, () => console.log('Among Huss relay on port ' + PORT));

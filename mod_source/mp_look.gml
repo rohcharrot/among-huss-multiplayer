@@ -620,7 +620,7 @@ close_custom = function()
 // ---- walking and dead bodies in the world. 0.239 = the size of the standing crewmate ----
 global.mp_walk_me = function(arg0, arg1)
 {
-    if (!sprite_exists(mp_my_walk))
+    if (!sprite_exists(mp_my_walk) || (mp_who() > 0 && !global.mp_side))
     {
         return false;
     }
@@ -664,10 +664,15 @@ global.mp_bodies = function()
     for (var i = 0; i < array_length(mp_list); i++)
     {
         var _p = mp_list[i];
-        if (_p.ok && (_p.flags & 2) != 0 && _p.bx != -9999 && sprite_exists(_p.wlk))
+        if (_p.ok && (_p.flags & 2) != 0 && _p.bx > -9000 && _p.who > 0)
+        {
+            mp_body_who(_p);
+        }
+        else if (_p.ok && (_p.flags & 2) != 0 && _p.bx > -9000 && sprite_exists(_p.wlk))
         {
             draw_sprite_ext(_p.wlk, 4, _p.bx, _p.by, 0.239, 0.239, 0, c_white, 1);
         }
     }
     gpu_set_tex_filter(false);
+    mp_ab_world();
 };

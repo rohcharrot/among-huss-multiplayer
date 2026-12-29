@@ -110,6 +110,12 @@ global.amogu_for_round = function(arg0)
 
 mp_revive = function(arg0, arg1)
 {
+    if (global.mp_down)
+    {
+        mp_ghost_home(mp_bx, mp_by);
+    }
+    mp_tired = 0;
+    mp_spec = -1;
     global.mp_down = false;
     mp_medic = 0;
     mp_bx = -9999;
@@ -144,6 +150,10 @@ global.mp_block = function()
     if (!global.mp_on)
     {
         return false;
+    }
+    if (mp_ab_block())
+    {
+        return true;
     }
     if (mp_have[22] > 0 && obj_player.is_dashing)
     {
@@ -550,7 +560,7 @@ mp_vote_tick = function(arg0)
         var _left = 0;
         for (var i = 0; i < array_length(mp_list); i++)
         {
-            if (mp_list[i].ok && mp_list[i].vote == -1)
+            if (mp_list[i].ok && !mp_list[i].wait && mp_list[i].vote == -1)
             {
                 _left++;
             }
@@ -717,7 +727,7 @@ mp_vote_draw = function(arg0, arg1)
                 if (_p.ok && _p.vote == i && sprite_exists(_p.spr))
                 {
                     gpu_set_tex_filter(true);
-                    draw_sprite_ext(_p.spr, 0, mp_card_x(i) + ((_k - ((_n - 1) / 2)) * 38), _cy + 262, 0.36, 0.36, 0, c_white, 1);
+                    mp_draw_who(_p, mp_card_x(i) + ((_k - ((_n - 1) / 2)) * 38), _cy + 262, 0.36, 0, c_white, 1);
                     gpu_set_tex_filter(false);
                     _k++;
                 }

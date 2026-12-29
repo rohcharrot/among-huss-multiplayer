@@ -1,6 +1,6 @@
 // AMONG HUSS MULTIPLAYER - everything lives on obj_menu, which is persistent.
 mp_ready = true;
-mp_version = 9;
+mp_version = 10;
 mp_port = 6510;
 mp_lan_port = 6511;
 mp_max = 8;
@@ -163,6 +163,12 @@ mp_new = function(arg0, arg1)
         aim: 0,
         hp: 3,
         vote: -1,
+        cid: (arg1 >= mp_far) ? (arg1 - mp_far) : 0,
+        who: 0,
+        wait: false,
+        brk: false,
+        chosen: false,
+        at: current_time,
         seen: false,
         heard: current_time
     };
@@ -192,7 +198,18 @@ mp_find_sock = function(arg0)
     return undefined;
 };
 
+// the ones who play. somebody who waits to get in doesnt count yet
 mp_count = function()
+{
+    var _n = 0;
+    for (var i = 0; i < array_length(mp_list); i++)
+    {
+        _n += ((mp_list[i].ok && !mp_list[i].wait) ? 1 : 0);
+    }
+    return _n;
+};
+
+mp_total = function()
 {
     var _n = 0;
     for (var i = 0; i < array_length(mp_list); i++)
@@ -201,6 +218,8 @@ mp_count = function()
     }
     return _n;
 };
+mp_live_r = 0;
+mp_asked = false;
 
 mp_tell_list = function()
 {
@@ -218,7 +237,10 @@ mp_tell_list = function()
                 d: _p.drawing,
                 b: _p.body,
                 h: _p.hat,
-                g: _p.tint
+                g: _p.tint,
+                k: _p.cid,
+                w: _p.who,
+                z: _p.wait ? 1 : 0
             });
         }
     }
@@ -226,7 +248,12 @@ mp_tell_list = function()
     {
         t: "pl",
         p: _all,
-        m: mp_mode
+        m: mp_mode,
+        l: mp_lob_title(),
+        x: mp_cap,
+        q: mp_code,
+        v: mp_lob_priv ? 1 : 0,
+        r: global.mp_on ? mp_round : 0
     });
 };
 
@@ -251,6 +278,15 @@ mp_start_listen = function()
 
 mp_close = function()
 {
+    mp_code = "";
+    mp_lj = undefined;
+    mp_lj_down = false;
+    mp_heir = undefined;
+    mp_chsel = undefined;
+    mp_setpage = false;
+    mp_live_r = 0;
+    mp_asked = false;
+    mp_host_pid = 0;
     mp_more_reset();
     if (mp_sock == mp_via || mp_rl_room != 0)
     {
@@ -294,11 +330,18 @@ mp_quit = function(arg0)
     var _playing = global.mp_on;
     if (mp_host)
     {
-        mp_all(
+        // friends from the server list keep playing, the server gives them a new host
+        for (var i = 0; i < array_length(mp_list); i++)
         {
-            t: "no",
-            m: "the host left"
-        });
+            if (mp_list[i].sock >= 0 && mp_list[i].sock < mp_via)
+            {
+                mp_send(mp_list[i].sock,
+                {
+                    t: "no",
+                    m: "the host left"
+                });
+            }
+        }
         // keep the socket for a moment or the goodbye never gets out
         mp_bury();
         mp_dying = (mp_sock == 99998) ? -1 : mp_sock;
@@ -395,7 +438,11 @@ mp_flags = function()
     {
         _f = (obj_player.in_vent ? 1 : 0) + (global.mp_down ? 2 : 0) + (obj_player.is_dashing ? 4 : 0) + ((obj_player.taunt_timer > 0) ? 8 : 0);
     }
-    return (_f) + ((room == BOSS) ? 16 : 0) + ((global.mp_guns && mp_shooting) ? 32 : 0);
+    if (mp_lj != undefined || mp_lj_down)
+    {
+        _f |= 2;
+    }
+    return (_f) + ((room == BOSS) ? 16 : 0) + ((global.mp_guns && mp_shooting) ? 32 : 0) + ((mp_star > 0) ? 64 : 0) + ((mp_cast > 0) ? 128 : 0);
 };
 
 mp_begin = function(arg0, arg1, arg2)
@@ -419,12 +466,23 @@ mp_begin = function(arg0, arg1, arg2)
     mp_taken = {};
     mp_cards_reset();
     mp_more_reset();
+    mp_chars_reset();
+    mp_chsel = undefined;
+    mp_setpage = false;
+    mp_lj = undefined;
+    mp_lj_down = false;
+    mp_spec = -1;
+    mp_spec_on = true;
+    mp_b_at = "";
     mp_ghosts = [];
     mp_phase = "play";
     for (var i = 0; i < array_length(mp_list); i++)
     {
         mp_list[i].flags = 0;
         mp_list[i].hp = 3;
+        mp_list[i].bx = -9999;
+        mp_list[i].by = -9999;
+        mp_list[i].wait = false;
         mp_list[i].seen = false;
     }
     if (mode == "mp")
@@ -625,7 +683,7 @@ global.mp_may_advance = function()
     {
         return true;
     }
-    if (mp_over)
+    if (mp_over || mp_lj != undefined)
     {
         return false;
     }
@@ -754,6 +812,11 @@ global.mp_pick = function(arg0)
         mp_gone(mp_late[i].i, false);
     }
     mp_late = [];
+    if (mp_lj_down)
+    {
+        mp_lj_down = false;
+        mp_go_ghost();
+    }
 };
 
 global.mp_shared = function(arg0)
@@ -788,6 +851,8 @@ global.mp_fall = function()
         audio_play_sound(snd_wall, 1, false);
         mp_bx = obj_player.x;
         mp_by = obj_player.y;
+        mp_b_at = (room == BOSS || global.mp_arena) ? "" : mp_place_key();
+        mp_spec_next(1);
         mp_say((room == BOSS || global.mp_arena) ? "U ARE DED. U COME BACK AFTER THE BOSS" : "U ARE DED. U COME BACK NEXT ROUND");
         with (obj_player)
         {
@@ -1066,17 +1131,24 @@ mp_from_client = function(arg0, arg1)
                 });
                 break;
             }
-            if (mp_phase != "lobby")
+            if (mp_total() >= mp_cap)
             {
-                mp_send(arg0.sock, 
+                mp_send(arg0.sock,
                 {
                     t: "no",
-                    m: "they already started, wait until they die"
+                    m: "the game is full"
                 });
                 break;
             }
             mp_dress(arg0, arg1.n, arg1.c, arg1.d, arg1.b, arg1.h, arg1.g);
             arg0.ok = true;
+            if (mp_phase != "lobby" && global.mp_on)
+            {
+                // too late for this round. they get in at the next calm moment
+                arg0.wait = true;
+                arg0.at = current_time;
+                arg0.flags = 2;
+            }
             mp_send(arg0.sock, 
             {
                 t: "id",
@@ -1087,13 +1159,13 @@ mp_from_client = function(arg0, arg1)
             blip(snd_ding, 1);
             break;
         case "st":
-            if (!arg0.ok || !global.mp_on)
+            if (!arg0.ok || !global.mp_on || arg0.wait)
             {
                 break;
             }
             arg0.px = mp_num(arg1.x, arg0.px, -500, 9000);
             arg0.py = mp_num(arg1.y, arg0.py, -500, 9000);
-            arg0.flags = floor(mp_num(arg1.f, 0, 0, 63));
+            arg0.flags = floor(mp_num(arg1.f, 0, 0, 255));
             arg0.hp = floor(mp_num(arg1.h, 0, 0, 9));
             if (variable_struct_exists(arg1, "a"))
             {
@@ -1104,8 +1176,35 @@ mp_from_client = function(arg0, arg1)
                 arg0.bx = mp_num(arg1.b[0], -9999, -500, 9000);
                 arg0.by = mp_num(arg1.b[1], -9999, -500, 9000);
             }
+            else
+            {
+                arg0.bx = -9999;
+                arg0.by = -9999;
+            }
             arg0.side = (mp_num(arg1.s, 1, -1, 1) < 0) ? -1 : 1;
             arg0.seen = true;
+            break;
+        case "ch":
+            if (arg0.ok && (mp_phase == "lobby" || arg0.wait))
+            {
+                arg0.chosen = true;
+                mp_ch_give(arg0, floor(mp_num(arg1.c, 0, 0, 3)));
+            }
+            break;
+        case "rb":
+            if (arg0.ok && global.mp_on && arg0.who == 2 && (arg0.flags & 2) == 0)
+            {
+                var _rb =
+                {
+                    t: "rb",
+                    x: mp_num(arg1.x, 0, -500, 9000),
+                    y: mp_num(arg1.y, 0, -500, 9000),
+                    d: mp_num(arg1.d, 0, 0, 360),
+                    i: arg0.pid
+                };
+                mp_rb_fire(_rb.x, _rb.y, _rb.d, _rb.i);
+                mp_all(_rb);
+            }
             break;
         case "kh":
             if (arg0.ok && global.mp_on && (arg0.flags & 2) == 0)
@@ -1168,6 +1267,11 @@ mp_from_host = function(arg0)
             break;
         case "pl":
             mp_mode = floor(mp_num(arg0.m, 1, 0, 2));
+            mp_lob_name = mp_clean(arg0.l, 20);
+            mp_cap = floor(mp_num(arg0.x, 8, 2, 8));
+            mp_code = mp_clean(arg0.q, 5);
+            mp_lob_priv = arg0.v == 1;
+            mp_live_r = floor(mp_num(arg0.r, 0, 0, 9999));
             var _new = [];
             for (var i = 0; i < min(array_length(arg0.p), mp_max); i++)
             {
@@ -1183,6 +1287,9 @@ mp_from_host = function(arg0)
                         mp_say(_p.name + " joined");
                     }
                 }
+                _p.cid = floor(mp_num(_in.k, 0, 0, 100000));
+                _p.who = floor(mp_num(_in.w, 0, 0, 3));
+                _p.wait = _in.z == 1;
                 array_push(_new, _p);
             }
             for (var i = 0; i < array_length(mp_list); i++)
@@ -1194,6 +1301,12 @@ mp_from_host = function(arg0)
                 }
             }
             mp_list = _new;
+            if (mp_live_r > 0 && !global.mp_on && mp_phase == "lobby" && !mp_asked && mp_find(mp_me) != undefined && mp_find(mp_me).wait)
+            {
+                // they are playing already: pick somebody while waiting
+                mp_asked = true;
+                mp_ch_open(false);
+            }
             break;
         case "go":
             if (mp_phase == "lobby")
@@ -1218,11 +1331,8 @@ mp_from_host = function(arg0)
                     _p.flags = _in[4];
                     _p.hp = _in[5];
                     _p.aim = _in[6];
-                    if (array_length(_in) > 8)
-                    {
-                        _p.bx = _in[7];
-                        _p.by = _in[8];
-                    }
+                    _p.bx = (array_length(_in) > 8) ? _in[7] : -9999;
+                    _p.by = (array_length(_in) > 8) ? _in[8] : -9999;
                     _p.seen = true;
                 }
             }
@@ -1256,6 +1366,32 @@ mp_from_host = function(arg0)
                         knight_health = arg0.k[2];
                         knight_max_health = max(1, arg0.k[3]);
                     }
+                }
+            }
+            break;
+        case "lj":
+            if (!global.mp_on && !wipe_on)
+            {
+                mp_late_in(arg0);
+            }
+            break;
+        case "hs":
+            mp_heir_sync(arg0);
+            break;
+        case "rb":
+            if (global.mp_on && arg0.i != mp_me)
+            {
+                mp_rb_fire(arg0.x, arg0.y, arg0.d, arg0.i);
+            }
+            break;
+        case "sn":
+            if (global.mp_on)
+            {
+                var _types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD];
+                var _near = instance_nearest(arg0.x, arg0.y, _types[floor(mp_num(arg0.k, 2, 2, 5))]);
+                if (_near != -4)
+                {
+                    mp_stun(_near);
                 }
             }
             break;
@@ -1448,7 +1584,7 @@ mp_async = function(arg0)
         var _s = ds_map_find_value(arg0, "socket");
         if (_type == 1)
         {
-            if (array_length(mp_list) >= mp_max)
+            if (array_length(mp_list) >= mp_cap)
             {
                 network_destroy(_s);
                 exit;
@@ -1492,6 +1628,8 @@ mp_lan_seen = function(arg0, arg1, arg2, arg3)
     // older versions dont send these two
     var _hard = variable_struct_exists(arg3, "m") ? floor(mp_num(arg3.m, 1, 0, 2)) : 1;
     var _room = variable_struct_exists(arg3, "r") ? floor(mp_num(arg3.r, 0, 0, 999999999)) : 0;
+    var _title = variable_struct_exists(arg3, "l") ? mp_clean(arg3.l, 20) : arg1;
+    var _top = variable_struct_exists(arg3, "x") ? floor(mp_num(arg3.x, 8, 2, 8)) : 8;
     for (var i = 0; i < array_length(mp_games); i++)
     {
         if (mp_games[i].ip == arg0)
@@ -1501,6 +1639,8 @@ mp_lan_seen = function(arg0, arg1, arg2, arg3)
             mp_games[i].at = current_time;
             mp_games[i].hard = _hard;
             mp_games[i].rid = _room;
+            mp_games[i].title = _title;
+            mp_games[i].top = _top;
             exit;
         }
     }
@@ -1514,6 +1654,8 @@ mp_lan_seen = function(arg0, arg1, arg2, arg3)
             at: current_time,
             hard: _hard,
             rid: _room,
+            title: _title,
+            top: _top,
             ver: mp_version,
             map: -1,
             round: 0,
@@ -1555,6 +1697,11 @@ mp_tick = function()
         mp_open();
     }
     mp_rl_tick();
+    if (mp_phase == "off" && mp_heir == undefined)
+    {
+        exit;
+    }
+    mp_heir_tick();
     if (mp_phase == "off")
     {
         exit;
@@ -1583,7 +1730,7 @@ mp_tick = function()
             {
                 t: "hb"
             });
-            if (mp_phase == "lobby" && mp_udp >= 0)
+            if (mp_phase == "lobby" && mp_udp >= 0 && !mp_lob_priv)
             {
                 buffer_seek(mp_buf, buffer_seek_start, 0);
                 buffer_write(mp_buf, buffer_string, json_stringify(
@@ -1591,7 +1738,9 @@ mp_tick = function()
                     t: "lan",
                     v: mp_version,
                     n: mp_name,
-                    p: mp_count(),
+                    p: mp_total(),
+                    l: mp_lob_title(),
+                    x: mp_cap,
                     m: mp_mode,
                     r: mp_rl_room
                 }));
@@ -1656,6 +1805,10 @@ mp_tick = function()
         }
     }
     mp_stats(_dt);
+    mp_ab_tick(_dt);
+    mp_late_tick();
+    mp_lj_tick();
+    mp_spec_tick();
     mp_vote_tick(_dt);
     mp_lms_tick(_dt);
     if (room == Skeld)
@@ -1709,7 +1862,7 @@ mp_tick = function()
                 if (_p.ok && _p.seen)
                 {
                     var _one = [_p.pid, round(_p.px * 10) / 10, round(_p.py * 10) / 10, _p.side, _p.flags, _p.hp, _p.aim];
-                    if ((_p.flags & 2) != 0)
+                    if ((_p.flags & 2) != 0 && _p.bx > -9000)
                     {
                         array_push(_one, round(_p.bx), round(_p.by));
                     }
@@ -1755,7 +1908,7 @@ mp_tick = function()
             {
                 _st.a = round(mp_gun_dir);
             }
-            if (global.mp_down)
+            if (global.mp_down && mp_bx > -9000)
             {
                 _st.b = [round(mp_bx), round(mp_by)];
             }
@@ -1854,7 +2007,20 @@ global.mp_remote_draw = function(arg0)
     {
         draw_sprite_ext(_p.spr, 0, arg0.trail[i][0], arg0.trail[i][1], _s * arg0.side, _s, 0, c_white, arg0.trail[i][2] * 0.4 * _a);
     }
-    if (arg0.pose > 0.02)
+    if (_p.who > 0 && !global.mp_side)
+    {
+        if (arg0.pose > 0.02)
+        {
+            draw_sprite_ext(spr_taunt, 0, _x - 35.75, _y - 39.6, 0.55, 0.55, 0, c_white, _a);
+        }
+        if (variable_instance_exists(arg0, "mp_an"))
+        {
+            mp_char_draw(_p.who, arg0.mp_an, _x, _y, _a, c_white, arg0.mp_starred, arg0.mp_casting, false, (arg0.pose > 0.02) ? 1.2 : 1);
+        }
+        var _tall = [0, 1, 8, 2];
+        _y -= _tall[_p.who];
+    }
+    else if (arg0.pose > 0.02)
     {
         draw_sprite_ext(spr_taunt, 0, _x - 35.75, _y - 39.6, 0.55, 0.55, 0, c_white, _a);
         draw_sprite_ext(_p.spr, 0, _x, _y, _s * 1.3 * arg0.side, _s * 1.3, 0, c_white, _a);
@@ -1925,12 +2091,16 @@ mp_rows = function()
     }
     if (mp_phase == "lobby")
     {
-        return mp_host ? [["start", "START"], ["leave", "LEAVE"]] : [["leave", "LEAVE"]];
+        if (mp_host && mp_setpage)
+        {
+            return [["lname", "LOBBY NAME"], ["lpriv", "WHO CAN JOIN"], ["lmax", "MAX PLAYERS"], ["lback", "BACK"]];
+        }
+        return mp_host ? [["start", "START"], ["char", "CHARACTER"], ["set", "LOBBY SETTINGS"], ["leave", "LEAVE"]] : [["char", "CHARACTER"], ["leave", "LEAVE"]];
     }
-    var _rows = [["name", "UR NAME"], ["host", "HOST A GAME"], ["browse", "FIND A GAME"], ["ip", "JOIN BY IP"], ["back", "BACK"]];
+    var _rows = [["name", "UR NAME"], ["host", "HOST A GAME"], ["browse", "FIND A GAME"], ["code", "JOIN BY CODE"], ["ip", "JOIN BY IP"], ["back", "BACK"]];
     if (os_type == 24)
     {
-        array_delete(_rows, 3, 1);
+        array_delete(_rows, 4, 1);
     }
     if (mp_browse)
     {
@@ -1938,7 +2108,7 @@ mp_rows = function()
         var _games = mp_br_games();
         for (var i = 0; i < array_length(_games); i++)
         {
-            array_push(_rows, ["srv" + string(i), _games[i].name]);
+            array_push(_rows, ["srv" + string(i), _games[i].title]);
         }
         array_push(_rows, ["main", "BACK"]);
     }
@@ -1960,7 +2130,11 @@ mp_row_y = function(arg0)
         }
         return (display_get_gui_height() * 0.335) + ((arg0 - mp_br_top) * 54);
     }
-    return (display_get_gui_height() * ((mp_phase == "lobby") ? 0.77 : 0.32)) + (arg0 * 66);
+    if (mp_phase == "lobby")
+    {
+        return (display_get_gui_height() * 0.715) + (arg0 * 47);
+    }
+    return (display_get_gui_height() * 0.32) + (arg0 * 66);
 };
 
 mp_do = function(arg0)
@@ -1984,6 +2158,25 @@ mp_do = function(arg0)
                 break;
             }
             mp_maps_open(false);
+            break;
+        case "char":
+            mp_ch_open(false);
+            break;
+        case "set":
+            mp_setpage = true;
+            mp_pick_row = 0;
+            break;
+        case "lback":
+            mp_setpage = false;
+            mp_pick_row = 2;
+            mp_lob_save();
+            break;
+        case "lpriv":
+        case "lmax":
+            mp_lob_change(arg0, 1);
+            break;
+        case "code":
+            mp_code_join();
             break;
         case "leave":
         case "cancel":
@@ -2053,6 +2246,11 @@ mp_erase_hold = 0;
 
 mp_update = function(arg0)
 {
+    if (mp_chsel != undefined)
+    {
+        mp_ch_update(arg0);
+        exit;
+    }
     if (mp_maps != undefined)
     {
         mp_maps_update(arg0);
@@ -2093,7 +2291,7 @@ mp_update = function(arg0)
     var _over = -1;
     for (var i = 0; i < _count; i++)
     {
-        if (_mx > 30 && _mx < (_br ? 1190 : 760) && abs(_my - mp_row_y(i)) < (_br ? 26 : 31))
+        if (_mx > 30 && _mx < (_br ? 1190 : 760) && abs(_my - mp_row_y(i)) < (_br ? 26 : ((mp_phase == "lobby") ? 23 : 31)))
         {
             _over = i;
         }
@@ -2150,15 +2348,32 @@ mp_update = function(arg0)
     {
         mp_ip = mp_type(mp_ip, 45, true);
     }
+    else if (_now == "code")
+    {
+        mp_code_in = string_copy(string_upper(string_letters(mp_type(mp_code_in, 60, true))), 1, 5);
+    }
+    else if (_now == "lname")
+    {
+        mp_lob_name = mp_type(mp_lob_name, 20, false);
+    }
+    else if ((_now == "lmax" || _now == "lpriv") && (global.tap(37) || global.tap(39)))
+    {
+        mp_lob_change(_now, global.tap(39) ? 1 : -1);
+    }
     if (global.tap(27))
     {
-        mp_do(_br ? "main" : ((mp_phase == "off") ? "back" : "leave"));
+        mp_do(_br ? "main" : ((mp_phase == "off") ? "back" : ((mp_phase == "lobby" && mp_setpage) ? "lback" : "leave")));
     }
     else if (global.tap(13) || (_over != -1 && global.click(1)))
     {
         if (_now == "name")
         {
             mp_name = (mp_name == "") ? "NOBODY" : mp_name;
+            mp_pick_row = global.tap(13) ? 1 : 0;
+        }
+        else if (_now == "lname")
+        {
+            mp_lob_save();
             mp_pick_row = global.tap(13) ? 1 : 0;
         }
         else if (_now == "ip" && mp_ip == "")
@@ -2175,6 +2390,11 @@ mp_update = function(arg0)
 
 mp_draw = function(arg0, arg1)
 {
+    if (mp_chsel != undefined)
+    {
+        mp_ch_draw(arg0, arg1);
+        exit;
+    }
     if (mp_maps != undefined)
     {
         mp_maps_draw(arg0, arg1);
@@ -2191,11 +2411,18 @@ mp_draw = function(arg0, arg1)
     draw_set_font(fnt_pink);
     draw_set_halign(fa_left);
     draw_set_valign(fa_middle);
-    menu_text(62, arg1 * 0.12, (mp_browse && mp_phase == "off") ? "SERVER BROWSER" : "MULTIPLAYER", 84, 16777215);
+    menu_text(62, arg1 * 0.12, (mp_browse && mp_phase == "off") ? "SERVER BROWSER" : ((mp_phase == "lobby") ? mp_lob_title() : "MULTIPLAYER"), (mp_phase == "lobby") ? 60 : 84, 16777215);
     var _gold = 5298175;
     if (mp_phase == "lobby")
     {
-        menu_text(66, arg1 * 0.21, (mp_host ? "ur game" : "waiting for the host to start") + "   " + string(mp_count()) + "/" + string(mp_max) + "   " + mp_mode_names[mp_mode], 26, _gold);
+        menu_text(66, arg1 * 0.21, (mp_lob_priv ? "PRIVATE" : "PUBLIC") + "   " + string(mp_total()) + "/" + string(mp_cap) + "   " + mp_mode_names[mp_mode] + "   " + (mp_host ? "" : ((mp_live_r > 0) ? ("they are in round " + string(mp_live_r) + ". u get in soon" + string_repeat(".", 1 + (floor(menu_time * 3) % 3))) : "waiting for the host to start")), 24, _gold);
+        if (mp_code != "")
+        {
+            draw_set_halign(fa_right);
+            menu_text(arg0 - 40, arg1 * 0.075, "CODE", 24, 14141640);
+            menu_text(arg0 - 40, arg1 * 0.145, mp_code, 62, _gold);
+            draw_set_halign(fa_left);
+        }
         var _shown = 0;
         for (var i = 0; i < array_length(mp_list); i++)
         {
@@ -2211,7 +2438,7 @@ mp_draw = function(arg0, arg1)
             if (sprite_exists(_p.spr))
             {
                 gpu_set_tex_filter(true);
-                draw_sprite_ext(_p.spr, 0, _cx, _cy - 14, 0.8, 0.8, sin((menu_time * 2) + i) * 5, c_white, 1);
+                mp_draw_who(_p, _cx, _cy - 14, 0.8, sin((menu_time * 2) + i) * 5, c_white, 1);
                 gpu_set_tex_filter(false);
             }
             menu_text(_cx, _cy + 50, _p.name, 24, (_p.pid == mp_me) ? _gold : 16777215);
@@ -2220,7 +2447,7 @@ mp_draw = function(arg0, arg1)
         }
         if (mp_host && _shown < 2)
         {
-            var _where = (mp_rl_room > 0) ? "ur game is in the server list. tell ur friends to press FIND A GAME" : ((mp_rl_url == "") ? "same wifi: ur friends see this game in FIND A GAME" : "putting ur game in the server list...");
+            var _where = (mp_lob_priv && mp_rl_room > 0) ? ((mp_code == "") ? "the server is old and has no codes yet, so ur friends cant join a private game" : "only friends with the code can join. they press JOIN BY CODE") : ((mp_rl_room > 0) ? "ur game is in the server list. tell ur friends to press FIND A GAME" : ((mp_rl_url == "") ? "same wifi: ur friends see this game in FIND A GAME" : "putting ur game in the server list..."));
             menu_text(66, arg1 * 0.60, _where, 23, 14141640);
             if (mp_rl_room <= 0)
             {
@@ -2266,9 +2493,30 @@ mp_draw = function(arg0, arg1)
         {
             _side = (mp_ip == "" && !_me) ? "..." : (mp_ip + _blink);
         }
+        else if (_rows[i][0] == "code")
+        {
+            _side = (mp_code_in == "" && !_me) ? "..." : (mp_code_in + _blink);
+        }
+        else if (_rows[i][0] == "lname")
+        {
+            _side = (mp_lob_name == "" && !_me) ? mp_lob_title() : (mp_lob_name + _blink);
+        }
+        else if (_rows[i][0] == "lpriv")
+        {
+            _side = mp_lob_priv ? "ONLY WITH THE CODE" : "EVERYBODY";
+        }
+        else if (_rows[i][0] == "lmax")
+        {
+            _side = "<  " + string(mp_cap) + "  >";
+        }
+        else if (_rows[i][0] == "char")
+        {
+            var _mine = mp_find(mp_me);
+            _side = (_mine == undefined) ? "" : mp_char_names[_mine.who];
+        }
         if (_side != "")
         {
-            slab(456, _y - 24, 900, _y + 24, 8, 2624528, 2624528);
+            slab(456, _y - 21, 900, _y + 21, 8, 2624528, 2624528);
             menu_text(478, _y, _side, 30, _me ? _gold : 14141640);
         }
     }
@@ -2280,11 +2528,11 @@ mp_draw = function(arg0, arg1)
     }
     if (mp_msg_time > 0)
     {
-        menu_text(66, arg1 * 0.93, mp_msg, 28, 5921535);
+        menu_text(66, arg1 * ((mp_phase == "lobby") ? 0.965 : 0.93), mp_msg, 28, 5921535);
     }
     else if (mp_note_time > 0)
     {
-        menu_text(66, arg1 * 0.93, mp_note, 28, 5298175);
+        menu_text(66, arg1 * ((mp_phase == "lobby") ? 0.965 : 0.93), mp_note, 28, 5298175);
     }
     draw_set_halign(fa_right);
     menu_text(arg0 - 30, arg1 - 26, "ARROWS: MOVE   ENTER: PICK   ESC: " + ((mp_phase == "off") ? "BACK" : "LEAVE"), 20, 14997463);
@@ -2337,12 +2585,12 @@ mp_hud = function(arg0, arg1)
         if (sprite_exists(_p.spr))
         {
             gpu_set_tex_filter(true);
-            draw_sprite_ext(_p.spr, 0, 36, _y, 0.36, 0.36, 0, _ded ? c_gray : c_white, _ded ? 0.6 : 1);
+            mp_draw_who(_p, 36, _y, 0.36, 0, _ded ? c_gray : c_white, _ded ? 0.6 : 1);
         }
         menu_text(64, _y - 9, _p.name, 19, _ded ? 9474192 : 16777215);
         if (_ded)
         {
-            menu_text(64, _y + 11, "DED", 15, 5921535);
+            menu_text(64, _y + 11, _p.wait ? "JOINING" : "DED", 15, _p.wait ? 5298175 : 5921535);
         }
         else
         {
@@ -2354,8 +2602,10 @@ mp_hud = function(arg0, arg1)
         gpu_set_tex_filter(false);
         _y += 50;
     }
+    mp_ab_hud(arg0, arg1);
     mp_foes_draw(arg0, arg1);
     mp_b_hud(arg0, arg1);
+    mp_spec_draw();
     if (!mp_paused && mp_short != undefined)
     {
         mp_short_draw(arg0, arg1);
@@ -2403,7 +2653,7 @@ mp_hud = function(arg0, arg1)
         menu_text(arg0 / 2, arg1 * 0.6, mp_paused ? "the game is paused" : (mp_host ? "the game doesnt stop while this is open. P: PAUSE IT" : "the game doesnt stop while this is open"), 22, 14141640);
         if (mp_host)
         {
-            menu_text(arg0 / 2, arg1 * 0.65, "u are the host, so it ends for everybody", 22, 5921535);
+            menu_text(arg0 / 2, arg1 * 0.65, (mp_rl_room > 0 && mp_count() > 1) ? "the next player in the list becomes the host" : "u are the host, so it ends for everybody", 22, 5921535);
         }
     }
     draw_set_halign(fa_left);

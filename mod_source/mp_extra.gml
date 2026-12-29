@@ -404,6 +404,10 @@ mp_stats = function(arg0)
         damage_cooldown_max = max(0.35, 1 + (0.8 * _h[23]) - (0.5 * _h[33]));
         combo_boost_max = 0.35 + (0.2 * _h[24]);
         max_health = max((room == BOSS) ? 2 : 1, (3 + _h[0] + ((room == BOSS) ? 1 : 0)) - _h[13]);
+        if (other.mp_who() == 3)
+        {
+            max_health = 1;
+        }
         player_health = min(player_health, max_health);
     }
     with (obj_vents)
@@ -437,6 +441,11 @@ global.mp_dash_ok = function()
     if (!global.mp_on)
     {
         return true;
+    }
+    if (mp_who() > 0 && !global.mp_down && !global.mp_side && !global.mp_guns)
+    {
+        mp_power();
+        return false;
     }
     if (global.mp_guns || mp_dash_wait > 0)
     {
@@ -742,11 +751,21 @@ global.mp_husk_step = function(arg0)
             moved = 0;
             swing = random(10);
         }
+        if (!variable_instance_exists(id, "zlag"))
+        {
+            zlag = 0;
+        }
+        if (global.mp_stunned(id))
+        {
+            zlag += (min(delta_time, 50000) / 1000000);
+            exit;
+        }
+        zlag = max(0, zlag - (min(delta_time, 50000) / 2000000));
         swing += 0.2;
         var _m = other;
         var _gap = (global.mp_sp == 2) ? 0.5 : 1;
         wait = max(0.7, ((global.by_mode(1.9, 1.3, 1.05) + (1.2 * _m.mp_have[28])) - (0.6 * _m.mp_have[37]))) + (no * _gap);
-        var _t = _m.mp_trail_time - wait;
+        var _t = _m.mp_trail_time - wait - zlag;
         var _n = array_length(_m.mp_trail);
         if (_n == 0 || at >= _n)
         {
@@ -1764,7 +1783,7 @@ mp_maps_go = function()
     _p.ok = true;
     mp_dress(_p, mp_name, global.skin_color, save_drawing, mp_my_body(), mp_hat, mp_tint);
     mp_list = [_p];
-    mp_start();
+    mp_ch_open(true);
 };
 
 mp_maps_box = function(arg0, arg1, arg2)

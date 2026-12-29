@@ -77,7 +77,7 @@ Rep("events_Create_0","obj_amogu_ui.foe_transition == 0;","obj_amogu_ui.foe_tran
 Rep("kreekcraft_Step_0","obj_amogu_ui.foe_transition == 0)","(obj_amogu_ui.foe_transition == 0 && !global.mp_voting))");
 Rep("kreekcraft_Alarm_0","obj_amogu_ui.foe_transition > 0)","obj_amogu_ui.foe_transition > 0 || global.mp_voting)");
 Rep("tinkywinky_Step_0","current_speed *= global.by_mode(0.65, 1, 1.6);","current_speed *= (global.by_mode(0.65, 1, 1.6) * global.mp_tired);");
-string puppet="if (global.mp_client)\n{\n    global.mp_puppet(id);\n    exit;\n}";
+string puppet="if (global.mp_client)\n{\n    global.mp_puppet(id);\n    exit;\n}\nif (global.mp_stunned(id))\n{\n    exit;\n}";
 Rep("tinkywinky_Step_0","instance_nearest(x, y, obj_player)","global.mp_target(id)");
 Rep("yharon_Step_0","obj_player.","_mpt.",14);
 Pre("yharon_Step_0","var _mpt = global.mp_target(id);");
@@ -323,6 +323,12 @@ MagickImage Trim(string f,int border=0){ var im=new MagickImage(Path.Combine(dir
 foreach(var sn in new[]{"snd_evilscary","snd_husk","snd_kd_intro","snd_kd_death","snd_kd_go1","snd_kd_go2","snd_kd_go3","snd_kd_laugh1","snd_kd_laugh2","snd_kd_laugh3","snd_kd_laugh4","snd_m_jump","snd_m_stomp","snd_m_bump","snd_m_hurt","snd_m_grow","snd_m_fire","snd_m_dead"}) { var hs=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,sn+".ogg")) }; Data.EmbeddedAudio.Add(hs); var like=Data.Sounds.ByName("snd_huh");
   Data.Sounds.Add(new UndertaleSound(){ Name=Data.Strings.MakeString(sn), Type=Data.Strings.MakeString(".ogg"), File=Data.Strings.MakeString(sn+".ogg"), Flags=UndertaleSound.AudioEntryFlags.IsCompressed|UndertaleSound.AudioEntryFlags.Regular, Volume=0.8f, Pitch=like.Pitch, Effects=0, AudioFile=hs, AudioID=Data.EmbeddedAudio.Count-1, AudioGroup=like.AudioGroup, GroupID=like.GroupID }); }
 
+// ---- characters, their powers and spectating ----
+{ using var cs=new MagickImage(Path.Combine(dir,"chars.png")); var cg=new MagickImage(MagickColors.Transparent,1024,1024); cg.Composite(cs,0,0,CompositeOperator.Copy); var ct=AddPage(cg);
+  List<(int x,int y)> Row(int n,int step,int y){ var l=new List<(int x,int y)>(); for(int i=0;i<n;i++) l.Add((2+i*step,y)); return l; }
+  AddSpr("spr_mp_luigi",16,32,8,32,ct,Row(16,20,2)); AddSpr("spr_mp_susie",26,46,13,46,ct,Row(16,30,40)); AddSpr("spr_mp_susiecast",82,77,38,76,ct,Row(9,86,90)); AddSpr("spr_mp_buster",43,62,21,31,ct,Row(7,47,172)); AddSpr("spr_mp_sans",25,32,12,32,ct,Row(18,29,240));
+  AddSpr("spr_mp_ring",150,150,75,75,ct,new List<(int x,int y)>{(400,300)}); AddSpr("spr_mp_frame",378,534,189,267,ct,new List<(int x,int y)>{(2,300)}); AddSpr("spr_mp_haunt",134,70,67,35,ct,new List<(int x,int y)>{(400,460),(540,460)}); AddSpr("spr_mp_star",16,16,8,8,ct,new List<(int x,int y)>{(400,560)}); }
+
 // last man standing song
 var snd=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,"mus_lms.ogg")) }; Data.EmbeddedAudio.Add(snd);
 var caco=Data.Sounds.ByName("mus_cacophony");
@@ -337,7 +343,7 @@ string gen; using(var tw=new TextureWorker()){ IMagickImage<byte> G(string n)=>t
 var o=new UndertaleGameObject(){ Name=Data.Strings.MakeString("obj_mp_remote"), Visible=true };
 Data.GameObjects.Add(o);
 foreach(var on in new[]{"obj_mp_husk","obj_mp_boss","obj_mp_femme","obj_mp_simon","obj_mp_qte"}) Data.GameObjects.Add(new UndertaleGameObject(){ Name=Data.Strings.MakeString(on), Visible=true });
-foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+R("mp_look.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
+foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+R("mp_look.gml")+R("mp_chars.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
 var g=new CodeImportGroup(Data);
 g.QueueReplace("gml_Object_obj_mp_remote_Create_0",R("remote_Create.gml"));
 g.QueueReplace("gml_Object_obj_mp_remote_Step_0","if (!global.mp_hold)\n{\n    "+R("remote_Step.gml")+"\n}");
@@ -349,7 +355,7 @@ g.QueueReplace("gml_Object_obj_mp_simon_Step_0","if (!global.mp_hold)\n{\n    gl
 g.QueueReplace("gml_Object_obj_mp_qte_Step_0","if (!global.mp_hold)\n{\n    global.mp_qte_step(id);\n}");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_0","global.mp_b_floor();");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_73","global.mp_b_draw();");
-g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml"));
+g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml")+R("mp_chars.gml"));
 g.QueueReplace("gml_Object_obj_menu_Other_68","if (variable_instance_exists(id, \"mp_ready\"))\n{\n    mp_async(async_load);\n}");
 Rep("menu_Draw_77","gpu_set_tex_filter(true);\ngpu_set_blendenable(false);\ndraw_surface_stretched(application_surface, _spot[0], _spot[1], _w, _h);","if (variable_instance_exists(id, \"mp_ready\") && mp_win_on())\n{\n    mp_win_post(_spot[0], _spot[1], _w, _h);\n    exit;\n}\ngpu_set_tex_filter(true);\ngpu_set_blendenable(false);\ndraw_surface_stretched(application_surface, _spot[0], _spot[1], _w, _h);");
 // tinky winky takes 2 hearts, and a second of forcefield when u spawn
@@ -364,7 +370,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="1.3.0";
+string rel="1.4.0";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
@@ -410,6 +416,16 @@ Rep("menu_Create_0","show_fps = ini_read_real(\"video\", \"fps\", 0) > 0;","show
 Rep("menu_Step_0","        else if (item == \"FULLSCREEN\" || item == \"POTATO PC\"","        else if (item == \"MAX FPS\")\n        {\n            mp_cap_next(go_right ? 1 : -1);\n            blip(snd_menuclick, 1.2);\n        }\n        else if (item == \"FULLSCREEN\" || item == \"POTATO PC\"");
 Rep("menu_Draw_64","                case \"SHOW FPS\":\n","                case \"MAX FPS\":\n                    menu_text(set_x, button_y, (global.mp_cap > 900) ? \"NO LIMIT\" : string(global.mp_cap), set_size, gold);\n                    set_hint = \"ur screen does \" + string(display_get_frequency());\n                    break;\n                case \"SHOW FPS\":\n");
 src["menu_Create_0"]+="\nglobal.mp_speed(60);\n";
+// ==== version 10: characters, ghosts, spectating ====
+Rep("player_Draw_0","global.skin_draw(","global.mp_body_draw(id, ",3);
+Rep("player_Create_0","wall_at = function(arg0, arg1)\n{","wall_at = function(arg0, arg1)\n{\n    if (global.mp_down && room == Skeld && !global.mp_arena)\n    {\n        return false;\n    }");
+Rep("player_Step_0","if (place_meeting(x, y, instant_kill_enemies[i]))","if (global.mp_touch(id, instant_kill_enemies[i]))");
+Rep("player_Step_0","if (charging && touches(other.x, other.y))","if (charging && !global.mp_stunned(id) && touches(other.x, other.y))",2);
+Rep("player_Step_0","        with (obj_yharon)\n        {\n            if (state == \"dash\" && place_meeting(x, y, other))\n            {\n                charge_hit","        with (obj_yharon)\n        {\n            if (state == \"dash\" && !global.mp_stunned(id) && place_meeting(x, y, other))\n            {\n                charge_hit");
+Rep("pink_Step_0","if (!global.mp_down && !in_vent)","if (!global.mp_down && !in_vent && !global.mp_block())");
+Pre("flowery_Step_0","if (global.mp_stunned(id))\n{\n    exit;\n}");
+Rep("amogu_ui_Step_0","hud_show = lerp(hud_show, hud_wanted, 0.12);","if (global.mp_hide_hud())\n{\n    hud_wanted = 0;\n}\nhud_show = lerp(hud_show, hud_wanted, 0.12);");
+Rep("amogu_ui_Draw_64","    if (global.amogu_combo > 1)\n    {","    if (global.amogu_combo > 1)\n    {\n        hud_y -= global.mp_ab_lift;");
 var origSrc=new HashSet<string>(src.Keys);
 // on an in-between frame nothing thinks, it only gets drawn
 foreach(var cn in Data.Code.Where(c=>c!=null && c.ParentEntry==null).Select(c=>c.Name.Content).ToList()) {

@@ -14,5 +14,11 @@ Download `among-huss-linux.tar.gz` from the same page, extract it, then run `./P
 
 Linux and browser are new and havent been tested yet.
 
+## Multiplayer
+- **FIND A GAME** shows every public lobby. You can also join one that already started, and you play from the next round.
+- **JOIN BY CODE** is for private lobbies. The host sets that in LOBBY SETTINGS, and the code is in the top right of the lobby.
+- If the host leaves, the next player in the list becomes the host (not for JOIN BY IP).
+- Luigi, Susie and Sans can each be picked by one person per lobby.
+
 ## Updating
 Play.bat gets the newest release and then starts the game, so you are always up to date. To only update, close the game and open Update.bat. The main menu also tells you when a new version is out.

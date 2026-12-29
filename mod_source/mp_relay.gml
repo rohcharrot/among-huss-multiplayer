@@ -83,6 +83,7 @@ mp_rl_close = function()
     mp_rl_ok = false;
     mp_rl_part = "";
     mp_rl_room = 0;
+    mp_code = "";
     mp_rl_got = false;
     mp_rl_games = [];
 };
@@ -119,7 +120,10 @@ mp_rl_info = function()
         w: global.mp_on ? global.mp_map : -1,
         r: global.mp_on ? mp_round : 0,
         o: (mp_phase == "lobby") ? 1 : 0,
-        p: mp_count()
+        p: mp_total(),
+        l: mp_lob_title(),
+        x: mp_cap,
+        h: mp_lob_priv ? 1 : 0
     });
 };
 
@@ -277,14 +281,27 @@ mp_rl_msg = function(arg0)
             if (mp_host)
             {
                 mp_rl_room = real(_rest);
-                mp_say("ur game is in the server list");
+                mp_say(mp_lob_priv ? "ur private game is ready" : "ur game is in the server list");
+            }
+            break;
+        case "C":
+            if (mp_host)
+            {
+                mp_code = mp_clean(_rest, 5);
+                mp_tell_list();
+            }
+            break;
+        case "M":
+            if (mp_sock == mp_via)
+            {
+                mp_heir = json_parse(_rest);
             }
             break;
         case "F":
             mp_say(mp_clean(_rest, 60));
             break;
         case "J":
-            if (!mp_host || array_length(mp_list) >= mp_max)
+            if (!mp_host || array_length(mp_list) >= mp_cap)
             {
                 mp_rl_send("KICK|" + _rest);
                 break;
@@ -347,6 +364,8 @@ mp_rl_read_list = function(arg0)
             ip: "",
             rid: floor(mp_num(_g.id, 0, 0, 999999999)),
             name: mp_clean(_g.n, 12),
+            title: (variable_struct_exists(_g, "l") && _g.l != "") ? mp_clean(_g.l, 20) : (mp_clean(_g.n, 12) + "S GAME"),
+            top: floor(mp_num(_g.x, 8, 2, 8)),
             count: floor(mp_num(_g.p, 1, 1, 8)),
             ver: floor(mp_num(_g.v, 0, 0, 9999)),
             hard: floor(mp_num(_g.m, 1, 0, 2)),
@@ -364,17 +383,21 @@ mp_br_games = function()
 {
     var _all = [];
     var _seen = [];
+    for (var i = 0; i < array_length(mp_rl_games); i++)
+    {
+        array_push(_seen, mp_rl_games[i].rid);
+    }
+    // through the server is better: then somebody else can become the host
     for (var i = 0; i < array_length(mp_games); i++)
     {
-        array_push(_all, mp_games[i]);
-        array_push(_seen, mp_games[i].rid);
+        if (!array_contains(_seen, mp_games[i].rid))
+        {
+            array_push(_all, mp_games[i]);
+        }
     }
     for (var i = 0; i < array_length(mp_rl_games); i++)
     {
-        if (!array_contains(_seen, mp_rl_games[i].rid))
-        {
-            array_push(_all, mp_rl_games[i]);
-        }
+        array_push(_all, mp_rl_games[i]);
     }
     return _all;
 };
@@ -385,19 +408,19 @@ mp_br_status = function(arg0)
     {
         return "OTHER VERSION";
     }
-    if (!arg0.open)
+    if (arg0.count >= arg0.top)
     {
-        return "ROUND " + string(max(1, arg0.round));
+        return "FULL";
     }
-    return (arg0.count >= mp_max) ? "FULL" : "OPEN";
+    return arg0.open ? "OPEN" : ("ROUND " + string(max(1, arg0.round)));
 };
 
 mp_br_join = function(arg0)
 {
     var _s = mp_br_status(arg0);
-    if (_s != "OPEN")
+    if (_s == "FULL" || _s == "OTHER VERSION")
     {
-        mp_msg = (_s == "FULL") ? "that game is full" : ((_s == "OTHER VERSION") ? "they have a different version of the mod" : "they already started, wait until they die");
+        mp_msg = (_s == "FULL") ? "that game is full" : "they have a different version of the mod";
         mp_msg_time = 5;
         blip(snd_huh, 1);
         exit;
@@ -423,8 +446,8 @@ mp_br_draw = function(arg0, arg1, arg2)
     var _games = mp_br_games();
     var _n = array_length(_games);
     var _gold = 5298175;
-    var _cols = [66, 330, 480, 700, 930];
-    var _head = ["HOST", "PLAYERS", "MODE", "MAP", "STATUS"];
+    var _cols = [66, 450, 590, 780, 970];
+    var _head = ["LOBBY", "PLAYERS", "MODE", "MAP", "STATUS"];
     for (var i = 0; i < 5; i++)
     {
         menu_text(_cols[i], arg1 * 0.275, _head[i], 22, 14141640);
@@ -435,10 +458,10 @@ mp_br_draw = function(arg0, arg1, arg2)
         var _y = mp_row_y(i);
         var _me = i == arg2;
         var _s = mp_br_status(_g);
-        var _c = (_s == "OPEN") ? 16777215 : 11179670;
+        var _c = (_s == "FULL" || _s == "OTHER VERSION") ? 11179670 : 16777215;
         slab(40, _y - 23, 1190, _y + 23, 8, _me ? 11813400 : 2624528, _me ? 11813400 : 2624528);
-        menu_text(_cols[0], _y, _g.name, 30, _c);
-        menu_text(_cols[1], _y, string(_g.count) + "/" + string(mp_max), 28, _c);
+        menu_text(_cols[0], _y, _g.title, 28, _c);
+        menu_text(_cols[1], _y, string(_g.count) + "/" + string(_g.top), 28, _c);
         menu_text(_cols[2], _y, string_replace(mp_mode_names[_g.hard], " MODE", ""), 26, _c);
         menu_text(_cols[3], _y, (_g.map < 0) ? "..." : mp_map_names[_g.map], 26, _c);
         menu_text(_cols[4], _y, _s + ((_g.ip != "") ? "  (WIFI)" : ""), 26, (_s == "OPEN") ? _gold : _c);

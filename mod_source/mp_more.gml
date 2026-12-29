@@ -762,7 +762,7 @@ mp_results_make = function(arg0)
 // back to the lobby (or the menu when alone)
 mp_over_leave = function()
 {
-    if (!mp_over || wipe_on)
+    if (!mp_over || wipe_on || !global.mp_on)
     {
         exit;
     }
@@ -785,6 +785,15 @@ mp_over_leave = function()
     mp_over = false;
     mp_cards_reset();
     mp_phase = "lobby";
+    mp_live_r = 0;
+    if (mp_host)
+    {
+        for (var i = 0; i < array_length(mp_list); i++)
+        {
+            mp_list[i].wait = false;
+        }
+        mp_tell_list();
+    }
     mp_back = true;
     mp_pick_row = 0;
     start_wipe("menu");
@@ -854,7 +863,7 @@ mp_results_draw = function(arg0, arg1)
         if (_p != undefined && sprite_exists(_p.spr))
         {
             gpu_set_tex_filter(true);
-            draw_sprite_ext(_p.spr, 0, _x1 + 84, _y, 0.36, 0.36, 0, c_white, _show);
+            mp_draw_who(_p, _x1 + 84, _y, 0.36, 0, c_white, _show);
             gpu_set_tex_filter(false);
         }
         menu_text(_x1 + 116, _y, _s.name + ((_p == undefined) ? " (left)" : ""), 22, (_s.pid == mp_me) ? 5298175 : 16777215);
