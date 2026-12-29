@@ -364,7 +364,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="1.1.2";
+string rel="1.1.3";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
@@ -396,6 +396,8 @@ Rx("menu_Create_0",@"(knight_state = clamp\(floor\(ini_read_real\(""record"", ""
 // gooby has to be somewhere u can walk to on the map u are on now, with enough time to get there
 Rep("kreekcraft_Step_0","global.amogu_positions[irandom(array_length(global.amogu_positions) - 1)]","global.mp_gooby_spot()");
 Rep("kreekcraft_Step_0","timer -= (dt * global.by_mode(0.65, 1, 1.4));","timer -= ((dt * global.by_mode(0.65, 1, 1.4)) / global.mp_gooby_time());");
+// she is in the mod already
+Rep("menu_Create_0","\"choose the right cup darling~\", \"coming in the official release\"","\"Watch the cup with the amogu while they switch around. The wrong one costs u a heart.\", \"click the right cup or press 1, 2 or 3\"");
 // max fps, in the video settings
 Rep("menu_Create_0","\"FLASHES\", \"SHOW FPS\", \"BACK\"]","\"FLASHES\", \"MAX FPS\", \"SHOW FPS\", \"BACK\"]");
 Rep("menu_Create_0","return @@array_get@@([72, 54, 42, 96], settings_tab);","return @@array_get@@([72, 48, 42, 96], settings_tab);");

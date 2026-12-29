@@ -75,6 +75,35 @@ mp_mini_free = function()
     return _free;
 };
 
+// femme soule is waiting for her turn: nobody else may start before her
+mp_femme_due = function()
+{
+    var _due = false;
+    with (obj_mp_femme)
+    {
+        if (variable_instance_exists(id, "st") && st == 0 && wait <= 0)
+        {
+            _due = true;
+        }
+    }
+    return _due;
+};
+
+// pinks box is in the same place as the cups, so she stays away until its done
+mp_pink_hold = function()
+{
+    if (instance_exists(mp_mini) || mp_femme_due())
+    {
+        with (obj_pink)
+        {
+            if (state == "hidden")
+            {
+                appear_timer = max(appear_timer, 2);
+            }
+        }
+    }
+};
+
 // ================= FEMME SOULE =================
 global.mp_femme_step = function(arg0)
 {
@@ -87,7 +116,7 @@ global.mp_femme_step = function(arg0)
         {
             st = 0;
             t = 0;
-            wait = random_range(4, 8);
+            wait = random_range(2, 3.5);
             visits = 0;
             at = [0, 1, 2];
             good = 0;
@@ -104,7 +133,7 @@ global.mp_femme_step = function(arg0)
             if (st != 0)
             {
                 st = 0;
-                wait = 6;
+                wait = 2.5;
             }
             if (_m.mp_mini == id)
             {
@@ -688,7 +717,7 @@ global.mp_qte_step = function(arg0)
         {
             case 0:
                 wait -= _dt;
-                if (wait <= 0 && _m.mp_mini_free())
+                if (wait <= 0 && !_m.mp_femme_due() && _m.mp_mini_free())
                 {
                     var _can = _m.mp_qte_letters();
                     if (array_length(_can) < 2)
@@ -1599,6 +1628,7 @@ global.mp_amogu_pad = function()
 mp_foes_tick = function(arg0)
 {
     mp_curse_tick(arg0);
+    mp_pink_hold();
     mp_short_tick(arg0);
 };
 
