@@ -23,10 +23,12 @@ Linux, Mac and browser are new and havent been tested yet.
 - **FIND A GAME** shows every public lobby. You can also join one that already started, and you play from the next round.
 - **JOIN BY CODE** is for private lobbies. The host sets that in LOBBY SETTINGS, and the code is in the top right of the lobby.
 - If the host leaves, the next player in the list becomes the host (not for JOIN BY IP).
-- Luigi, Susie and Sans can each be picked by one person per lobby.
+- Luigi, Susie and Sans can each be picked by one person per lobby. Anybody can be a crewmate.
+- **Chat** in the lobby and on the results screen: press T or click the bubble.
+- Hold **TAB** for the map. It shows you and your teammates.
 
 ## Controller
-Plug it in and press a button. Left stick moves, A is dash or your ability, B parry, X taunt, Y vent, right stick aims or moves the cursor, RT clicks and Start pauses. The hints on screen change to match.
+Plug it in and press a button. Left stick moves, A is dash or your ability, B parry, X taunt, Y vent, right stick aims or moves the cursor, RT clicks, Start pauses and holding a stick down opens the map. The hints on screen change to match.
 
 ## Updating
 Play.bat gets the newest release and then starts the game, so you are always up to date. To only update, close the game and open Update.bat. The main menu also tells you when a new version is out.
