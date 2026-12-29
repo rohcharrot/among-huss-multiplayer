@@ -9,10 +9,13 @@ Unofficial multiplayer mod for the Among Huss demo. The original game was create
 ### Linux
 Download `among-huss-linux.tar.gz` from the same page, extract it, then run `./Play.sh` in a terminal. It is for normal 64-bit PCs. If something is missing, it tells you what to install.
 
+### Mac
+Download `among-huss-mac.tar.gz` and extract it. It needs macOS 12 or newer. The first time, open Terminal, type `bash ` with a space after it, drag `Play.command` into the window and press enter. macOS blocks downloaded apps that arent from a paid Apple developer, and this unblocks only this folder. After that you can double-click `Play.command`.
+
 ### Browser
 `among-huss-web.zip` is the browser version, for people who host it on a website. The server in the `server` folder can host it too, at `/play/`. In the browser you play with others through FIND A GAME, not JOIN BY IP.
 
-Linux and browser are new and havent been tested yet.
+Linux, Mac and browser are new and havent been tested yet.
 
 ## Multiplayer
 - **FIND A GAME** shows every public lobby. You can also join one that already started, and you play from the next round.

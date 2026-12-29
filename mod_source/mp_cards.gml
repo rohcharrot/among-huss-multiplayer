@@ -68,7 +68,29 @@ mp_card("LAVA SHOES", "if u stand still for 4 seconds", "u lose a heart", spr_cr
 mp_card("FULL POCKETS", "every amogu u grab makes u", "slower for a second", spr_amogu, spr_camel, #B464FF, 1, 3),
 mp_card("BOSS BUFFET", "every boss is", "40% stronger", spr_roaringknight, spr_burgersauce, #C83CFF, 2, 3),
 mp_card("AMOGU FLOOD", "35% more amogus", "every round", spr_amogu, spr_jellygooby, #E650FF, 2, 3),
-mp_card("SCARY VISITS", "evil scary runs past u", "every 30 seconds", spr_mp_evil, spr_eyeMAD, #FF32C8, 1, 3)];
+mp_card("SCARY VISITS", "evil scary runs past u", "every 30 seconds", spr_mp_evil, spr_eyeMAD, #FF32C8, 1, 3),
+mp_card("HOT STREAK", "combos last half a", "second longer", spr_amogu, spr_star, #FF9632, 2),
+mp_card("FRESH START", "nothing can hurt u in the first", "3 seconds of every round", spr_white, spr_portal, #A0F0FF, 2),
+mp_card("LAST CHANCE", "with only 1 heart left", "u run 15% faster", spr_heart, spr_crewmate, #FF8C8C, 2),
+mp_card("FINISH LINE", "u run 20% faster for the", "last 15 amogus", spr_yellow, spr_amogu, #FFDC64, 2),
+mp_card("VENT NAP", "3 seconds in a vent give a", "heart back, once a round", spr_vent, spr_heart, #64E6A0, 1),
+mp_card("GROUP HUG", "u run 12% faster when a", "teammate is close to u", spr_cyan, spr_white, #FFAFDC, 2),
+mp_card("EASY GAMES", "30% more time for simon", "says and quick time", spr_mp_simon, spr_mp_qte, #8CDC78, 2),
+mp_card("CUP READER", "femme soules cups", "switch 25% slower", spr_femmesoule, spr_eye, #FF96C8, 2),
+mp_card("PACK DEAL", "every 8 amogus the team grabs,", "1 more comes along", spr_amogu, spr_gooby, #FFB46E, 2),
+mp_card("QUIET DAY", "events like pepsi cat", "come 25% less often", spr_pepsicat, spr_lemonade, #96C8FF, 2),
+mp_card("PARRY PARTY", "a parry makes u 40%", "faster for 2.5 seconds", spr_taunt, spr_aura, #DCB4FF, 1),
+mp_card("BUTTERFINGERS", "combos run out", "40% faster", spr_amogu, spr_lemonsplat, #FF6E50, 1, 1),
+mp_card("BUSY DAY", "events like pepsi cat", "come 40% more often", spr_pepsicat, spr_aura, #FF5A64, 1, 1),
+mp_card("PICKY SIMON", "25% less time for simon", "says and quick time", spr_mp_simon, spr_dead, #FF6450, 1, 1),
+mp_card("FAST CUPS", "femme soules cups", "switch 25% faster", spr_femmesoule, spr_portal, #FF5082, 1, 1),
+mp_card("LONELY", "u run 15% slower when no", "teammate is close to u", spr_blue, spr_dead, #FF7878, 1, 1),
+mp_card("LAST STRETCH", "u run 20% slower for the", "last 15 amogus", spr_amogu, spr_camel, #FF3C46, 1, 2),
+mp_card("WOBBLY KNEES", "after a hit u are 40%", "slower for 3 seconds", spr_crewmate, spr_playerded, #FF4632, 1, 2),
+mp_card("SLOW HEALER", "hearts only come back", "every second round", spr_heart, spr_lemonade, #F03250, 1, 2),
+mp_card("VENT TOLL", "every vent trip costs a heart.", "it never takes ur last one", spr_vent, spr_heart, #C846FF, 1, 3),
+mp_card("SPEED LIMIT", "u run 10% slower, and combos", "dont make u faster", spr_crewmate, spr_lemonsplat, #D23CFF, 1, 3),
+mp_card("SMALL DECK", "card votes only", "show 2 cards", spr_star, spr_dead, #B450FF, 1, 3)];
 mp_evil_every = 3;
 mp_late_from = 15;
 mp_vote_stage = 0;
@@ -272,6 +294,17 @@ mp_can = function(arg0)
         case 26:
         case 32:
             return !mp_foe_banned(obj_pink);
+        case 55:
+        case 65:
+            return !mp_solo;
+        case 56:
+        case 63:
+            return !mp_foe_banned(obj_mp_simon) || !mp_foe_banned(obj_mp_qte);
+        case 57:
+        case 64:
+            return !mp_foe_banned(obj_mp_femme);
+        case 68:
+            return mp_have[15] <= 0;
         case 43:
             for (var i = 0; i < array_length(mp_deck); i++)
             {
@@ -308,7 +341,7 @@ mp_deal = function(arg0)
     }
     _can = array_shuffle(_can);
     var _out = [];
-    for (var i = 0; i < min(3, array_length(_can)); i++)
+    for (var i = 0; i < min((arg0 == 0 && mp_have[71] > 0) ? 2 : 3, array_length(_can)); i++)
     {
         _out[i] = _can[i];
     }

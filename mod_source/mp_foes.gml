@@ -155,7 +155,7 @@ global.mp_femme_step = function(arg0)
                     good = irandom(2);
                     pick = -1;
                     left = global.by_mode(4, 6, 8) + min(4, visits);
-                    long = global.by_mode(0.68, 0.54, 0.44);
+                    long = global.by_mode(0.68, 0.54, 0.44) * _m.mp_cup_time();
                     visits++;
                     audio_sound_pitch(audio_play_sound(snd_huh, 1, false), 1.5);
                 }
@@ -188,7 +188,7 @@ global.mp_femme_step = function(arg0)
                     left--;
                     sw = 0;
                     t = 0.2;
-                    long = max(0.2, long * 0.93);
+                    long = max(0.2 * _m.mp_cup_time(), long * 0.93);
                     a = irandom(2);
                     b = (a + 1 + irandom(1)) % 3;
                     audio_sound_pitch(audio_play_sound(snd_cut, 1, false, 0.5), random_range(1.2, 1.5));
@@ -514,6 +514,7 @@ global.mp_simon_step = function(arg0)
                     }
                     last = goal;
                     full = ((_far / max(60, _p.move_speed * 60)) * global.by_mode(1.7, 1.35, 1.15)) + global.by_mode(5, 3, 2);
+                    full *= _m.mp_game_time();
                     left = full;
                     st = 1;
                     t = 0;
@@ -749,7 +750,7 @@ global.mp_qte_step = function(arg0)
                 {
                     st = 2;
                     t = 0;
-                    lim = global.by_mode(1.5, 1.05, 0.8);
+                    lim = global.by_mode(1.5, 1.05, 0.8) * _m.mp_game_time();
                     left = lim + 0.35;
                 }
                 break;
@@ -773,7 +774,7 @@ global.mp_qte_step = function(arg0)
                 {
                     audio_sound_pitch(audio_play_sound(snd_ding, 1, false, 0.7), 1 + (at * 0.07));
                     at++;
-                    lim = max(global.by_mode(1.1, 0.72, 0.55), lim * 0.95);
+                    lim = max(global.by_mode(1.1, 0.72, 0.55) * _m.mp_game_time(), lim * 0.95);
                     left = lim;
                 }
                 if (at >= array_length(keys) || left <= 0)
@@ -1333,6 +1334,7 @@ mp_curse_tick = function(arg0)
         mp_still = 0;
         exit;
     }
+    mp_nap_tick(arg0);
     if (mp_have[44] > 0)
     {
         mp_hurry -= arg0;

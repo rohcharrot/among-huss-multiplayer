@@ -1,6 +1,6 @@
 // AMONG HUSS MULTIPLAYER - everything lives on obj_menu, which is persistent.
 mp_ready = true;
-mp_version = 10;
+mp_version = 11;
 mp_port = 6510;
 mp_lan_port = 6511;
 mp_max = 8;
@@ -610,7 +610,17 @@ mp_host_take = function(arg0, arg1, arg2)
         _tk.y = round(_by.py);
     }
     mp_all(_tk);
-    if (arg1 >= 0 && global.amongu > 0 && random(1) < (0.2 * mp_have[11]))
+    var _pack = false;
+    if (arg1 >= 0 && mp_have[58] > 0)
+    {
+        mp_pack++;
+        if (mp_pack >= ((mp_have[58] > 1) ? 4 : 8))
+        {
+            mp_pack = 0;
+            _pack = true;
+        }
+    }
+    if (arg1 >= 0 && global.amongu > 0 && (_pack || random(1) < (0.2 * mp_have[11])))
     {
         var _more = [];
         with (obj_amogu)

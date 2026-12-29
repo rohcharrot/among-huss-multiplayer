@@ -366,7 +366,7 @@ mp_spread = function()
 
 global.mp_no_snacks = function()
 {
-    return global.mp_on && mp_have[15] > 0;
+    return global.mp_on && (mp_have[15] > 0 || (mp_have[68] > 0 && (mp_round % 2) == 1));
 };
 
 // curse: only see whats near u

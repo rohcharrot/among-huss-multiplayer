@@ -465,6 +465,7 @@ mp_ab_tick = function(arg0)
             array_delete(mp_miss, i, 1);
         }
     }
+    mp_kr = max(100 - mp_tired, mp_kr - (arg0 * 14));
     if (mp_who() == 3 && !global.mp_down && mp_vote == undefined && mp_me_an.move <= 0)
     {
         // resting: 10% is one more dodge
@@ -570,6 +571,83 @@ mp_ab_world = function()
 };
 
 // the round thing above the counter
+// sans gets the undertale battle bar: hp is how awake he is, kr is what a dodge just cost
+mp_kr = 100;
+mp_sans_ui = function(arg0, arg1, arg2, arg3)
+{
+    // [middle x, y of the name row, size, with the buttons]
+    var _hp = 100 - round(mp_tired);
+    var _low = mp_tired > 90;
+    var _l = arg0 - (268 * arg2);
+    var _y = arg1;
+    draw_set_alpha(0.8);
+    draw_rectangle_color(_l - (12 * arg2), _y - (20 * arg2), arg0 + (280 * arg2), _y + ((arg3 ? 72 : 20) * arg2), c_black, c_black, c_black, c_black, false);
+    draw_set_alpha(1);
+    draw_set_valign(fa_middle);
+    draw_set_halign(fa_left);
+    menu_text(_l, _y, "SANS   LV " + string(mp_round), 26 * arg2, 16777215);
+    menu_text(_l + (196 * arg2), _y, "HP", 17 * arg2, 16777215);
+    var _bx = _l + (226 * arg2);
+    var _bw = 150 * arg2;
+    var _bh = 12 * arg2;
+    draw_rectangle_color(_bx, _y - _bh, _bx + _bw, _y + _bh, #C00000, #C00000, #C00000, #C00000, false);
+    if (mp_kr > _hp)
+    {
+        draw_rectangle_color(_bx, _y - _bh, _bx + (_bw * mp_kr / 100), _y + _bh, #FF00FF, #FF00FF, #FF00FF, #FF00FF, false);
+    }
+    if (_hp > 0)
+    {
+        draw_rectangle_color(_bx, _y - _bh, _bx + (_bw * _hp / 100), _y + _bh, #FFFF00, #FFFF00, #FFFF00, #FFFF00, false);
+    }
+    var _num = (mp_kr > (_hp + 0.5)) ? 16711935 : ((_low && (current_time % 400) < 200) ? 255 : 16777215);
+    menu_text(_bx + _bw + (10 * arg2), _y, "KR", 17 * arg2, (_num == 16711935) ? 16711935 : 16777215);
+    menu_text(_bx + _bw + (42 * arg2), _y, string(_hp) + " / 100", 26 * arg2, _num);
+    if (arg3)
+    {
+        var _p = obj_player;
+        var _left = _low ? 0 : (((90 - mp_tired) div 10) + 1);
+        var _names = ["DODGE", "PARRY", "TAUNT", "VENT"];
+        var _keys = [string(_left), global.key_text("parry"), global.key_text("taunt"), global.key_text("vent")];
+        var _on = [array_length(mp_miss) > 0, _p.parry_flash > 0, _p.taunt_timer > 0, _p.in_vent];
+        draw_set_halign(fa_center);
+        for (var i = 0; i < 4; i++)
+        {
+            var _x1 = _l + (i * 137 * arg2);
+            var _x2 = _x1 + (125 * arg2);
+            var _y1 = _y + (24 * arg2);
+            var _y2 = _y1 + (42 * arg2);
+            var _col = _on[i] ? #FFFF40 : ((i == 0 && _low) ? #6E6E6E : #FF7F27);
+            draw_rectangle_color(_x1, _y1, _x2, _y2, _col, _col, _col, _col, false);
+            draw_rectangle_color(_x1 + (3 * arg2), _y1 + (3 * arg2), _x2 - (3 * arg2), _y2 - (3 * arg2), c_black, c_black, c_black, c_black, false);
+            if (_on[i])
+            {
+                // the soul sits on the button like in a fight
+                var _k = (20 * arg2) / sprite_get_height(spr_boxheart);
+                draw_sprite_ext(spr_boxheart, 0, _x1 + (20 * arg2), (_y1 + _y2) / 2, _k, _k, 0, c_white, 1);
+            }
+            else
+            {
+                menu_text(_x1 + (21 * arg2), (_y1 + _y2) / 2, _keys[i], ((string_length(_keys[i]) > 2) ? 11 : 20) * arg2, _col);
+            }
+            menu_text(_x1 + (78 * arg2), (_y1 + _y2) / 2, _names[i], 25 * arg2, _col);
+        }
+    }
+    draw_set_halign(fa_left);
+    draw_set_color(c_white);
+};
+
+// his hearts are souls
+global.mp_heart_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8)
+{
+    if (global.mp_on && mp_who() == 3)
+    {
+        var _k = (sprite_get_height(arg0) / sprite_get_height(spr_boxheart)) * 0.62;
+        draw_sprite_ext(spr_boxheart, 0, arg2, arg3, arg4 * _k, arg5 * _k, arg6, arg7, arg8);
+        exit;
+    }
+    draw_sprite_ext(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8);
+};
+
 mp_ab_hud = function(arg0, arg1)
 {
     global.mp_ab_lift = 0;
@@ -594,6 +672,18 @@ mp_ab_hud = function(arg0, arg1)
         exit;
     }
     var _x = (room == BOSS) ? (arg0 - 120) : (arg0 / 2);
+    if (_w == 3)
+    {
+        if (room == BOSS)
+        {
+            mp_sans_ui(arg0 - 210, 136, 0.7, false);
+        }
+        else
+        {
+            mp_sans_ui(_x, _y - 26, 1, true);
+        }
+        exit;
+    }
     var _full = (mp_charge > 0) ? (mp_charge / mp_charge_top) : ((_w == 3) ? (mp_tired / 100) : ((_w == 1 && mp_star > 0) ? (mp_star / 5) : ((mp_cool > 0) ? (1 - (mp_cool / max(0.1, mp_cool_all))) : 1)));
     var _wait = _w != 3 && mp_cool > 0 && mp_star <= 0;
     draw_set_alpha(0.7);

@@ -99,6 +99,7 @@ mp_round_extras = function()
     mp_new_round();
     mp_cold = (mp_have[34] > 0) ? 5 : 0;
     mp_flip_wait = 14;
+    mp_napped = false;
     if (global.mp_down)
     {
         exit;
@@ -116,6 +117,10 @@ mp_round_extras = function()
             heart_shake = 1;
             audio_play_sound(snd_heart, 1, false);
             other.mp_say("BLOOD PRICE: -1 HEART");
+        }
+        if (other.mp_have[51] > 0)
+        {
+            global.mp_field_go(id, 3 * other.mp_have[51]);
         }
     }
 };
@@ -363,6 +368,87 @@ mp_flip_wait = 14;
 mp_flip_time = 0;
 mp_dash_wait = 0;
 mp_juice = 0;
+// is a living teammate close?
+mp_buddy = function(arg0)
+{
+    for (var i = 0; i < array_length(mp_list); i++)
+    {
+        var _p = mp_list[i];
+        if (_p.pid != mp_me && _p.ok && (_p.flags & 2) == 0 && point_distance(_p.px, _p.py, obj_player.x, obj_player.y) < arg0)
+        {
+            return true;
+        }
+    }
+    return false;
+};
+
+mp_wob = 0;
+mp_nap = 0;
+mp_napped = false;
+mp_pack = 0;
+global.mp_combo_long = 1.6;
+global.mp_often = 1;
+// more or less time for simon says and quick time, and how slow the cups go
+mp_game_time = function()
+{
+    return power(1.3, mp_have[56]) * power(0.75, mp_have[63]);
+};
+mp_cup_time = function()
+{
+    return power(1.25, mp_have[57]) * power(0.75, mp_have[64]);
+};
+
+global.mp_parried = function()
+{
+    if (global.mp_on && mp_have[60] > 0)
+    {
+        mp_wind = max(mp_wind, 2.5);
+    }
+};
+
+// curse: the vents arent free
+global.mp_toll = function()
+{
+    if (!global.mp_on || mp_have[69] <= 0 || global.mp_down)
+    {
+        exit;
+    }
+    if (mp_who() == 3)
+    {
+        mp_tired = max(mp_tired, min(90, mp_tired + 20));
+        exit;
+    }
+    with (obj_player)
+    {
+        if (player_health > 1)
+        {
+            player_health--;
+            other.mp_hp_old = player_health;
+            heart_shake = 1;
+            audio_play_sound(snd_heart, 1, false);
+            other.mp_say("VENT TOLL: -1 HEART");
+        }
+    }
+};
+
+mp_nap_tick = function(arg0)
+{
+    if (mp_have[54] <= 0 || mp_napped || !obj_player.in_vent)
+    {
+        mp_nap = 0;
+        exit;
+    }
+    mp_nap += arg0;
+    if (mp_nap >= 3 && obj_player.player_health < obj_player.max_health)
+    {
+        mp_napped = true;
+        obj_player.player_health++;
+        obj_player.heart_gain = 0;
+        audio_play_sound(snd_heal, 1, false);
+        mp_say("GOOD NAP: +1 HEART");
+    }
+};
+
 mp_stats = function(arg0)
 {
     var _h = mp_have;
@@ -384,6 +470,38 @@ mp_stats = function(arg0)
     {
         _run *= 1.4;
     }
+    mp_wob = max(0, mp_wob - arg0);
+    if (mp_wob > 0)
+    {
+        _run *= 0.6;
+    }
+    if (_h[70] > 0)
+    {
+        _run *= 0.9;
+    }
+    if (room == Skeld && instance_exists(obj_player) && !global.mp_arena && !global.mp_side)
+    {
+        if (obj_player.player_health == 1 && obj_player.max_health > 1)
+        {
+            _run *= (1 + (0.15 * _h[52]));
+        }
+        if (global.amongu <= 15 && global.amogu_total > 15)
+        {
+            _run *= ((1 + (0.2 * _h[53])) * power(0.8, _h[66]));
+        }
+        if (_h[55] > 0 && mp_buddy(150))
+        {
+            _run *= (1 + (0.12 * _h[55]));
+        }
+        if (_h[65] > 0 && !mp_solo && !mp_buddy(300))
+        {
+            _run *= 0.85;
+        }
+    }
+    // everything together still has to be playable
+    _run = clamp(_run, 0.4, 2);
+    global.mp_combo_long = (1.6 + (0.5 * _h[50])) * power(0.6, _h[61]);
+    global.mp_often = power(0.75, _h[59]) * power(1.4, _h[62]);
     if (global.mp_sp == 5)
     {
         _run *= 1.55;
@@ -394,6 +512,10 @@ mp_stats = function(arg0)
         {
             other.mp_wind = 3;
         }
+        if (player_health < other.mp_hp_old && other.mp_have[67] > 0 && player_health > 0)
+        {
+            other.mp_wob = 3;
+        }
         other.mp_hp_old = player_health;
         move_speed = 3.5 * _run;
         dash_speed = 7.5 * _run;
@@ -402,7 +524,7 @@ mp_stats = function(arg0)
         parry_window_time = (_h[6] > 0) ? 0.38 : 0.22;
         taunt_delay = ((_h[6] > 0) ? 0.55 : 0.8) + (_h[18] * 2);
         damage_cooldown_max = max(0.35, 1 + (0.8 * _h[23]) - (0.5 * _h[33]));
-        combo_boost_max = 0.35 + (0.2 * _h[24]);
+        combo_boost_max = (_h[70] > 0) ? 0 : (0.35 + (0.2 * _h[24]));
         max_health = max((room == BOSS) ? 2 : 1, (3 + _h[0] + ((room == BOSS) ? 1 : 0)) - _h[13]);
         if (other.mp_who() == 3)
         {
@@ -605,6 +727,9 @@ mp_ban = function(arg0)
         case obj_pink:
             _gone = [26, 32];
             break;
+        case obj_mp_femme:
+            _gone = [57, 64];
+            break;
     }
     for (var i = 0; i < array_length(_gone); i++)
     {
@@ -615,7 +740,7 @@ mp_ban = function(arg0)
 mp_grid = function(arg0, arg1, arg2)
 {
     // [x, y, wide, tall] of tile arg0
-    var _cols = 10;
+    var _cols = (mp_vote.n > 50) ? 12 : 10;
     var _rows = max(4, ceil(mp_vote.n / _cols));
     var _w = (arg1 - 60) / _cols;
     var _h = (arg2 - 190) / _rows;
@@ -1919,6 +2044,12 @@ mp_extra_reset = function()
     mp_unpause = 0;
     mp_cold = 0;
     mp_wind = 0;
+    mp_wob = 0;
+    mp_nap = 0;
+    mp_napped = false;
+    mp_pack = 0;
+    global.mp_combo_long = 1.6;
+    global.mp_often = 1;
     mp_flip_time = 0;
     mp_flip_wait = 14;
     mp_dash_wait = 0;

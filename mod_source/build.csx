@@ -370,12 +370,12 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="1.5.0";
+string rel="1.6.0";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
 Rep("menu_Create_0","\"https://gamejolt.com/games/AmongHuss/1134532\"","\"https://github.com/"+relRepo+"/releases/latest\"");
-Rep("menu_Create_0","\"NEW UPDATE IS OUT! PRESS U TO GET IT\"","((os_type == 6) ? \"NEW UPDATE! CLOSE THE GAME AND OPEN Play.sh\" : \"NEW UPDATE! CLOSE THE GAME AND OPEN Play.bat\")");
+Rep("menu_Create_0","\"NEW UPDATE IS OUT! PRESS U TO GET IT\"","((os_type == 1) ? \"NEW UPDATE! CLOSE THE GAME AND OPEN Play.command\" : ((os_type == 6) ? \"NEW UPDATE! CLOSE THE GAME AND OPEN Play.sh\" : \"NEW UPDATE! CLOSE THE GAME AND OPEN Play.bat\"))");
 Rep("menu_Create_0","return 24 + update_half();","return display_get_gui_width() - 24 - update_half();");
 Rep("menu_Create_0","update_y = 32;","update_y = 74;");
 src["menu_Other_62"]=@"if (ds_map_find_value(async_load, ""id"") != update_ask || ds_map_find_value(async_load, ""status"") != 0)
@@ -438,6 +438,13 @@ Rep("knight_Draw_64","\"press space\"","global.mp_hint(\"press space\")");
 Rep("amogu_ui_Step_0","    help_keys[3].key = global.key_text(\"vent\");","    help_keys[3].key = global.key_text(\"vent\");\n    help_keys[4].key = global.mp_pad_on ? \"START\" : \"ESC\";");
 Rep("menu_Draw_64","    toast_draw(gw, gh);\n}","    toast_draw(gw, gh);\n}\nglobal.mp_pad_draw(gw, gh);");
 Rep("player_Step_0","* global.cheat_speed * sticky;","* global.cheat_speed * sticky * global.mp_slow_me;",2);
+// newer cards
+Rep("amogu_Step_0","global.amogu_combo_time = 1.6;","global.amogu_combo_time = global.mp_combo_long;");
+Rep("amogu_ui_Draw_64","global.amogu_combo_time / 1.6","global.amogu_combo_time / global.mp_combo_long");
+Rep("player_Step_0","        parry_flash = 1;","        parry_flash = 1;\n        global.mp_parried();");
+Rep("vents_Step_0","p.in_vent = true;","p.in_vent = true;\n            global.mp_toll();");
+Rep("events_Step_0","often *= lerp(","often *= global.mp_often * lerp(");
+src["player_Draw_64"]=Get("player_Draw_64").Replace("draw_sprite_ext(spr_heart,","global.mp_heart_draw(spr_heart,");
 // reflections and speed trails of the other characters
 Rep("skeld_fx_Draw_0","global.skin_draw(x, mirror_y,","global.mp_body_mirror(id, x, mirror_y,");
 Rep("afterimage_Draw_0","if (sprite_index == spr_crewmate)","if (global.mp_trail(id))\n{\n}\nelse if (sprite_index == spr_crewmate)");
