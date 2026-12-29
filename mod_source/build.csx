@@ -364,7 +364,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="1.1.3";
+string rel="1.1.4";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
@@ -410,7 +410,8 @@ src["menu_Create_0"]+="\nglobal.mp_speed(60);\n";
 var origSrc=new HashSet<string>(src.Keys);
 // on an in-between frame nothing thinks, it only gets drawn
 foreach(var cn in Data.Code.Where(c=>c!=null && c.ParentEntry==null).Select(c=>c.Name.Content).ToList()) {
-    if(!cn.StartsWith("gml_Object_obj_")) continue;
+    // our own objects are in here too by now, still empty, and they already check mp_hold themselves
+    if(!cn.StartsWith("gml_Object_obj_") || cn.StartsWith("gml_Object_obj_mp_")) continue;
     string k=cn.Substring(15); string t0=Get(k); bool was=origSrc.Contains(k);
     bool step=System.Text.RegularExpressions.Regex.IsMatch(k,@"_Step_[012]$") && !k.StartsWith("menu_Step_");
     if(step) src[k]="if (global.mp_hold)\n{\n    exit;\n}\n"+t0;
