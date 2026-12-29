@@ -3,6 +3,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
 const PORT = Number(process.env.PORT) || 8787;
@@ -27,6 +28,9 @@ const MIME = {
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
 };
+
+const SMALL = new Set(['.html', '.js', '.css', '.wasm', '.json', '.svg']); // the game file itself is already compressed
+const zipped = new Map(); // etag+path -> gzipped file
 
 const rooms = new Map(); // id -> { id, host, guests: Map(cid -> ws), next, info }
 const perIp = new Map();
@@ -63,7 +67,27 @@ const http_ = http.createServer((req, res) => {
           res.writeHead(304, headers);
           return res.end();
         }
-        headers['content-type'] = MIME[path.extname(target).toLowerCase()] || 'application/octet-stream';
+        const ext = path.extname(target).toLowerCase();
+        headers['content-type'] = MIME[ext] || 'application/octet-stream';
+        if (SMALL.has(ext)) {
+          headers.vary = 'accept-encoding';
+          if (/\bgzip\b/.test(String(req.headers['accept-encoding'] || '')) && file.size < 20e6) {
+            const reply = (body) => {
+              res.writeHead(200, { ...headers, 'content-encoding': 'gzip', 'content-length': body.length });
+              res.end(req.method === 'HEAD' ? undefined : body);
+            };
+            const key = etag + target;
+            if (zipped.has(key)) return reply(zipped.get(key));
+            return fs.readFile(target, (readErr, raw) => {
+              if (readErr) return res.destroy();
+              zlib.gzip(raw, { level: 9 }, (zipErr, body) => {
+                if (zipErr) return res.destroy();
+                zipped.set(key, body);
+                reply(body);
+              });
+            });
+          }
+        }
         headers['content-length'] = file.size;
         res.writeHead(200, headers);
         if (req.method === 'HEAD') return res.end();

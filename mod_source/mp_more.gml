@@ -643,3 +643,258 @@ mp_more_reset = function()
     mp_k_queue = [];
     global.mp_coming_back = false;
 };
+
+// ---- results screen when a run ends ----
+mp_scores = [];
+mp_credit = -1;
+
+mp_score_get = function(arg0)
+{
+    for (var i = 0; i < array_length(mp_scores); i++)
+    {
+        if (mp_scores[i].pid == arg0)
+        {
+            return mp_scores[i];
+        }
+    }
+    var _p = mp_find(arg0);
+    var _s =
+    {
+        pid: arg0,
+        name: (_p == undefined) ? "?" : _p.name,
+        n: 0
+    };
+    array_push(mp_scores, _s);
+    return _s;
+};
+
+mp_score_add = function(arg0)
+{
+    var _s = mp_score_get(arg0);
+    _s.n += 1;
+};
+
+// host: everybody gets the same numbers. also adds the ones who got nothing
+mp_scores_pack = function()
+{
+    for (var i = 0; i < array_length(mp_list); i++)
+    {
+        if (mp_list[i].ok)
+        {
+            mp_score_get(mp_list[i].pid);
+        }
+    }
+    var _all = [];
+    for (var i = 0; i < min(array_length(mp_scores), 24); i++)
+    {
+        array_push(_all, [mp_scores[i].pid, mp_scores[i].n, mp_scores[i].name]);
+    }
+    return _all;
+};
+
+mp_scores_read = function(arg0)
+{
+    if (!is_array(arg0))
+    {
+        exit;
+    }
+    var _all = [];
+    for (var i = 0; i < min(array_length(arg0), 24); i++)
+    {
+        if (is_array(arg0[i]) && array_length(arg0[i]) >= 3)
+        {
+            array_push(_all,
+            {
+                pid: floor(mp_num(arg0[i][0], -1, -1, 100000)),
+                n: floor(mp_num(arg0[i][1], 0, 0, 1000000)),
+                name: mp_clean(string(arg0[i][2]), 12)
+            });
+        }
+    }
+    mp_scores = _all;
+};
+
+mp_results = undefined;
+
+mp_results_make = function(arg0)
+{
+    mp_scores_pack();
+    var _rank = [];
+    array_copy(_rank, 0, mp_scores, 0, array_length(mp_scores));
+    array_sort(_rank, function(arg0, arg1)
+    {
+        return arg1.n - arg0.n;
+    });
+    var _cols = [[], [], [], []];
+    for (var i = 0; i < array_length(mp_deck); i++)
+    {
+        if (mp_have[i] > 0)
+        {
+            var _k = (mp_deck[i].when == 0) ? 0 : ((mp_deck[i].when == 3) ? 2 : 1);
+            array_push(_cols[_k], [mp_deck[i].name, mp_have[i], mp_deck[i].tint]);
+        }
+    }
+    // u only get past a boss round by beating the boss
+    var _names = ["ROARING KNIGHT", "EVIL SCARY", "KING DICE", "MARIO"];
+    var _tints = [ #E6E6FF, #FF5A5A, #C878FF, #FF6E46];
+    var _beat = [0, 0, 0, 0];
+    for (var i = 1; i < arg0; i++)
+    {
+        if (mp_was_boss(i))
+        {
+            _beat[(i == 16) ? 0 : (1 + (((i - 25) div 10) % 3))] += 1;
+        }
+    }
+    for (var i = 0; i < 4; i++)
+    {
+        if (_beat[i] > 0)
+        {
+            array_push(_cols[3], [_names[i], _beat[i], _tints[i]]);
+        }
+    }
+    mp_results =
+    {
+        rank: _rank,
+        cols: _cols
+    };
+};
+
+// back to the lobby (or the menu when alone)
+mp_over_leave = function()
+{
+    if (!mp_over || wipe_on)
+    {
+        exit;
+    }
+    if (mp_solo)
+    {
+        mp_quit("");
+        exit;
+    }
+    if (mp_host)
+    {
+        // the host takes everybody back, so nobody misses the next start
+        mp_all(
+        {
+            t: "rs"
+        });
+    }
+    global.mp_on = false;
+    global.mp_client = false;
+    global.mp_down = false;
+    mp_over = false;
+    mp_cards_reset();
+    mp_phase = "lobby";
+    mp_back = true;
+    mp_pick_row = 0;
+    start_wipe("menu");
+};
+
+mp_over_tick = function()
+{
+    if (mp_over_time > 3.4 && !wipe_on && (global.tap(13) || global.click(1)))
+    {
+        blip(snd_menuclick, 1);
+        mp_over_leave();
+    }
+    else if (mp_over_time > (mp_solo ? 120 : (mp_host ? 40 : 60)))
+    {
+        mp_over_leave();
+    }
+};
+
+mp_results_draw = function(arg0, arg1)
+{
+    var _t = mp_over_time - 2.6;
+    if (_t < 0 || mp_results == undefined)
+    {
+        return false;
+    }
+    draw_set_alpha(0.75 + (0.19 * min(1, _t * 3)));
+    draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, #0A0812, #0A0812, #0A0812, #0A0812, false);
+    var _in = min(1, _t * 3);
+    draw_set_alpha(_in);
+    draw_set_halign(fa_center);
+    menu_text(arg0 / 2, arg1 * 0.075, "RESULTS", 58, 5298175);
+    var _sub = "u got to round " + string(mp_over_round);
+    if (global.killer != "")
+    {
+        _sub += ((mp_solo ? "   -   killed by " : "   -   u got killed by ") + global.killer);
+    }
+    menu_text(arg0 / 2, arg1 * 0.145, _sub, 22, 16777215);
+    // who got the most
+    var _x1 = arg0 * 0.035;
+    var _x2 = arg0 * 0.35;
+    var _y = arg1 * 0.215;
+    draw_set_halign(fa_left);
+    menu_text(_x1, _y, "MOST AMOGUS", 24, 11819775);
+    var _rank = mp_results.rank;
+    var _n = min(array_length(_rank), 10);
+    var _step = min(62, (arg1 * 0.67) / max(1, _n));
+    var _most = (_n > 0) ? max(1, _rank[0].n) : 1;
+    _y += (24 + (_step / 2));
+    var _place = 1;
+    for (var i = 0; i < _n; i++)
+    {
+        var _s = _rank[i];
+        // same amount, same place
+        if (i > 0 && _s.n < _rank[i - 1].n)
+        {
+            _place = i + 1;
+        }
+        var _show = clamp((_t * 4) - 1 - (i * 0.5), 0, 1);
+        var _tint = (_place == 1) ? #FFD23C : ((_place == 2) ? #D2DCE6 : ((_place == 3) ? #E69650 : #9696AA));
+        draw_set_alpha(_show * 0.28);
+        draw_set_color(_tint);
+        draw_rectangle(_x1, _y - (_step * 0.43), _x1 + ((_x2 - _x1) * max(0.02, (_s.n / _most) * _show)), _y + (_step * 0.43), false);
+        draw_set_alpha(_show);
+        draw_set_halign(fa_left);
+        menu_text(_x1 + 10, _y, "#" + string(_place), 24, _tint);
+        var _p = mp_find(_s.pid);
+        if (_p != undefined && sprite_exists(_p.spr))
+        {
+            gpu_set_tex_filter(true);
+            draw_sprite_ext(_p.spr, 0, _x1 + 84, _y, 0.36, 0.36, 0, c_white, _show);
+            gpu_set_tex_filter(false);
+        }
+        menu_text(_x1 + 116, _y, _s.name + ((_p == undefined) ? " (left)" : ""), 22, (_s.pid == mp_me) ? 5298175 : 16777215);
+        draw_set_halign(fa_right);
+        menu_text(_x2 - 42, _y, string(_s.n), 26, _tint);
+        mp_fit(spr_amogu, _x2 - 20, _y, 30);
+        _y += _step;
+    }
+    // what the team had
+    var _heads = ["UPGRADES", "CURSES", "GREATER CURSES", "BOSSES BEATEN"];
+    var _tints = [ #6EFF96, #FF5A5A, #D246FF, #FFD23C];
+    draw_set_halign(fa_left);
+    for (var k = 0; k < 4; k++)
+    {
+        var _x = arg0 * (0.385 + (k * 0.153));
+        var _list = mp_results.cols[k];
+        var _count = array_length(_list);
+        draw_set_alpha(clamp((_t * 4) - 1 - k, 0, 1));
+        _y = arg1 * 0.215;
+        menu_text(_x, _y, _heads[k], 20, _tints[k]);
+        draw_set_color(_tints[k]);
+        draw_rectangle(_x, _y + 16, _x + (arg0 * 0.138), _y + 18, false);
+        _y += 40;
+        if (_count == 0)
+        {
+            menu_text(_x, _y, "none", 16, 9474192);
+        }
+        var _gap = min(25, (arg1 * 0.64) / max(1, _count));
+        for (var i = 0; i < _count; i++)
+        {
+            menu_text(_x, _y, _list[i][0] + ((_list[i][1] > 1) ? (" x" + string(_list[i][1])) : ""), 15, _list[i][2]);
+            _y += _gap;
+        }
+    }
+    draw_set_halign(fa_center);
+    if (mp_over_time > 3.4)
+    {
+        draw_set_alpha(0.7 + (0.3 * sin(current_time / 250)));
+        menu_text(arg0 / 2, arg1 * 0.955, mp_solo ? "ENTER OR CLICK: BACK TO THE MENU" : (mp_host ? "ENTER OR CLICK: EVERYBODY BACK TO THE LOBBY" : "ENTER OR CLICK: BACK TO THE LOBBY"), 22, 16777215);
+    }
+    draw_set_alpha(1);
+    return true;
+};

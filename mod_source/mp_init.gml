@@ -413,6 +413,9 @@ mp_begin = function(arg0, arg1, arg2)
     mp_over = false;
     global.killer = "";
     mp_esc = false;
+    mp_scores = [];
+    mp_credit = -1;
+    mp_results = undefined;
     mp_taken = {};
     mp_cards_reset();
     mp_more_reset();
@@ -458,6 +461,7 @@ mp_finish = function(arg0)
     global.mp_voting = false;
     mp_over_time = 0;
     mp_over_round = arg0;
+    mp_results_make(arg0);
     mp_esc = false;
     audio_play_sound(snd_wall, 1, false);
 };
@@ -527,6 +531,11 @@ mp_host_take = function(arg0, arg1, arg2)
     {
         mp_gone(arg0, true);
     }
+    var _who = (arg1 >= 0) ? arg1 : mp_credit;
+    if (_who >= 0)
+    {
+        mp_score_add(_who);
+    }
     var _tk =
     {
         t: "tk",
@@ -555,7 +564,10 @@ mp_host_take = function(arg0, arg1, arg2)
         }
         if (array_length(_more) > 0)
         {
+            // the extra one counts for whoever grabbed the first
+            mp_credit = arg1;
             mp_host_take(_more[irandom(array_length(_more) - 1)], -1, true);
+            mp_credit = -1;
         }
     }
 };
@@ -1286,6 +1298,10 @@ mp_from_host = function(arg0)
             else if (global.mp_on && arg0.r == mp_round)
             {
                 global.amongu = arg0.n;
+                if (is_real(arg0.by) && arg0.by >= 0)
+                {
+                    mp_score_add(arg0.by);
+                }
                 if (arg0.by != mp_me)
                 {
                     var _p = mp_find(arg0.by);
@@ -1340,7 +1356,17 @@ mp_from_host = function(arg0)
             }
             break;
         case "over":
-            mp_finish(arg0.r);
+            if (global.mp_on && !mp_over)
+            {
+                if (variable_struct_exists(arg0, "c"))
+                {
+                    mp_scores_read(arg0.c);
+                }
+                mp_finish(arg0.r);
+            }
+            break;
+        case "rs":
+            mp_over_leave();
             break;
     }
 };
@@ -1591,23 +1617,7 @@ mp_tick = function()
         {
             damage_cooldown = max(damage_cooldown, 1);
         }
-        if (mp_over_time > 5 && !wipe_on)
-        {
-            if (mp_solo)
-            {
-                mp_quit("");
-                exit;
-            }
-            global.mp_on = false;
-            global.mp_client = false;
-            global.mp_down = false;
-            mp_over = false;
-            mp_cards_reset();
-            mp_phase = "lobby";
-            mp_back = true;
-            mp_pick_row = 0;
-            start_wipe("menu");
-        }
+        mp_over_tick();
         exit;
     }
     mp_pause_keys();
@@ -1767,7 +1777,8 @@ mp_tick = function()
             mp_all(
             {
                 t: "over",
-                r: mp_round
+                r: mp_round,
+                c: mp_scores_pack()
             });
             mp_finish(mp_round);
         }
@@ -2366,7 +2377,11 @@ mp_hud = function(arg0, arg1)
         menu_text(arg0 / 2, arg1 * 0.2, mp_note, 32, 5298175);
         draw_set_alpha(1);
     }
-    if (mp_over)
+    if (mp_over && mp_results_draw(arg0, arg1))
+    {
+        draw_set_halign(fa_center);
+    }
+    else if (mp_over)
     {
         draw_set_alpha(0.75 * min(1, mp_over_time * 2));
         draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, c_black, c_black, c_black, c_black, false);

@@ -1,0 +1,48 @@
+    <style>
+      html, body { overflow: hidden; background: #06060f; }
+      .output-container, div.loading { display: none !important; }
+      #hl { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #06060f; color: #fff; font-family: "Lucida Console", Monaco, monospace; text-align: center; transition: opacity .4s; }
+      #hl.bye { opacity: 0; pointer-events: none; }
+      #hl h1 { margin: 0; font-size: clamp(30px, 6vw, 64px); letter-spacing: 4px; }
+      #hl h2 { margin: 0 0 18px; font-size: clamp(12px, 2vw, 20px); color: #ffcc33; }
+      #hlbox { width: min(560px, 80vw); height: 26px; border: 3px solid #fff; padding: 3px; box-sizing: border-box; }
+      #hlbar { width: 0; height: 100%; background: #c51111; transition: width .15s linear; }
+      #hltext { min-height: 1.4em; font-size: 15px; color: #c8c8d8; max-width: 80vw; }
+    </style>
+    <div id="hl">
+      <h1>AMONG HUSS</h1>
+      <h2>IF IT WAS ACTUALLY GOOD</h2>
+      <div id="hlbox" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div id="hlbar"></div></div>
+      <div id="hltext">starting...</div>
+    </div>
+    <script>
+      // the engine prints how much of the game it has, so the bar just reads that
+      var hussLoad = {
+        done: false,
+        set: function (part, text) {
+          var p = Math.max(0, Math.min(100, Math.round(part * 100)));
+          document.getElementById("hlbar").style.width = p + "%";
+          document.getElementById("hlbox").setAttribute("aria-valuenow", p);
+          document.getElementById("hltext").textContent = text;
+        },
+        line: function (text) {
+          if (hussLoad.done) return;
+          text = String(text);
+          var m = text.match(/loaded \d+% \((\d+) of (\d+)\)/);
+          if (m && Number(m[2]) > 0) {
+            var part = m[1] / m[2];
+            hussLoad.set(0.05 + part * 0.9, part >= 1 ? "almost done..." : Math.floor(part * 100) + "%  -  " + (m[1] / 1e6).toFixed(1) + " of " + (m[2] / 1e6).toFixed(1) + " MB");
+          } else if (text.indexOf("Entering main loop") >= 0) {
+            hussLoad.done = true;
+            hussLoad.set(1, "");
+            document.getElementById("hl").classList.add("bye");
+            setTimeout(function () { document.getElementById("hl").remove(); }, 600);
+          }
+        },
+        fail: function () {
+          if (!hussLoad.done) document.getElementById("hltext").textContent = "it didnt load :( refresh the page to try again";
+        }
+      };
+      window.addEventListener("error", hussLoad.fail);
+      window.addEventListener("unhandledrejection", hussLoad.fail);
+    </script>
