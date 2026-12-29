@@ -117,7 +117,7 @@ global.amogu_for_round = function(arg0)
 {
     // mira is a lot bigger, so it gets a lot more
     var _all = global.mp_amogu_all;
-    var _n = round(lerp(min((global.mp_map == 1) ? 125 : 80, _all), _all, clamp((arg0 - 1) / 8, 0, 1)));
+    var _n = round(lerp(min(global.mp_map_few[global.mp_map], _all), _all, clamp((arg0 - 1) / 8, 0, 1)));
     if (!global.mp_on)
     {
         return _n;

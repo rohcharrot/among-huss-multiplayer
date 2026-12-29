@@ -173,9 +173,11 @@ global.mp_pad_poll = function()
     var _r = global.mp_pad_raw();
     var _rx = device_mouse_x_to_gui(0);
     var _ry = device_mouse_y_to_gui(0);
-    if (os_type == 24 && global.mp_pad >= 0 && !global.mp_phone && string_pos("HussTouch", gamepad_get_description(global.mp_pad)) > 0)
+    if (os_type == 24 && !global.mp_phone && _r != undefined && _r[0][4] && _r[0][5] && _r[0][10] && _r[0][11])
     {
+        // the page of a phone holds these 4 until we answer
         global.mp_phone = true;
+        _r = undefined;
     }
     if (global.mp_phone && _r == undefined)
     {
@@ -339,6 +341,10 @@ global.mp_pad_keys = function(arg0, arg1)
         {
             global.mp_btn(2, 67);
         }
+        else if (!mp_chat_on && mp_chat_can())
+        {
+            global.mp_btn(3, 84);
+        }
         if (instance_exists(obj_uded))
         {
             global.mp_btn(0, 82);
@@ -442,6 +448,8 @@ global.mp_pad_keys = function(arg0, arg1)
     }
     global.mp_btn(1, _k.parry);
     global.mp_btn(2, _k.taunt);
+    global.mp_btn(10, 9);
+    global.mp_btn(11, 9);
     if (!global.mp_down)
     {
         global.mp_btn(3, _k.vent);
@@ -548,7 +556,7 @@ global.mp_hint = function(arg0)
         return arg0;
     }
     var _t = arg0;
-    var _swap = ["HOLD RIGHT CLICK: SHOOT", "R STICK: AIM   HOLD RT: SHOOT", "W OR SPACE", "A", "ARROWS OR MOUSE", "STICK", "ENTER OR CLICK THE PICTURE", "A OR RT ON THE PICTURE", "RIGHT CLICK", "LT", "MOUSE: DRAW", "R STICK + RT: DRAW", "ARROWS", "STICK", "ENTER", "A", "ESC", "B", "WASD", "STICK", "W/S", "STICK", "A/D", "STICK", "Q/E", "LB/RB", "SPACE", "A", "press space", "press A", "Z: UNDO", "X: UNDO", "S: GO DOWN", "DOWN: GO DOWN", "D: DISCORD", "RIGHT: DISCORD", "P: KEEP", "START: KEEP"];
+    var _swap = ["HOLD RIGHT CLICK: SHOOT", "R STICK: AIM   HOLD RT: SHOOT", "W OR SPACE", "A", "ARROWS OR MOUSE", "STICK", "ENTER OR CLICK THE PICTURE", "A OR RT ON THE PICTURE", "RIGHT CLICK", "LT", "MOUSE: DRAW", "R STICK + RT: DRAW", "ARROWS", "STICK", "ENTER", "A", "ESC", "B", "WASD", "STICK", "W/S", "STICK", "A/D", "STICK", "Q/E", "LB/RB", "SPACE", "A", "press space", "press A", "Z: UNDO", "X: UNDO", "S: GO DOWN", "DOWN: GO DOWN", "D: DISCORD", "RIGHT: DISCORD", "P: KEEP", "START: KEEP", "T: CHAT", "Y: CHAT"];
     for (var i = 0; i < array_length(_swap); i += 2)
     {
         if (string_pos(_swap[i], _t) > 0)

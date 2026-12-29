@@ -1316,7 +1316,7 @@ mp_new_round = function()
 {
     var _all = max(1, global.amogu_total);
     mp_hurry = 40 + ((_all * 0.8) / (1 + (0.4 * (mp_count() - 1))));
-    if (global.mp_map == 1)
+    if (global.mp_map != 0)
     {
         mp_hurry *= 1.25;
     }
@@ -1493,7 +1493,7 @@ mp_map_walls = function()
     {
         instance_destroy();
     }
-    var _all = (global.mp_map == 1) ? mp_mira_walls : mp_skeld_walls;
+    var _all = (global.mp_map == 2) ? mp_polus_walls : ((global.mp_map == 1) ? mp_mira_walls : mp_skeld_walls);
     var _z = global.mp_zoom;
     for (var i = 0; i < array_length(_all); i++)
     {
@@ -1510,7 +1510,7 @@ mp_map_back = function()
     var _bg = layer_background_get_id("Background");
     if (_bg != -1)
     {
-        layer_background_alpha(_bg, (global.mp_map == 1) ? 0 : 1);
+        layer_background_alpha(_bg, (global.mp_map != 0) ? 0 : 1);
         layer_background_xscale(_bg, global.mp_zoom);
         layer_background_yscale(_bg, global.mp_zoom);
     }
@@ -1528,17 +1528,16 @@ mp_map_now = function(arg0)
     var _grow = _z / global.mp_zoom;
     global.mp_map = arg0;
     global.mp_zoom = _z;
-    var _size = ((arg0 == 1) ? mp_mira_zoom : 1) * _z;
-    room_width = ceil(1366 * _size);
-    room_height = ceil(768 * _size);
+    room_width = ceil(mp_map_wide[arg0] * _z);
+    room_height = ceil(mp_map_tall[arg0] * _z);
     mp_map_walls();
     mp_map_back();
     if (_new)
     {
         // the skeld has fewer amogu spots than mira
-        global.mp_amogu_all = (arg0 == 1) ? 190 : 172;
-        obj_player.x = ((arg0 == 1) ? mp_mira_start[0] : 668) * _z;
-        obj_player.y = ((arg0 == 1) ? mp_mira_start[1] : 173) * _z;
+        global.mp_amogu_all = mp_map_many[arg0];
+        obj_player.x = mp_map_from[arg0][0] * _z;
+        obj_player.y = mp_map_from[arg0][1] * _z;
     }
     else
     {
@@ -1613,7 +1612,7 @@ global.mp_gooby_spot = function()
 
 global.mp_gooby_time = function()
 {
-    return ((global.mp_map == 1) ? 1.5 : 1) * global.mp_zoom;
+    return global.mp_map_slow[global.mp_map] * global.mp_zoom;
 };
 
 // runs once at the start of the room: more amogus than the room has

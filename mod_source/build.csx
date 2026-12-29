@@ -35,7 +35,7 @@ else
 " + (test ? "var _t0 = get_timer();\nmp_tick();\nvar _t1 = get_timer() - _t0;\n"+R("test.gml")+"\nif (global.mp_on)\n{\n    tus += _t1;\n    tusn++;\n}" : "mp_tick();"));
 Rep("menu_Step_0","if (mode == \"custom\")\n{","if (mode == \"mp\")\n{\n    mp_update(dt);\n    exit;\n}\nif (mode == \"custom\")\n{");
 Rep("menu_Step_0","        pause_game();","        if (global.mp_on)\n        {\n            mp_esc = !mp_esc && !mp_over;\n        }\n        else\n        {\n            pause_game();\n        }");
-Rep("menu_Step_0","[0, 1, 4, 5, 2, 3], selected","[0, 0, 4, 5, 2, 3], selected");
+Rep("menu_Step_0","[0, 1, 4, 5, 2, 3], selected","[0, 6, 4, 5, 2, 3], selected");
 Rep("menu_Draw_64","else if (mode == \"custom\")\n{","else if (mode == \"mp\")\n{\n    mp_draw(gw, gh);\n}\nelse if (mode == \"custom\")\n{");
 Rep("menu_Draw_64","mode != \"custom\" &&","mode != \"custom\" && mode != \"mp\" &&");
 Rep("menu_Draw_64","(selected == 1 && knight_state < 2)","(false)");
@@ -111,7 +111,7 @@ Rep("menu_Create_0","custom_color((_row + 1) % 18);","custom_color((_row + 1) % 
 Rep("menu_Create_0","custom_color((_row + 17) % 18);","custom_color((_row + 18) % 19);",1);
 Rep("menu_Create_0","custom_color((_row + 6) % 18);","custom_color((_row + 6) % 19);",1);
 Rep("menu_Create_0","custom_color((_row + 12) % 18);","custom_color((_row + 13) % 19);",1);
-Rep("skeld_fx_Draw_73","    var scan = frac(fx_time * 0.35);","    var skeld_only = global.mp_map != 1 && global.mp_zoom == 1;\n    var scan = frac(fx_time * 0.35);");
+Rep("skeld_fx_Draw_73","    var scan = frac(fx_time * 0.35);","    var skeld_only = global.mp_map == 0 && global.mp_zoom == 1;\n    var scan = frac(fx_time * 0.35);");
 Rep("skeld_fx_Draw_73","sin(pi * scan) * 0.8)","sin(pi * scan) * 0.8 * skeld_only)");
 Rep("skeld_fx_Draw_73","for (var i = 0; i < 3; i++)\n    {\n        var ring","for (var i = 0; i < (3 * skeld_only); i++)\n    {\n        var ring");
 Rep("skeld_fx_Draw_73","for (var i = 0; i < 4; i++)\n    {\n        var climb","for (var i = 0; i < (4 * skeld_only); i++)\n    {\n        var climb");
@@ -123,7 +123,7 @@ Rep("skeld_fx_Step_0","px: 1450,","px: room_width + 84,");
 Rep("skeld_fx_Step_0","random_range(660, 760)","random_range(room_height - 108, room_height - 8)");
 Rep("skeld_fx_Step_0","px: random_range(100, 1500),","px: random_range(100, room_width + 134),");
 Rep("skeld_fx_Step_0","py: random(740),","py: random(room_height - 28),");
-Rep("menu_Create_0","global.find_spots = function()\n{","global.find_spots = function()\n{\n    if (global.mp_map == 1 || global.mp_zoom != 1)\n    {\n        global.mp_mira_find();\n        exit;\n    }");
+Rep("menu_Create_0","global.find_spots = function()\n{","global.find_spots = function()\n{\n    if (global.mp_map != 0 || global.mp_zoom != 1)\n    {\n        global.mp_mira_find();\n        exit;\n    }");
 src["vents_Create_0"]=Get("vents_Create_0")+"\nglobal.mp_map_vents(id);\n";
 Rep("skeld_fx_Step_0","if (irandom(110) == 0)","if (irandom(110) == 0 && global.mp_map == 0 && global.mp_zoom == 1)");
 Rep("camera_Step_0","    if (room == Skeld)\n    {","    if (global.mp_side)\n    {\n        target_x = 6600 - (camera_get_view_width(cam) / 2);\n        target_y = 900 - (camera_get_view_height(cam) / 2);\n    }\n    else if (room == Skeld)\n    {");
@@ -323,6 +323,16 @@ MagickImage Trim(string f,int border=0){ var im=new MagickImage(Path.Combine(dir
 foreach(var sn in new[]{"snd_evilscary","snd_husk","snd_kd_intro","snd_kd_death","snd_kd_go1","snd_kd_go2","snd_kd_go3","snd_kd_laugh1","snd_kd_laugh2","snd_kd_laugh3","snd_kd_laugh4","snd_m_jump","snd_m_stomp","snd_m_bump","snd_m_hurt","snd_m_grow","snd_m_fire","snd_m_dead"}) { var hs=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,sn+".ogg")) }; Data.EmbeddedAudio.Add(hs); var like=Data.Sounds.ByName("snd_huh");
   Data.Sounds.Add(new UndertaleSound(){ Name=Data.Strings.MakeString(sn), Type=Data.Strings.MakeString(".ogg"), File=Data.Strings.MakeString(sn+".ogg"), Flags=UndertaleSound.AudioEntryFlags.IsCompressed|UndertaleSound.AudioEntryFlags.Regular, Volume=0.8f, Pitch=like.Pitch, Effects=0, AudioFile=hs, AudioID=Data.EmbeddedAudio.Count-1, AudioGroup=like.AudioGroup, GroupID=like.GroupID }); }
 
+// ---- polus, minimaps, chat and the multiplayer tab picture ----
+{ using var po=new MagickImage(Path.Combine(dir,"polus_full.png")); var pp=new MagickImage(MagickColors.Transparent,4096,2048); pp.Composite(po,2,2,CompositeOperator.Copy); var pt=AddPage(pp); AddSpr("spr_mp_polus",2880,1992,0,0,pt,new List<(int x,int y)>{(2,2)});
+  using var ar=new MagickImage(Path.Combine(dir,"page17.png")); var ap=new MagickImage(MagickColors.Transparent,2048,2048); ap.Composite(ar,0,0,CompositeOperator.Copy); var at=AddPage(ap);
+  void One(string n,int w,int h,int ox,int oy,int x,int y)=>AddSpr(n,w,h,ox,oy,at,new List<(int x,int y)>{(x,y)});
+  One("spr_mp_mm0",1000,572,0,0,2,2); One("spr_mp_mm1",1000,723,0,0,1006,2); One("spr_mp_mm2",1000,691,0,0,2,730);
+  One("spr_mp_tablet",856,581,0,0,1006,730); One("spr_mp_panel",700,496,0,0,2,1430); One("spr_mp_say",552,62,0,0,2,1935); One("spr_mp_input",606,54,0,0,560,1935);
+  One("spr_mp_send",40,40,20,20,1715,1845); One("spr_mp_bubble",55,59,27,29,1760,1845); One("spr_mp_x",65,65,32,32,1822,1845); One("spr_mp_mapicon",65,65,32,32,1892,1845);
+  One("spr_mp_disc",495,495,247,247,710,1430); One("spr_mp_discring",501,501,250,250,1210,1430); One("spr_mp_orange",178,206,89,206,1715,1430); One("spr_mp_green",184,191,92,191,1715,1640);
+  AddSpr("spr_mp_head",55,46,27,23,at,new List<(int x,int y)>{(1180,1935),(1240,1935),(1300,1935),(1360,1935)}); }
+
 // ---- characters, their powers and spectating ----
 { using var cs=new MagickImage(Path.Combine(dir,"chars.png")); var cg=new MagickImage(MagickColors.Transparent,1024,1024); cg.Composite(cs,0,0,CompositeOperator.Copy); var ct=AddPage(cg);
   List<(int x,int y)> Row(int n,int step,int y){ var l=new List<(int x,int y)>(); for(int i=0;i<n;i++) l.Add((2+i*step,y)); return l; }
@@ -343,7 +353,7 @@ string gen; using(var tw=new TextureWorker()){ IMagickImage<byte> G(string n)=>t
 var o=new UndertaleGameObject(){ Name=Data.Strings.MakeString("obj_mp_remote"), Visible=true };
 Data.GameObjects.Add(o);
 foreach(var on in new[]{"obj_mp_husk","obj_mp_boss","obj_mp_femme","obj_mp_simon","obj_mp_qte"}) Data.GameObjects.Add(new UndertaleGameObject(){ Name=Data.Strings.MakeString(on), Visible=true });
-foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+R("mp_look.gml")+R("mp_chars.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
+foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
 var g=new CodeImportGroup(Data);
 g.QueueReplace("gml_Object_obj_mp_remote_Create_0",R("remote_Create.gml"));
 g.QueueReplace("gml_Object_obj_mp_remote_Step_0","if (!global.mp_hold)\n{\n    "+R("remote_Step.gml")+"\n}");
@@ -355,7 +365,7 @@ g.QueueReplace("gml_Object_obj_mp_simon_Step_0","if (!global.mp_hold)\n{\n    gl
 g.QueueReplace("gml_Object_obj_mp_qte_Step_0","if (!global.mp_hold)\n{\n    global.mp_qte_step(id);\n}");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_0","global.mp_b_floor();");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_73","global.mp_b_draw();");
-g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml")+R("mp_chars.gml"));
+g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("polus_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml"));
 g.QueueReplace("gml_Object_obj_menu_Other_68","if (variable_instance_exists(id, \"mp_ready\"))\n{\n    mp_async(async_load);\n}");
 // browser: the canvas can be any size, but this is always drawn in the size the game started with
 Rep("menu_Draw_77","var _spot = application_get_position();","var _spot = application_get_position();\nif (os_type == 24)\n{\n    var _pm = matrix_get(matrix_projection);\n    if (_pm[0] != 0 && _pm[5] != 0)\n    {\n        _spot = [0, 0, abs(2 / _pm[0]), abs(2 / _pm[5])];\n    }\n}");
@@ -372,7 +382,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="1.6.2";
+string rel="1.7.0";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
@@ -439,6 +449,15 @@ Rep("menu_Create_0","\"A/D: COLOR   MOUSE: DRAW   RIGHT CLICK: ERASE   Z: UNDO  
 Rep("menu_Create_0","\"WASD: LOOK AROUND   Q/E: TABS   ENTER: \" + ((info_tab == 5) ? \"PLAY OR PAUSE\" : \"POKE\") + \"   ESC: BACK\"","global.mp_hint(\"WASD: LOOK AROUND   Q/E: TABS   ENTER: \" + ((info_tab == 5) ? \"PLAY OR PAUSE\" : \"POKE\") + \"   ESC: BACK\")");
 Rep("knight_Draw_64","\"press space\"","global.mp_hint(\"press space\")");
 Rep("amogu_ui_Step_0","    help_keys[3].key = global.key_text(\"vent\");","    help_keys[3].key = global.key_text(\"vent\");\n    help_keys[4].key = global.mp_pad_on ? \"START\" : \"ESC\";");
+// the MULTIPLAYER tab has its own color and picture
+Rep("menu_Create_0","themes = [14776340, 2953948, 688865, 13118845, 7905295, 9193195];","themes = [14776340, 2953948, 688865, 13118845, 7905295, 9193195, 3713864];");
+Rep("menu_Draw_64","    if (theme == 0)\n    {\n        sound_ring(art_x, gh * 0.39, 255, 0, accent);","    if (theme == 6)\n    {\n        mp_tab_art(art_x, art_y, hop, arrive);\n    }\n    else if (theme == 0)\n    {\n        sound_ring(art_x, gh * 0.39, 255, 0, accent);");
+Rep("menu_Draw_64","\"read this pls\", \"get that drip\"]","\"read this pls\", \"get that drip\", \"bring friends\"]");
+Rep("menu_Draw_64","[1235, 1215, 1215, 1190, 1195, 1225]","[1235, 1215, 1215, 1190, 1195, 1225, 1215]");
+Rep("menu_Draw_64","[640, 655, 135, 118, 636, 118]","[640, 655, 135, 118, 636, 118, 128]");
+Rep("menu_Draw_64","[1125, 1120, 1200, 1135, 1085, 1105]","[1125, 1120, 1200, 1135, 1085, 1105, 1150]");
+Rep("menu_Draw_64","[575, 560, 330, 235, 520, 232]","[575, 560, 330, 235, 520, 232, 222]");
+Rep("menu_Draw_64","    mp_hud(gw, gh);\n}","    mp_hud(gw, gh);\n}\nif (variable_instance_exists(id, \"mp_ready\"))\n{\n    mp_mm_draw(gw, gh);\n}");
 Rep("menu_Draw_64","    toast_draw(gw, gh);\n}","    toast_draw(gw, gh);\n}\nglobal.mp_pad_draw(gw, gh);");
 Rep("player_Step_0","* global.cheat_speed * sticky;","* global.cheat_speed * sticky * global.mp_slow_me;",2);
 // newer cards

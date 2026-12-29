@@ -24,7 +24,8 @@
       <div class="b s" id="htL1" style="right: 34vmin; bottom: 26vmin">&lt;</div>
       <div class="b s" id="htR1" style="right: 22vmin; bottom: 26vmin">&gt;</div>
       <div class="b s" id="htBack" style="left: 3vmin; bottom: 3vmin">BACK</div>
-      <div class="b s" id="htEsc" style="left: 50%; top: 1vmin; transform: translateX(-50%)">MENU</div>
+      <div class="b s" id="htMap" style="left: 50%; top: 1vmin; transform: translateX(30%)">MAP</div>
+      <div class="b s" id="htEsc" style="left: 50%; top: 1vmin; transform: translateX(-90%)">MENU</div>
       <input id="httype" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Type here">
     </div>
     <div id="htturn">turn ur phone sideways</div>
@@ -36,9 +37,15 @@
         var on = false, state = "menu", real = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : function () { return []; };
         var press = function (n, down) { pad.buttons[n].pressed = pad.buttons[n].touched = down; pad.buttons[n].value = down ? 1 : 0; };
 
+        // how the game knows this is a phone and not a real controller: 4 buttons at once, until it answers
+        var known = false, asking = 0, turn = false;
+        function hello(down) { [4, 5, 10, 11].forEach(function (n) { press(n, down); }); }
+
         function start() {
           if (on) return;
           on = true;
+          // again and again, because the game misses buttons that were down before it looked
+          if (!known && !asking) asking = setInterval(function () { if (known) clearInterval(asking); else hello(turn = !turn); }, 150);
           $("ht").classList.add("on");
           navigator.getGamepads = function () { pad.timestamp = performance.now(); return [pad, null, null, null]; };
           var e = new Event("gamepadconnected");
@@ -108,7 +115,7 @@
         function show() {
           var s = state.split("|"), k = s[0], play = k === "play";
           var a = play ? ["DASH", "STAR", "HOLD + AIM", ""][Number(s[1])] || "" : "JUMP";
-          var vis = { htjoy: k !== "menu" && k !== "type", htA: (play && a) || k === "jump" || k === "guns", htB: play, htX: play, htY: play || k === "ghost", htR: k === "guns", htL1: k === "ghost", htR1: k === "ghost", htBack: k === "menu" || k === "type", htEsc: k !== "menu" && k !== "type", httype: k === "type" };
+          var vis = { htjoy: k !== "menu" && k !== "type", htA: (play && a) || k === "jump" || k === "guns", htB: play, htX: play, htY: play || k === "ghost", htR: k === "guns", htL1: k === "ghost", htR1: k === "ghost", htBack: k === "menu" || k === "type", htMap: k === "play" || k === "ghost", htEsc: k !== "menu" && k !== "type", httype: k === "type" };
           for (var id in vis) $(id).style.display = vis[id] ? (id === "htjoy" || id === "httype" ? "block" : "flex") : "none";
           $("htA").lastElementChild.textContent = a;
           $("htB").lastElementChild.textContent = "PARRY";
@@ -143,7 +150,7 @@
         }
 
         button("htA", 0, true); button("htB", 1); button("htX", 2); button("htY", 3); button("htR", 7, true);
-        button("htL1", 4); button("htR1", 5); button("htBack", 1); button("htEsc", 8);
+        button("htL1", 4); button("htR1", 5); button("htBack", 1); button("htEsc", 8); button("htMap", 10);
         var rest = joy();
         window.addEventListener("resize", rest);
         ["keydown", "keyup", "keypress"].forEach(function (t) { $("httype").addEventListener(t, function (e) { e.stopPropagation(); if (e.key === "Enter") this.blur(); }); });
@@ -162,6 +169,6 @@
         });
         if (matchMedia("(pointer: coarse)").matches && navigator.maxTouchPoints > 0) start();
 
-        return { line: function (t) { t = String(t); var i = t.lastIndexOf("HUSSUI|"), j = t.indexOf("|HUSSEND", i); if (i >= 0 && j > i) { state = t.slice(i + 7, j); show(); } } };
+        return { line: function (t) { t = String(t); var i = t.lastIndexOf("HUSSUI|"), j = t.indexOf("|HUSSEND", i); if (i >= 0 && j > i) { if (!known) { known = true; hello(false); } state = t.slice(i + 7, j); show(); } } };
       })();
     </script>

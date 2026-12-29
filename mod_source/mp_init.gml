@@ -1,6 +1,6 @@
 // AMONG HUSS MULTIPLAYER - everything lives on obj_menu, which is persistent.
 mp_ready = true;
-mp_version = 11;
+mp_version = 12;
 mp_port = 6510;
 mp_lan_port = 6511;
 mp_max = 8;
@@ -349,6 +349,7 @@ mp_quit = function(arg0)
         mp_sock = -1;
     }
     mp_close();
+    mp_chat_reset();
     mp_msg = arg0;
     mp_msg_time = (arg0 == "") ? 0 : 7;
     mp_pick_row = 0;
@@ -734,7 +735,7 @@ global.mp_round_begin = function(arg0)
     {
         mp_seed_now = irandom(1000000000);
     }
-    mp_map_now(mp_host ? mp_map_pick(arg0) : floor(mp_num(mp_next.w, 0, 0, 1)));
+    mp_map_now(mp_host ? mp_map_pick(arg0) : floor(mp_num(mp_next.w, 0, 0, array_length(mp_map_names) - 1)));
     if (!mp_host)
     {
         mp_seed_now = mp_next.s;
@@ -1195,6 +1196,9 @@ mp_from_client = function(arg0, arg1)
             arg0.side = (mp_num(arg1.s, 1, -1, 1) < 0) ? -1 : 1;
             arg0.seen = true;
             break;
+        case "ct":
+            mp_chat_heard(arg0, arg1);
+            break;
         case "ch":
             if (arg0.ok && (mp_phase == "lobby" || arg0.wait))
             {
@@ -1274,6 +1278,9 @@ mp_from_host = function(arg0)
             mp_pick_row = 0;
             blip(snd_ding, 1);
             break;
+        case "ct":
+            mp_chat_add(floor(mp_num(arg0.i, -1, -1, 100000)), arg0.n, mp_num(arg0.c, 0, 0, 99), mp_num(arg0.w, 0, 0, 3), arg0.m);
+            break;
         case "no":
             mp_quit(mp_clean(arg0.m, 60));
             break;
@@ -1323,7 +1330,7 @@ mp_from_host = function(arg0)
         case "go":
             if (mp_phase == "lobby")
             {
-                mp_begin(arg0.s, floor(mp_num(arg0.m, 1, 0, 2)), floor(mp_num(arg0.w, 0, 0, 1)));
+                mp_begin(arg0.s, floor(mp_num(arg0.m, 1, 0, 2)), floor(mp_num(arg0.w, 0, 0, array_length(mp_map_names) - 1)));
             }
             break;
         case "st":
@@ -2268,6 +2275,12 @@ mp_update = function(arg0)
         mp_maps_update(arg0);
         exit;
     }
+    if (mp_phase == "lobby" && mp_chat_update(arg0))
+    {
+        // writing or reading the chat, the lobby waits
+        mp_time += arg0;
+        exit;
+    }
     mp_time += arg0;
     press_time += arg0;
     if (mp_phase == "off" && mp_listen < 0 && (mp_tick_n % 60) == 0)
@@ -2547,8 +2560,12 @@ mp_draw = function(arg0, arg1)
         menu_text(66, arg1 * ((mp_phase == "lobby") ? 0.965 : 0.93), mp_note, 28, 5298175);
     }
     draw_set_halign(fa_right);
-    menu_text(arg0 - 30, arg1 - 26, global.mp_hint("ARROWS: MOVE   ENTER: PICK   ESC: " + ((mp_phase == "off") ? "BACK" : "LEAVE")), 20, 14997463);
+    menu_text(arg0 - 30, arg1 - 26, global.mp_hint("ARROWS: MOVE   ENTER: PICK   " + ((mp_phase == "lobby") ? "T: CHAT   " : "") + "ESC: " + ((mp_phase == "off") ? "BACK" : "LEAVE")), 20, 14997463);
     draw_set_halign(fa_left);
+    if (mp_phase == "lobby")
+    {
+        mp_chat_draw(arg0, arg1);
+    }
 };
 
 mp_mode_names = ["BABY MODE", "NORMAL MODE", "LUNATIC MODE"];

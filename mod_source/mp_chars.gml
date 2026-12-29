@@ -1060,7 +1060,7 @@ mp_ch_draw = function(arg0, arg1)
         }
         else
         {
-            menu_text(_x, _low, global.mp_hint(mp_char_info[i][0]), 19, 14141640);
+            menu_text(_x, _low, (i == 0 && !_s.solo) ? "ALWAYS FREE, ANYBODY CAN" : global.mp_hint(mp_char_info[i][0]), 19, 14141640);
             menu_text(_x, _low + 24, global.mp_hint(mp_char_info[i][1]), 19, 14141640);
         }
     }
@@ -1098,8 +1098,8 @@ mp_ghost_home = function(arg0, arg1)
         }
         else
         {
-            x = ((global.mp_map == 1) ? other.mp_mira_start[0] : 668) * global.mp_zoom;
-            y = ((global.mp_map == 1) ? other.mp_mira_start[1] : 173) * global.mp_zoom;
+            x = other.mp_map_from[global.mp_map][0] * global.mp_zoom;
+            y = other.mp_map_from[global.mp_map][1] * global.mp_zoom;
         }
         other.mp_look_at(x, y);
     }
@@ -1209,8 +1209,10 @@ mp_spec_tick = function()
             blip(snd_menuclick, 1.1);
         }
     }
-    if (global.tap(9))
+    // a short press follows somebody, holding it opens the map
+    if (mp_mm_short)
     {
+        mp_mm_short = false;
         mp_spec_on = true;
         mp_spec_next(1);
         blip(snd_menuclick, 1);
@@ -1279,10 +1281,9 @@ mp_spec_draw = function()
     draw_sprite_ext(spr_mp_haunt, 1, _x + 278, _y + 62, 1, 1, 0, _free ? c_white : #8C8C8C, 1);
     gpu_set_tex_filter(false);
     // close button
-    draw_circle_color(_x, _y + 14, 25, #37464B, #37464B, false);
-    draw_circle_color(_x, _y + 14, 21, c_white, #DCDCDC, false);
-    draw_line_width_color(_x - 10, _y + 4, _x + 10, _y + 24, 5, #323232, #323232);
-    draw_line_width_color(_x + 10, _y + 4, _x - 10, _y + 24, 5, #323232, #323232);
+    gpu_set_tex_filter(true);
+    draw_sprite_ext(spr_mp_x, 0, _x, _y + 14, 0.8, 0.8, 0, c_white, 1);
+    gpu_set_tex_filter(false);
     menu_text(_x + 200, _y + 118, _free ? "FLYING AROUND" : "CURRENTLY SPECTATING:", 20, #1464BE);
     var _p = _free ? undefined : mp_find(mp_spec);
     if (_p != undefined)

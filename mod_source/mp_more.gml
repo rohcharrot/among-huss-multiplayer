@@ -801,6 +801,10 @@ mp_over_leave = function()
 
 mp_over_tick = function()
 {
+    if (!mp_solo && mp_over_time > 2.6 && !wipe_on && mp_chat_update(1 / 60))
+    {
+        exit;
+    }
     if (mp_over_time > 3.4 && !wipe_on && (global.tap(13) || global.click(1)))
     {
         blip(snd_menuclick, 1);
@@ -905,5 +909,9 @@ mp_results_draw = function(arg0, arg1)
         menu_text(arg0 / 2, arg1 * 0.955, mp_solo ? "ENTER OR CLICK: BACK TO THE MENU" : (mp_host ? "ENTER OR CLICK: EVERYBODY BACK TO THE LOBBY" : "ENTER OR CLICK: BACK TO THE LOBBY"), 22, 16777215);
     }
     draw_set_alpha(1);
+    if (!mp_solo)
+    {
+        mp_chat_draw(arg0, arg1);
+    }
     return true;
 };

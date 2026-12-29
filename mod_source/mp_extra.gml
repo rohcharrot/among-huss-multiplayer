@@ -1699,7 +1699,15 @@ mp_b_hud = function(arg0, arg1)
 // ================= MAPS =================
 global.mp_map = 0;
 mp_map_spots = 0;
-mp_map_names = ["THE SKELD", "MIRA HQ"];
+mp_map_names = ["THE SKELD", "MIRA HQ", "POLUS"];
+// how big, where u start, amogus in round 1 and at most (same space between them on every map)
+mp_map_wide = [1366, 1366 * 1.8, 1659];
+mp_map_tall = [768, 768 * 1.8, 1148];
+mp_map_from = [[668, 173], mp_mira_start, mp_polus_start];
+mp_map_few = [80, 133, 146];
+mp_map_many = [172, 286, 314];
+global.mp_map_slow = [1, 1.5, 1.5];
+global.mp_map_few = mp_map_few;
 
 // runs at the start of the room, before anything counts the amogus
 global.mp_map_room = function()
@@ -1710,19 +1718,20 @@ global.mp_map_room = function()
         global.amogu_spots = [];
         mp_map_spots = global.mp_map;
     }
-    if (global.mp_map != 1)
+    if (global.mp_map == 0)
     {
         exit;
     }
     mp_map_walls();
+    var _some = (global.mp_map == 1) ? mp_mira_amogus : mp_polus_amogus;
     with (obj_amogu)
     {
         instance_destroy();
     }
     // they all get a random spot right after this
-    for (var i = 0; i < 190; i++)
+    for (var i = 0; i < mp_map_many[global.mp_map]; i++)
     {
-        var _s = mp_mira_amogus[i % array_length(mp_mira_amogus)];
+        var _s = _some[i % array_length(_some)];
         var _a = instance_create_layer(_s[0], _s[1], "real", obj_amogu);
         _a.image_xscale = 0.02108963;
         _a.image_yscale = 0.018094089;
@@ -1730,15 +1739,15 @@ global.mp_map_room = function()
     var _at = 0;
     with (obj_npcs)
     {
-        var _s = other.mp_mira_amogus[(_at * 23) % array_length(other.mp_mira_amogus)];
+        var _s = _some[(_at * 23) % array_length(_some)];
         x = _s[0];
         y = _s[1];
         _at++;
     }
     with (obj_player)
     {
-        x = other.mp_mira_start[0];
-        y = other.mp_mira_start[1];
+        x = other.mp_map_from[global.mp_map][0];
+        y = other.mp_map_from[global.mp_map][1];
     }
     // the map is drawn right after the sky, smooth
     mp_map_back();
@@ -1747,7 +1756,7 @@ global.mp_map_room = function()
 // lamps, vents and all the small things on the map
 global.mp_map_fx = function(arg0)
 {
-    if (global.mp_map != 1)
+    if (global.mp_map == 0)
     {
         if (global.mp_zoom != 1)
         {
@@ -1759,21 +1768,24 @@ global.mp_map_fx = function(arg0)
         }
         exit;
     }
-    var _lamps = mp_grow(mp_mira_lamps, 3);
-    var _panels = mp_grow(mp_mira_panels, 3);
-    var _vents = mp_grow(mp_mira_vents, 2);
+    var _polus = global.mp_map == 2;
+    var _lamps = mp_grow(_polus ? mp_polus_lamps : mp_mira_lamps, 3);
+    var _panels = mp_grow(_polus ? mp_polus_panels : mp_mira_panels, 3);
+    var _vents = mp_grow(_polus ? mp_polus_vents : mp_mira_vents, 2);
+    var _fx = (mp_map_wide[global.mp_map] / 1366) * global.mp_zoom;
+    var _fy = (mp_map_tall[global.mp_map] / 768) * global.mp_zoom;
     with (arg0)
     {
         // dark blue like skeld, so the walls throw real shadows
         ambient = 7355962;
-        room_names = other.mp_mira_rooms;
+        room_names = _polus ? other.mp_polus_rooms : other.mp_mira_rooms;
         lamps = [];
         // same kind of colors as the skeld lamps, one per room. weaker, because the floors here are white
         var _cols = [ #8C96AA, #A55F2D, #3C96AA, #A58C32, #96876E, #2D7D50, #3C82AA, #96785A, #46965A, #32A078, #96876E, #6E8C5A, #A56E46, #A0505A, #7D7864, #5A6478, #3C5AA0, #3C5AA0, #3C5AA0, #7D7864, #468C50, #78504B, #4B5A73];
         for (var i = 0; i < array_length(_lamps); i++)
         {
             var _l = _lamps[i];
-            var _q = _cols[i % array_length(_cols)];
+            var _q = _polus ? _l[3] : _cols[i % array_length(_cols)];
             var _r = color_get_red(_q);
             var _g = color_get_green(_q);
             var _b = color_get_blue(_q);
@@ -1783,7 +1795,7 @@ global.mp_map_fx = function(arg0)
         engines = [[-4000, -4000, 0.1]];
         for (var i = 0; i < array_length(fog); i++)
         {
-            fog[i] = [fog[i][0] * other.mp_mira_zoom * global.mp_zoom, fog[i][1] * other.mp_mira_zoom * global.mp_zoom, fog[i][2] * other.mp_mira_zoom * global.mp_zoom, fog[i][3]];
+            fog[i] = [fog[i][0] * _fx, fog[i][1] * _fy, fog[i][2] * _fx, fog[i][3]];
         }
         panels = _panels;
         vents = _vents;
@@ -1792,7 +1804,7 @@ global.mp_map_fx = function(arg0)
 
 global.mp_map_vents = function(arg0)
 {
-    if (global.mp_map != 1)
+    if (global.mp_map == 0)
     {
         if (global.mp_zoom != 1)
         {
@@ -1803,7 +1815,7 @@ global.mp_map_vents = function(arg0)
     }
     with (arg0)
     {
-        names = other.mp_mira_names;
+        names = (global.mp_map == 2) ? other.mp_polus_names : other.mp_mira_names;
         floors = [];
         for (var i = 0; i < array_length(spots); i++)
         {
@@ -1815,17 +1827,16 @@ global.mp_map_vents = function(arg0)
 // mira floats in space too. drawn right after the stars
 global.mp_mira_draw = function()
 {
-    if (global.mp_map != 1)
+    if (global.mp_map == 0)
     {
         exit;
     }
     gpu_set_tex_filter(true);
-    draw_sprite_stretched(spr_mp_mira, 0, 0, 0, 1366 * mp_mira_zoom * global.mp_zoom, 768 * mp_mira_zoom * global.mp_zoom);
+    draw_sprite_stretched((global.mp_map == 2) ? spr_mp_polus : spr_mp_mira, 0, 0, 0, mp_map_wide[global.mp_map] * global.mp_zoom, mp_map_tall[global.mp_map] * global.mp_zoom);
     gpu_set_tex_filter(false);
 };
 
 // mira is bigger than the skeld, so the room has to be too. runs right before going there
-mp_mira_zoom = 1.8;
 
 // every spot u can walk to with room to spare. the normal one also finds closed off corners
 global.mp_mira_find = function()
@@ -1834,7 +1845,7 @@ global.mp_mira_find = function()
     var _wide = ceil(room_width / _size);
     var _tall = ceil(room_height / _size);
     var _seen = array_create(_wide * _tall, false);
-    var _from = (global.mp_map == 1) ? mp_mira_start : [668, 173];
+    var _from = mp_map_from[global.mp_map];
     var _todo = [[round((_from[0] * global.mp_zoom) / _size), round((_from[1] * global.mp_zoom) / _size)]];
     global.amogu_spots = [];
     for (var _at = 0; _at < array_length(_todo); _at++)
@@ -1864,9 +1875,8 @@ global.mp_map_size = function()
         global.amogu_spots = [];
     }
     global.mp_zoom = 1;
-    var _z = (global.mp_map == 1) ? mp_mira_zoom : 1;
-    room_set_width(Skeld, ceil(1366 * _z));
-    room_set_height(Skeld, ceil(768 * _z));
+    room_set_width(Skeld, ceil(mp_map_wide[global.mp_map]));
+    room_set_height(Skeld, ceil(mp_map_tall[global.mp_map]));
 };
 
 // ---- the screen where u pick one ----
@@ -1880,7 +1890,7 @@ mp_maps_open = function(arg0)
         solo: arg0,
         pick: global.mp_map,
         time: 0,
-        zoom: [0, 0]
+        zoom: [0, 0, 0]
     };
     if (arg0)
     {
@@ -1929,7 +1939,7 @@ mp_maps_go = function()
 
 mp_maps_box = function(arg0, arg1, arg2)
 {
-    return [arg1 * ((arg0 == 0) ? 0.27 : 0.73), arg2 * 0.45, arg1 * 0.21, arg1 * 0.118];
+    return [arg1 * (0.18 + (arg0 * 0.32)), arg2 * 0.45, arg1 * 0.143, arg1 * 0.1];
 };
 
 mp_maps_update = function(arg0)
@@ -1942,7 +1952,7 @@ mp_maps_update = function(arg0)
     var _my = global.mouse_gy();
     var _old = _m.pick;
     var _click = false;
-    for (var i = 0; i < 2; i++)
+    for (var i = 0; i < 3; i++)
     {
         var _b = mp_maps_box(i, _gw, _gh);
         if (abs(_mx - _b[0]) < _b[2] && abs(_my - _b[1]) < _b[3])
@@ -1963,7 +1973,7 @@ mp_maps_update = function(arg0)
     mp_my = _my;
     if (global.tap(37) || global.tap(39))
     {
-        _m.pick = 1 - _m.pick;
+        _m.pick = (_m.pick + (global.tap(39) ? 1 : 2)) % 3;
     }
     if (_m.pick != _old)
     {
@@ -2001,28 +2011,21 @@ mp_maps_draw = function(arg0, arg1)
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
     menu_text(arg0 / 2, arg1 * 0.085, "WHERE DO U WANNA PLAY", 60, 16777215);
-    var _info = ["the normal one", "the big one"];
-    for (var i = 0; i < 2; i++)
+    var _info = ["the normal one", "the big one", "the snowy one"];
+    for (var i = 0; i < 3; i++)
     {
         var _b = mp_maps_box(i, arg0, arg1);
         var _z = 1 + (_m.zoom[i] * 0.07);
         var _hw = _b[2] * _z;
         var _hh = _b[3] * _z;
-        var _x = lerp((i == 0) ? -500 : (arg0 + 500), _b[0], 1 - power(1 - clamp(_m.time / 0.3, 0, 1), 3));
+        var _x = lerp((i == 0) ? -500 : ((i == 1) ? _b[0] : (arg0 + 500)), _b[0], 1 - power(1 - clamp(_m.time / 0.3, 0, 1), 3));
         var _on = _m.pick == i;
         slab(_x - _hw - 12, _b[1] - _hh - 12, _x + _hw + 12, _b[1] + _hh + 76, 10, _on ? 11813400 : 2624528, _on ? 11813400 : 2624528);
-        if (i == 0)
-        {
-            draw_rectangle_color(_x - _hw, _b[1] - _hh, _x + _hw, _b[1] + _hh, #0A0A1E, #0A0A1E, #0A0A1E, #0A0A1E, false);
-        }
-        else
-        {
-            draw_rectangle_color(_x - _hw, _b[1] - _hh, _x + _hw, _b[1] + _hh, #0A0A1E, #0A0A1E, #0A0A1E, #0A0A1E, false);
-        }
-        gpu_set_tex_filter(true);
-        gpu_set_tex_filter(i == 1);
-        draw_sprite_stretched_ext((i == 0) ? spr_skeld : spr_mp_mira, 0, _x - _hw, _b[1] - _hh, _hw * 2, _hh * 2, _on ? c_white : #9696A0, 1);
-        gpu_set_tex_filter(false);
+        draw_rectangle_color(_x - _hw, _b[1] - _hh, _x + _hw, _b[1] + _hh, #0A0A1E, #0A0A1E, #0A0A1E, #0A0A1E, false);
+        var _spr = [spr_skeld, spr_mp_mira, spr_mp_polus];
+        var _fit = min((_hw * 2) / mp_map_wide[i], (_hh * 2) / mp_map_tall[i]);
+        gpu_set_tex_filter(i > 0);
+        draw_sprite_stretched_ext(_spr[i], 0, _x - (mp_map_wide[i] * _fit * 0.5), _b[1] - (mp_map_tall[i] * _fit * 0.5), mp_map_wide[i] * _fit, mp_map_tall[i] * _fit, _on ? c_white : #9696A0, 1);
         gpu_set_tex_filter(false);
         menu_text(_x, _b[1] + _hh + 24, mp_map_names[i], _on ? 42 : 36, _on ? 16777215 : 11179670);
         menu_text(_x, _b[1] + _hh + 56, _info[i], 20, 5298175);
