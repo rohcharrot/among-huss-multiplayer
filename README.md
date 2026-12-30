@@ -27,6 +27,14 @@ Linux, Mac and browser are new and havent been tested yet.
 - **Chat** in the lobby and on the results screen: press T or click the bubble.
 - Hold **TAB** for the map. It shows you and your teammates.
 
+- **GAME RULES** in LOBBY SETTINGS: starting hearts, extra lives, continues, events, bosses, special rounds, curses and starting cards.
+- When everybody dies you can vote to continue, once every 25 rounds. This works solo too.
+
+## Leaderboards and linked devices
+LEADERBOARDS is in the main menu. Opening it for the first time sends your name and your numbers to the server. Turn SHOW ME HERE off if you dont want to be on the list. Runs with changed GAME RULES dont count for the highest round.
+
+LINK A DEVICE puts your progress, look and outfits together on two devices. Only link your own devices, because it cant be undone.
+
 ## Controller
 Plug it in and press a button. Left stick moves, A is dash or your ability, B parry, X taunt, Y vent, right stick aims or moves the cursor, RT clicks, Start pauses and holding a stick down opens the map. The hints on screen change to match.
 

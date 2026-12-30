@@ -890,7 +890,7 @@ mp_short_tick = function(arg0)
     }
     if (mp_live() && mp_round >= 3 && global.mp_sp != 1)
     {
-        mp_short_wait -= arg0;
+        mp_short_wait -= (arg0 * mp_opt_ev());
         if (mp_short_wait <= 0)
         {
             if (irandom(1) == 0)

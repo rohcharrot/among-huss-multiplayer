@@ -134,7 +134,7 @@ mp_rl_tick = function()
         exit;
     }
     var _hosting = mp_host && mp_phase != "off" && !mp_solo;
-    var _need = _hosting || mp_sock == mp_via || (mode == "mp" && mp_phase == "off");
+    var _need = _hosting || mp_sock == mp_via || (mode == "mp" && mp_phase == "off") || mp_sy_want > 0;
     if (!_need)
     {
         if (mp_rl >= 0 && mp_phase != "off")
@@ -168,6 +168,10 @@ mp_rl_tick = function()
             mp_rl_close();
             mp_rl_at = current_time;
         }
+        exit;
+    }
+    if (mp_phase == "off" && mode != "mp")
+    {
         exit;
     }
     if (_hosting)

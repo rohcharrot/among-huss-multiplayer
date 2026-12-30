@@ -545,7 +545,7 @@ mp_stats = function(arg0)
             damage_cooldown_max = clamp(1 + (0.4 * _h[23]) + (0.4 * _h[22]) - (0.5 * _h[33]), 0.35, 1.8);
         }
         combo_boost_max = (_h[70] > 0) ? 0 : (0.35 + (0.2 * _h[24]));
-        max_health = max((room == BOSS) ? 2 : 1, (3 + _h[0] + ((room == BOSS) ? 1 : 0)) - _h[13]);
+        max_health = max((room == BOSS) ? 2 : 1, (other.mp_opt.h + _h[0] + ((room == BOSS) ? 1 : 0)) - _h[13]);
         if (other.mp_who() == 3)
         {
             max_health = 1;
@@ -1943,6 +1943,7 @@ mp_maps_go = function()
     var _p = mp_new(0, -1);
     _p.ok = true;
     mp_dress(_p, mp_name, global.skin_color, save_drawing, mp_my_body(), mp_hat, mp_tint);
+    _p.look = mp_my_look;
     mp_list = [_p];
     mp_ch_open(true);
 };

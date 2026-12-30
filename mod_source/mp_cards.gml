@@ -360,7 +360,7 @@ mp_vote_next = function()
         var _evil = _order[mp_vote_stage];
         var _boss = mp_was_boss(mp_round);
         mp_vote_stage++;
-        if ((_evil == 1 && (_boss || (mp_round % mp_evil_every) != 0)) || (_evil >= 2 && !_boss))
+        if ((_evil == 1 && (_boss || (mp_round % mp_evil_every) != 0)) || (_evil >= 2 && !_boss) || (mp_opt.u == 0 && (_evil == 1 || _evil == 3)))
         {
             continue;
         }

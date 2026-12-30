@@ -3,6 +3,9 @@ mp_lms = false;
 mp_lms_wait = 0;
 mp_lms_time = 0;
 mp_lms_who = "";
+// everybody has their own song: crewmate, luigi, susie, sans
+mp_lms_songs = [mus_lms, mus_lms_luigi, mus_lms_susie, mus_lms_sans];
+mp_lms_song = mus_lms;
 mp_bx = -9999;
 mp_by = -9999;
 mp_help = 0;
@@ -12,7 +15,7 @@ mp_music = function(arg0)
 {
     for (var i = 0; i < array_length(all_sounds); i++)
     {
-        if (is_music(all_sounds[i]) && all_sounds[i] != mus_lms)
+        if (is_music(all_sounds[i]) && !array_contains(mp_lms_songs, all_sounds[i]))
         {
             var _on = (global.mp_arena && all_sounds[i] == mus_cacophony) ? 0 : arg0;
             audio_sound_gain(all_sounds[i], base_volume[i] * music_volume * _on, 500);
@@ -29,11 +32,14 @@ mp_lms_set = function(arg0)
     }
     mp_lms = arg0;
     mp_lms_time = 0;
-    audio_stop_sound(mus_lms);
+    for (var i = 0; i < 4; i++)
+    {
+        audio_stop_sound(mp_lms_songs[i]);
+    }
     mp_music(arg0 ? 0 : 1);
     if (arg0)
     {
-        audio_play_sound(mus_lms, 100, true);
+        audio_play_sound(mp_lms_song, 100, true);
         global.fx_shake(14, 0.5);
     }
 };
@@ -63,6 +69,7 @@ mp_lms_tick = function(arg0)
     {
         if (_want)
         {
+            mp_lms_song = mp_lms_songs[clamp(_who.who, 0, 3)];
             mp_lms_who = (_who.pid == mp_me) ? "U ARE" : (_who.name + " IS");
         }
         mp_lms_set(_want);
@@ -834,6 +841,10 @@ mp_results_draw = function(arg0, arg1)
     draw_set_halign(fa_center);
     menu_text(arg0 / 2, arg1 * 0.075, "RESULTS", 58, 5298175);
     var _sub = "u got to round " + string(mp_over_round);
+    if (array_length(mp_cont_used) > 0)
+    {
+        _sub += (" with " + string(array_length(mp_cont_used)) + ((array_length(mp_cont_used) == 1) ? " continue" : " continues"));
+    }
     if (global.killer != "")
     {
         _sub += ((mp_solo ? "   -   killed by " : "   -   u got killed by ") + global.killer);

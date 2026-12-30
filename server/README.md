@@ -1,7 +1,9 @@
 # Among Huss server
 
 Keeps the list for the in-game SERVER BROWSER and passes messages between players, so nobody needs Radmin or open ports.
-It saves nothing, and players never see each other's IP.
+Players never see each other's IP.
+
+It also keeps the leaderboards and the progress of linked devices in one file, `data/profiles.json`. No IPs are saved in it. Set `DATA_FILE` to put it somewhere else.
 
 You need a computer that stays on (a cheap VPS is fine) and a domain or subdomain, for example `huss.example.com`.
 
@@ -21,6 +23,8 @@ You need a computer that stays on (a cheap VPS is fine) and a domain or subdomai
 Use the `Dockerfile` in this folder and set `TRUST_PROXY=1` if the host puts a proxy in front. It uses the `PORT` variable if there is one, or 8787.
 
 It also downloads the browser version of the game and serves it at `/play/`. It gets the newest release, so deploy again after a new one comes out. Without Docker, extract `among-huss-web.zip` from the release into `public/play` next to `server.js`.
+
+**Keep the leaderboards:** on Render the disk is wiped on every deploy. The boards then fill up again when players come back online. To keep them, add a disk and set `DATA_FILE` to a file on it, for example `/data/profiles.json`.
 
 ## Check it
 Open `https://huss.example.com` in a browser. It should say "Among Huss relay is running".

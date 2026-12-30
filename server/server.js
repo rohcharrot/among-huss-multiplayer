@@ -1,5 +1,6 @@
 // Among Huss relay: keeps the server list and passes messages between a host and their players.
-// Nobody needs open ports, and players never see each other's IP. Nothing is saved.
+// Nobody needs open ports, and players never see each other's IP.
+// It also keeps the leaderboards and the progress of linked devices in DATA_FILE.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -37,6 +38,164 @@ const rooms = new Map(); // id -> { id, code, host, guests: Map(cid -> ws), next
 const codes = new Map(); // lobby code -> room
 const perIp = new Map();
 let nextRoom = 1;
+
+// ---- leaderboards and linked devices ----
+// every game has a secret key (never shown to anybody). devices that share a key share one profile.
+// if the file gets lost (like on a host without a disk), it fills up again when people open the leaderboards
+const DATA_FILE = process.env.DATA_FILE || path.resolve(__dirname, 'data', 'profiles.json');
+const MAX_PROFILES = 20000, MAX_SAVE = 90 * 1024, MAX_SAVES = 40 * 1024 * 1024, LINK_TIME = 10 * 60 * 1000;
+const profiles = new Map(); // key -> { n, s, sm, m, mm, o, c: Map(device -> [amogus, hits, misses]), t, p }
+const links = new Map(); // code -> { key, until }
+const badCodes = new Map(); // ip -> wrong link codes
+const KEY = /^[0-9a-f]{32}$/, DEVICE = /^[A-Z]{12}$/;
+const BOARDS = ['solo', 'multi', 'amogus', 'hits', 'misses'];
+let dirty = false, saving = false, savedBytes = 0, ranking = null, rankedAt = 0;
+
+const whole = (v, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(0, Math.floor(v))) : 0);
+const plainName = (v) => String(v ?? '').replace(/[^\x20-\x7e]/g, '').slice(0, 12).trim() || 'NOBODY';
+
+function addTo(prof, d) {
+  prof.n = plainName(d.n);
+  prof.o = d.o ? 1 : 0;
+  const s = whole(d.s, 999), m = whole(d.m, 999);
+  if (s > prof.s) { prof.s = s; prof.sm = whole(d.sm, 2); }
+  if (m > prof.m) { prof.m = m; prof.mm = whole(d.mm, 2); }
+  for (const [dev, nums] of Object.entries(d.c && typeof d.c === 'object' ? d.c : {}).slice(0, 8)) {
+    if (!DEVICE.test(dev) || !Array.isArray(nums) || (!prof.c.has(dev) && prof.c.size >= 8)) continue;
+    const old = prof.c.get(dev) || [0, 0, 0];
+    prof.c.set(dev, old.map((v, i) => Math.max(v, whole(nums[i], 1e7))));
+  }
+}
+const setSave = (prof, text) => {
+  savedBytes += (text ? text.length : 0) - (prof.p ? prof.p.length : 0);
+  prof.p = text;
+};
+const dropProfile = (key) => {
+  const prof = profiles.get(key);
+  if (prof) { setSave(prof, null); profiles.delete(key); }
+};
+function trim() {
+  // the ones nobody used for the longest time go first. a Map keeps its order, and every update moves a profile to the end
+  for (const key of profiles.keys()) {
+    if (profiles.size <= MAX_PROFILES) break;
+    dropProfile(key);
+  }
+  if (savedBytes > MAX_SAVES) for (const prof of profiles.values()) { if (savedBytes <= MAX_SAVES) break; setSave(prof, null); }
+}
+function profileOf(key) {
+  const prof = profiles.get(key) || { n: 'NOBODY', s: 0, sm: 1, m: 0, mm: 1, o: 0, c: new Map(), t: 0, p: null };
+  profiles.delete(key);
+  profiles.set(key, prof);
+  prof.t = Date.now();
+  return prof;
+}
+function ranks() {
+  if (ranking && Date.now() - rankedAt < 3000) return ranking;
+  const rows = [];
+  for (const [key, prof] of profiles) {
+    if (!prof.o) continue;
+    const sum = [0, 0, 0];
+    for (const nums of prof.c.values()) nums.forEach((v, i) => { sum[i] += v; });
+    rows.push({ key, n: prof.n, v: [prof.s, prof.m, ...sum], h: [prof.sm, prof.mm, 1, 1, 1] });
+  }
+  ranking = {};
+  BOARDS.forEach((name, i) => {
+    const order = rows.filter((r) => r.v[i] > 0).sort((a, b) => b.v[i] - a.v[i]);
+    const place = new Map();
+    order.forEach((r, at) => place.set(r.key, (at > 0 && order[at - 1].v[i] === r.v[i]) ? place.get(order[at - 1].key) : at + 1));
+    ranking[name] = { place, top: order.slice(0, 50).map((r) => [r.n, r.v[i], r.h[i]]) };
+  });
+  rankedAt = Date.now();
+  return ranking;
+}
+const newLink = () => {
+  for (;;) {
+    let c = '';
+    while (c.length < 8) c += 'ABCDEFGHJKLMNPQRSTUVWXYZ'[crypto.randomInt(24)];
+    if (!links.has(c)) return c;
+  }
+};
+
+// true = the message was for this part
+function progress(ws, what, rest) {
+  switch (what) {
+    case 'TOP': {
+      const all = ranks();
+      send(ws, 'B|' + JSON.stringify(Object.fromEntries(BOARDS.map((b) => [b, all[b].top]))));
+      return true;
+    }
+    case 'GET': {
+      const prof = KEY.test(rest) && profiles.get(rest);
+      send(ws, 'Y|' + (prof ? JSON.stringify({ s: prof.s, sm: prof.sm, m: prof.m, mm: prof.mm, c: Object.fromEntries(prof.c), p: prof.p || '' }) : '{}'));
+      return true;
+    }
+    case 'ME': {
+      let d = null;
+      try { d = JSON.parse(rest); } catch { /* not for us */ }
+      if (!d || typeof d !== 'object' || !KEY.test(String(d.k))) return true;
+      const prof = profileOf(d.k);
+      addTo(prof, d);
+      if (typeof d.p === 'string' && d.p.length > 0 && d.p.length <= MAX_SAVE) setSave(prof, d.p);
+      trim();
+      dirty = true;
+      const all = ranks();
+      send(ws, 'R|' + JSON.stringify(Object.fromEntries(BOARDS.map((b) => [b, all[b].place.get(d.k) || 0]))));
+      return true;
+    }
+    case 'LINK': {
+      if (!KEY.test(rest) || !profiles.has(rest) || links.size > 2000) return true;
+      for (const [c, l] of links) if (l.key === rest || l.until < Date.now()) links.delete(c);
+      const code = newLink();
+      links.set(code, { key: rest, until: Date.now() + LINK_TIME });
+      send(ws, 'K|' + code);
+      return true;
+    }
+    case 'USE': {
+      const [code, old] = rest.toUpperCase().split('|');
+      const link = links.get(code);
+      const wrong = badCodes.get(ws.ip) || 0;
+      if (!link || link.until < Date.now() || wrong > 20) {
+        badCodes.set(ws.ip, wrong + 1); // no guessing
+        send(ws, 'W|');
+        return true;
+      }
+      links.delete(code);
+      // this device joins the other profile, so its own one would be counted twice
+      const oldKey = String(old || '').toLowerCase();
+      if (KEY.test(oldKey) && oldKey !== link.key) dropProfile(oldKey);
+      ranking = null;
+      dirty = true;
+      send(ws, 'W|' + link.key);
+      return true;
+    }
+  }
+  return false;
+}
+
+function loadProfiles() {
+  try {
+    for (const [key, d] of Object.entries(JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')))) {
+      if (!KEY.test(key)) continue;
+      const prof = profileOf(key);
+      addTo(prof, d);
+      prof.t = whole(d.t, 1e15);
+      if (typeof d.p === 'string' && d.p.length <= MAX_SAVE) setSave(prof, d.p || null);
+    }
+  } catch (e) { if (e.code !== 'ENOENT') console.log('could not read the saved profiles: ' + e.message); }
+}
+const packProfiles = () => JSON.stringify(Object.fromEntries([...profiles].map(([k, v]) => [k, { ...v, c: Object.fromEntries(v.c) }])));
+function saveProfiles(now) {
+  if (!dirty || (saving && !now)) return;
+  dirty = false;
+  const text = packProfiles(), next = DATA_FILE + '.new';
+  if (now) {
+    try { fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true }); fs.writeFileSync(next + '2', text); fs.renameSync(next + '2', DATA_FILE); } catch (e) { console.log('could not save: ' + e.message); }
+    return;
+  }
+  saving = true;
+  fs.promises.mkdir(path.dirname(DATA_FILE), { recursive: true }).then(() => fs.promises.writeFile(next, text)).then(() => fs.promises.rename(next, DATA_FILE))
+    .catch((e) => console.log('could not save: ' + e.message)).finally(() => { saving = false; });
+}
 
 const http_ = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
@@ -171,6 +330,7 @@ function handle(ws, msg) {
   const cut = msg.indexOf('|');
   const what = cut < 0 ? msg : msg.slice(0, cut);
   const rest = cut < 0 ? '' : msg.slice(cut + 1);
+  if (progress(ws, what, rest)) return;
   const room = ws.room, hosting = room && room.host === ws;
   switch (what) {
     case 'LIST': return send(ws, 'L|' + list());
@@ -220,7 +380,7 @@ wss.on('connection', (ws, req) => {
   const n = (perIp.get(ip) || 0) + 1;
   if (n > MAX_PER_IP || wss.clients.size > MAX_ALL) return ws.close(1013);
   perIp.set(ip, n);
-  ws.alive = true; ws.room = null; ws.cid = 0; ws.count = 0; ws.bytes = 0; ws.wrong = 0;
+  ws.alive = true; ws.room = null; ws.cid = 0; ws.count = 0; ws.bytes = 0; ws.wrong = 0; ws.ip = ip;
   ws._socket.setNoDelay(true);
   ws.on('pong', () => { ws.alive = true; });
   ws.on('error', () => {});
@@ -237,4 +397,8 @@ wss.on('connection', (ws, req) => {
 });
 setInterval(() => { for (const ws of wss.clients) { ws.count = 0; ws.bytes = 0; } }, 1000);
 setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 10000); // quick, so a crashed host gets replaced fast
+setInterval(() => saveProfiles(false), 20000);
+setInterval(() => badCodes.clear(), LINK_TIME);
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { saveProfiles(true); process.exit(0); });
+loadProfiles();
 http_.listen(PORT, () => console.log('Among Huss relay on port ' + PORT));

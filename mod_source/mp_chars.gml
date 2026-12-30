@@ -106,20 +106,20 @@ mp_char_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, ar
             // the colours change fast, and slower when its almost over
             var _pal = (arg6 > 0) ? (floor(current_time / ((arg6 < 1.2) ? 130 : 45)) % 4) : 0;
             var _pose = (arg1.move > 0) ? (1 + (floor(arg1.t * 12) % 3)) : 0;
-            draw_sprite_ext(spr_mp_luigi, (_pal * 4) + _pose, arg2, _feet, arg9 * arg1.side, arg9 * mp_char_ys, 0, arg5, arg4);
+            mp_spr((arg6 > 0) ? "aaaaaa" : mp_cl, 1, spr_mp_luigi, (_pal * 4) + _pose, arg2, _feet, arg9 * arg1.side, arg9 * mp_char_ys, 0, arg5, arg4);
             break;
         case 2:
             if (arg7 > 0)
             {
-                draw_sprite_ext(spr_mp_susiecast, clamp(floor((1 - (arg7 / 0.6)) * 9), 0, 8), arg2, _feet, 0.8 * arg9 * arg1.side, 0.8 * arg9 * mp_char_ys, 0, arg5, arg4);
+                mp_spr(mp_cl, 2, spr_mp_susiecast, clamp(floor((1 - (arg7 / 0.6)) * 9), 0, 8), arg2, _feet, 0.8 * arg9 * arg1.side, 0.8 * arg9 * mp_char_ys, 0, arg5, arg4);
             }
             else
             {
-                draw_sprite_ext(spr_mp_susie, (arg1.face * 4) + _step, arg2, _feet, 0.8 * arg9, 0.8 * arg9 * mp_char_ys, 0, arg5, arg4);
+                mp_spr(mp_cl, 2, spr_mp_susie, (arg1.face * 4) + _step, arg2, _feet, 0.8 * arg9, 0.8 * arg9 * mp_char_ys, 0, arg5, arg4);
             }
             break;
         case 3:
-            draw_sprite_ext(spr_mp_sans, arg8 ? (16 + (floor(current_time / 700) % 2)) : ((arg1.face * 4) + _step), arg2, _feet, arg9, arg9 * mp_char_ys, 0, arg5, arg4);
+            mp_spr(mp_cl, 3, spr_mp_sans, arg8 ? (16 + (floor(current_time / 700) % 2)) : ((arg1.face * 4) + _step), arg2, _feet, arg9, arg9 * mp_char_ys, 0, arg5, arg4);
             break;
     }
     gpu_set_tex_filter(_filter);
@@ -138,6 +138,7 @@ global.mp_body_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7)
     {
         mp_me_an = mp_an_new(arg0.x, arg0.y);
     }
+    mp_cl = mp_my_look;
     mp_char_draw(_w, mp_me_an, arg0.x, arg0.y, arg7, arg6, mp_star, (mp_charge > 0) ? 0.45 : mp_cast, _w == 3 && mp_tired > mp_dodge_room() && mp_me_an.move <= 0, (arg0.taunt_timer > 0) ? 1.2 : 1);
 };
 
@@ -169,6 +170,7 @@ global.mp_trail = function(arg0)
     {
         arg0.mp_pose = variable_clone(mp_me_an);
     }
+    mp_cl = mp_my_look;
     mp_char_draw(_w, arg0.mp_pose, arg0.x, arg0.y, arg0.image_alpha, arg0.image_blend, 0, 0, false, 1);
     return true;
 };
@@ -182,7 +184,7 @@ mp_draw_who = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6)
         gpu_set_tex_filter(false);
         var _spr = [-1, spr_mp_luigi, spr_mp_susie, spr_mp_sans];
         var _k = (arg3 * 88) / sprite_get_height(_spr[arg0.who]);
-        draw_sprite_ext(_spr[arg0.who], 0, arg1, arg2 + (arg3 * 44), _k, _k, arg4, arg5, arg6);
+        mp_spr(arg0.look, arg0.who, _spr[arg0.who], 0, arg1, arg2 + (arg3 * 44), _k, _k, arg4, arg5, arg6);
         gpu_set_tex_filter(_filter);
         exit;
     }
@@ -194,7 +196,7 @@ mp_body_who = function(arg0)
     var _spr = [-1, spr_mp_luigi, spr_mp_susie, spr_mp_sans];
     var _tall = [0, 16, 18, 16];
     gpu_set_tex_filter(false);
-    draw_sprite_ext(_spr[arg0.who], 0, arg0.bx + _tall[arg0.who], arg0.by + 6, (arg0.who == 2) ? 0.8 : 1, (arg0.who == 2) ? 0.8 : 1, 90, #A0A0AA, 1);
+    mp_spr(arg0.look, arg0.who, _spr[arg0.who], 0, arg0.bx + _tall[arg0.who], arg0.by + 6, (arg0.who == 2) ? 0.8 : 1, (arg0.who == 2) ? 0.8 : 1, 90, #A0A0AA, 1);
     gpu_set_tex_filter(true);
 };
 
@@ -1057,7 +1059,7 @@ mp_ch_draw = function(arg0, arg1)
             var _spr = [-1, spr_mp_luigi, spr_mp_susie, spr_mp_sans];
             var _k = (190 * _z) / sprite_get_height(_spr[i]);
             gpu_set_tex_filter(false);
-            draw_sprite_ext(_spr[i], _on ? (floor(_s.time * 7) % 4) : 0, _x, _y + 74 + _bob, _k, _k, 0, _col, 1);
+            mp_spr(mp_my_look, i, _spr[i], _on ? (floor(_s.time * 7) % 4) : 0, _x, _y + 74 + _bob, _k, _k, 0, _col, 1);
         }
         gpu_set_tex_filter(true);
         draw_sprite_ext(spr_mp_frame, 0, _x, _y, (_w * 2) / 378, (_h * 2) / 534, 0, c_white, 1);

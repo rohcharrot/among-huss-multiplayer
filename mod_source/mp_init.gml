@@ -1,6 +1,6 @@
 // AMONG HUSS MULTIPLAYER - everything lives on obj_menu, which is persistent.
 mp_ready = true;
-mp_version = 12;
+mp_version = 13;
 mp_port = 6510;
 mp_lan_port = 6511;
 mp_max = 8;
@@ -154,6 +154,8 @@ mp_new = function(arg0, arg1)
         body: "",
         hat: 0,
         tint: 0,
+        look: "aaaaaa",
+        cv: -1,
         bx: -9999,
         by: -9999,
         px: 0,
@@ -240,6 +242,7 @@ mp_tell_list = function()
                 g: _p.tint,
                 k: _p.cid,
                 w: _p.who,
+                u: _p.look,
                 z: _p.wait ? 1 : 0
             });
         }
@@ -252,6 +255,7 @@ mp_tell_list = function()
         l: mp_lob_title(),
         x: mp_cap,
         q: mp_code,
+        o: mp_opt_words(global.mp_on ? mp_opt : mp_opt_set),
         v: mp_lob_priv ? 1 : 0,
         r: global.mp_on ? mp_round : 0
     });
@@ -401,6 +405,7 @@ mp_host_game = function()
     var _p = mp_new(0, -1);
     _p.ok = true;
     mp_dress(_p, mp_name, global.skin_color, save_drawing, mp_my_body(), mp_hat, mp_tint);
+    _p.look = mp_my_look;
     mp_list = [_p];
     mp_phase = "lobby";
     mp_pick_row = 0;
@@ -503,6 +508,7 @@ mp_start = function()
         t: "go",
         s: _seed,
         m: mp_mode,
+        o: mp_opt,
         w: global.mp_map
     });
     mp_begin(_seed, mp_mode, global.mp_map);
@@ -1167,6 +1173,7 @@ mp_from_client = function(arg0, arg1)
                 break;
             }
             mp_dress(arg0, arg1.n, arg1.c, arg1.d, arg1.b, arg1.h, arg1.g);
+            arg0.look = mp_look_ok(variable_struct_get(arg1, "u"));
             arg0.ok = true;
             if (mp_phase != "lobby" && global.mp_on)
             {
@@ -1304,6 +1311,7 @@ mp_from_host = function(arg0)
             mp_cap = floor(mp_num(arg0.x, 8, 2, 8));
             mp_code = mp_clean(arg0.q, 5);
             mp_lob_priv = arg0.v == 1;
+            mp_opt_said = mp_clean(variable_struct_get(arg0, "o"), 140);
             mp_live_r = floor(mp_num(arg0.r, 0, 0, 9999));
             var _new = [];
             for (var i = 0; i < min(array_length(arg0.p), mp_max); i++)
@@ -1323,6 +1331,7 @@ mp_from_host = function(arg0)
                 _p.cid = floor(mp_num(_in.k, 0, 0, 100000));
                 _p.who = floor(mp_num(_in.w, 0, 0, 3));
                 _p.wait = _in.z == 1;
+                _p.look = mp_look_ok(variable_struct_get(_in, "u"));
                 array_push(_new, _p);
             }
             for (var i = 0; i < array_length(mp_list); i++)
@@ -1557,7 +1566,8 @@ mp_hello = function()
         d: save_drawing,
         b: mp_my_body(),
         h: mp_hat,
-        g: mp_tint
+        g: mp_tint,
+        u: mp_my_look
     });
 };
 
@@ -1735,6 +1745,7 @@ mp_tick = function()
         intro_time = intro_length;
         mp_open();
     }
+    mp_plus_tick();
     mp_rl_tick();
     if (mp_phase == "off" && mp_heir == undefined)
     {
@@ -1964,7 +1975,7 @@ mp_tick = function()
                 _up++;
             }
         }
-        if (_up == 0)
+        if (_up == 0 && !mp_cont_ask())
         {
             mp_all(
             {
@@ -2054,6 +2065,7 @@ global.mp_remote_draw = function(arg0)
         }
         if (variable_instance_exists(arg0, "mp_an"))
         {
+            mp_cl = _p.look;
             mp_char_draw(_p.who, arg0.mp_an, _x, _y, _a, c_white, arg0.mp_starred, arg0.mp_casting, false, (arg0.pose > 0.02) ? 1.2 : 1);
         }
         var _tall = [0, 1, 8, 2];
@@ -2132,7 +2144,7 @@ mp_rows = function()
     {
         if (mp_host && mp_setpage)
         {
-            return [["lname", "LOBBY NAME"], ["lpriv", "WHO CAN JOIN"], ["lmax", "MAX PLAYERS"], ["lback", "BACK"]];
+            return [["lname", "LOBBY NAME"], ["lpriv", "WHO CAN JOIN"], ["lmax", "MAX PLAYERS"], ["lrule", "GAME RULES"], ["lback", "BACK"]];
         }
         return mp_host ? [["start", "START"], ["char", "CHARACTER"], ["set", "LOBBY SETTINGS"], ["leave", "LEAVE"]] : [["char", "CHARACTER"], ["leave", "LEAVE"]];
     }
@@ -2171,7 +2183,7 @@ mp_row_y = function(arg0)
     }
     if (mp_phase == "lobby")
     {
-        return (display_get_gui_height() * 0.715) + (arg0 * 47);
+        return (mp_host && mp_setpage) ? ((display_get_gui_height() * 0.69) + (arg0 * 43)) : ((display_get_gui_height() * 0.715) + (arg0 * 47));
     }
     return (display_get_gui_height() * 0.32) + (arg0 * 66);
 };
@@ -2204,6 +2216,9 @@ mp_do = function(arg0)
         case "set":
             mp_setpage = true;
             mp_pick_row = 0;
+            break;
+        case "lrule":
+            mp_rule_open();
             break;
         case "lback":
             mp_setpage = false;
@@ -2472,6 +2487,12 @@ mp_draw = function(arg0, arg1)
             menu_text(arg0 - 40, arg1 * 0.145, mp_code, 62, _gold);
             draw_set_halign(fa_left);
         }
+        var _rule = mp_host ? mp_opt_words(mp_opt_set) : mp_opt_said;
+        if (_rule != "")
+        {
+            _rule = "RULES: " + _rule;
+            menu_text(470, arg1 * 0.21, (string_length(_rule) > 60) ? (string_copy(_rule, 1, 58) + "...") : _rule, 19, 5921535);
+        }
         var _shown = 0;
         for (var i = 0; i < array_length(mp_list); i++)
         {
@@ -2557,6 +2578,10 @@ mp_draw = function(arg0, arg1)
         else if (_rows[i][0] == "lmax")
         {
             _side = "<  " + string(mp_cap) + "  >";
+        }
+        else if (_rows[i][0] == "lrule")
+        {
+            _side = mp_opt_same(mp_opt_set) ? "NORMAL" : "CHANGED";
         }
         else if (_rows[i][0] == "char")
         {
@@ -2727,12 +2752,12 @@ get_items = function()
 mp_gap_old = item_gap;
 item_gap = function()
 {
-    return (page == "main") ? 52 : mp_gap_old();
+    return (page == "main") ? 46 : mp_gap_old();
 };
 mp_size_old = item_size;
 item_size = function()
 {
-    return (page == "main") ? 36 : mp_size_old();
+    return (page == "main") ? 33 : mp_size_old();
 };
 mp_press_old = press_item;
 press_item = function(arg0)
