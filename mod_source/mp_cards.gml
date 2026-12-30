@@ -90,7 +90,9 @@ mp_card("WOBBLY KNEES", "after a hit u are 40%", "slower for 3 seconds", spr_cre
 mp_card("SLOW HEALER", "hearts only come back", "every second round", spr_heart, spr_lemonade, #F03250, 1, 2),
 mp_card("VENT TOLL", "every vent trip costs a heart.", "it never takes ur last one", spr_vent, spr_heart, #C846FF, 1, 3),
 mp_card("SPEED LIMIT", "u run 10% slower, and combos", "dont make u faster", spr_crewmate, spr_lemonsplat, #D23CFF, 1, 3),
-mp_card("SMALL DECK", "card votes only", "show 2 cards", spr_star, spr_dead, #B450FF, 1, 3)];
+mp_card("SMALL DECK", "card votes only", "show 2 cards", spr_star, spr_dead, #B450FF, 1, 3),
+mp_card("TRIPMINES", "hidden purple mines. they take 2", "hearts, and 1 from anyone close", spr_mp_subspace, spr_playerded, #E646FF, 2, 2),
+mp_card("RANDOM SPAWN", "every round u start somewhere", "random on the map", spr_vent, spr_portal, #FF6EA0, 1, 1)];
 mp_evil_every = 3;
 mp_late_from = 15;
 mp_vote_stage = 0;

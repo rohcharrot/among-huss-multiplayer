@@ -140,11 +140,11 @@ Rep("camera_Step_0","    if (room == Skeld)\n    {","    if (global.mp_side)\n  
 Rep("amogu_ui_Step_0","    foe_time = 0;\n    foe_transition = 1;","    foe_time = 0;\n    foe_transition = global.mp_intro_go();");
 Pre("amogu_ui_Draw_64","if (global.mp_arena)\n{\n    exit;\n}");
 Rep("amogu_ui_Draw_64","if (foe_transition >= 1)","if (foe_transition >= 1 && foe_transition < 5)");
-Rep("amogu_ui_Create_0","if (arg0 != obj_ralsei && arg0 != obj_pink","if (arg0 != obj_mp_femme && arg0 != obj_mp_simon && arg0 != obj_mp_qte && arg0 != obj_ralsei && arg0 != obj_pink");
+Rep("amogu_ui_Create_0","if (arg0 != obj_ralsei && arg0 != obj_pink","if (arg0 != obj_mp_femme && arg0 != obj_mp_simon && arg0 != obj_mp_qte && arg0 != obj_mp_cadence && arg0 != obj_ralsei && arg0 != obj_pink");
 Rep("intro_Other_4","global.amogu_total = global.amogu_for_round(1);","global.mp_amogu_pad();\nglobal.amogu_total = global.amogu_for_round(1);");
-Rep("amogu_ui_Create_0","foe_bag = [];\nfoe_now","if (global.mp_on)\n{\n    array_push(foes, \n    {\n        card: spr_mp_huskcard,\n        enemy: obj_mp_husk,\n        title: \"HUSK\",\n        tip: \"it walks where u walked, so dont turn around\",\n        tint: 14695565\n    }, \n    {\n        card: spr_mp_femmecard,\n        enemy: obj_mp_femme,\n        title: \"FEMME SOULE\",\n        tip: \"keep ur eyes on the right cup\",\n        tint: 11821055\n    }, \n    {\n        card: spr_mp_simoncard,\n        enemy: obj_mp_simon,\n        title: \"SIMON SAYS\",\n        tip: \"go where he says before the time is up\",\n        tint: 6018610\n    }, \n    {\n        card: spr_mp_qtecard,\n        enemy: obj_mp_qte,\n        title: \"QUICK TIME\",\n        tip: \"press the keys before the ring closes\",\n        tint: 15091320\n    });\n}\nfoe_bag = [];\nfoe_now");
+Rep("amogu_ui_Create_0","foe_bag = [];\nfoe_now","if (global.mp_on)\n{\n    array_push(foes, \n    {\n        card: spr_mp_huskcard,\n        enemy: obj_mp_husk,\n        title: \"HUSK\",\n        tip: \"it walks where u walked, so dont turn around\",\n        tint: 14695565\n    }, \n    {\n        card: spr_mp_femmecard,\n        enemy: obj_mp_femme,\n        title: \"FEMME SOULE\",\n        tip: \"keep ur eyes on the right cup\",\n        tint: 11821055\n    }, \n    {\n        card: spr_mp_simoncard,\n        enemy: obj_mp_simon,\n        title: \"SIMON SAYS\",\n        tip: \"go where he says before the time is up\",\n        tint: 6018610\n    }, \n    {\n        card: spr_mp_qtecard,\n        enemy: obj_mp_qte,\n        title: \"QUICK TIME\",\n        tip: \"press the keys before the ring closes\",\n        tint: 15091320\n    }, \n    {\n        card: spr_mp_roncard,\n        enemy: obj_mp_ron,\n        title: \"RON\",\n        tip: \"dont touch him, he gets really mad\",\n        tint: 1034495\n    }, \n    {\n        card: spr_mp_cadencecard,\n        enemy: obj_mp_cadence,\n        title: \"CADENCE\",\n        tip: \"grab her instruments before her time runs out\",\n        tint: 13154480\n    });\n}\nfoe_bag = [];\nfoe_now");
 Rep("amogu_ui_Create_0","for (var i = 0; i < 8; i++)\n        {\n            array_push(foe_bag, i);","for (var i = 0; i < array_length(foes); i++)\n        {\n            array_push(foe_bag, i);");
-Rep("amogu_ui_Create_0","obj_spamton, obj_pink];","obj_spamton, obj_pink, obj_mp_husk, obj_mp_femme, obj_mp_simon, obj_mp_qte];");
+Rep("amogu_ui_Create_0","obj_spamton, obj_pink];","obj_spamton, obj_pink, obj_mp_husk, obj_mp_femme, obj_mp_simon, obj_mp_qte, obj_mp_ron, obj_mp_cadence];");
 Rep("amogu_ui_Create_0","    global.fx_shake(16, 0.5);\n    name_time = 3.2;","    global.mp_spawned(id);\n    global.fx_shake(16, 0.5);\n    name_time = 3.2;");
 Rep("player_Step_0","    if (global.god_mode && damage_amount > 0)","    if (damage_amount > 0)\n    {\n        damage_amount = global.mp_ouch(damage_amount);\n    }\n    if (global.god_mode && damage_amount > 0)");
 Rep("player_Step_0","if (!is_dashing && global.key_hit(\"dash\"))","if (!is_dashing && global.key_hit(\"dash\") && global.mp_dash_ok())");
@@ -285,7 +285,7 @@ MagickImage Trim(string f,int border=0){ var im=new MagickImage(Path.Combine(dir
   using var tw2=new TextureWorker(); using var card=new MagickImage(tw2.GetTextureFor(Data.Sprites.ByName("spr_anewfoe1").Textures[0].Texture,"a",true));
   new Drawables().FillColor(MagickColors.White).Ellipse(945,355,205,232,0,360).Draw(card);
   using var sh=(MagickImage)hu.Clone(); sh.Colorize(MagickColors.Black,new Percentage(100)); sh.Resize(new MagickGeometry(400,410)); card.Composite(sh,945-(int)sh.Width/2,350-(int)sh.Height/2,CompositeOperator.Over);
-  var cp=new MagickImage(MagickColors.Transparent,2048,1024); cp.Composite(card,2,2,CompositeOperator.Copy); if(test) card.Write("work/huskcard.png",MagickFormat.Png32);
+  var cp=new MagickImage(MagickColors.Transparent,2048,1024); { string ob=Path.Combine(dir,"banner_husk.png"); if(File.Exists(ob)){ using var hb=new MagickImage(ob); hb.Resize(new MagickGeometry(1280,720){IgnoreAspectRatio=true}); card.Composite(hb,0,0,CompositeOperator.Copy); } } cp.Composite(card,2,2,CompositeOperator.Copy); if(test) card.Write("work/huskcard.png",MagickFormat.Png32);
   // a piece of the husk's arm, mirrored so it repeats without seams, for the "..?" crewmate
   { using var pa=new MagickImage(Path.Combine(dir,"husk.png")); pa.Crop(new MagickGeometry(405,217,46,46)); pa.ResetPage(); pa.Alpha(AlphaOption.Off); pa.Modulate(new Percentage(210),new Percentage(125),new Percentage(100)); pa.Resize(new MagickGeometry(128,128){IgnoreAspectRatio=true});
     var htp=new MagickImage(MagickColors.Transparent,256,256); for(int i=0;i<4;i++){ using var hc2=(MagickImage)pa.Clone(); if(i%2==1) hc2.Flop(); if(i>1) hc2.Flip(); htp.Composite(hc2,(i%2)*128,(i/2)*128,CompositeOperator.Copy); }
@@ -331,7 +331,7 @@ MagickImage Trim(string f,int border=0){ var im=new MagickImage(Path.Combine(dir
     var mit=new UndertaleTexturePageItem(){ Name=new UndertaleString("PageItem "+Data.TexturePageItems.Count), SourceX=2, SourceY=2, SourceWidth=4090, SourceHeight=3321, TargetX=909, TargetY=0, TargetWidth=4090, TargetHeight=3321, BoundingWidth=5908, BoundingHeight=3321, TexturePage=mtx }; Data.TexturePageItems.Add(mit); msp.Textures.Add(new UndertaleSprite.TextureEntry(){Texture=mit}); Data.Sprites.Add(msp); tg.Sprites.Add(new UndertaleResourceById<UndertaleSprite, UndertaleChunkSPRT>(msp)); }
 }
 { using var lg=new MagickImage(Path.Combine(dir,"logo.png")); var lpg=new MagickImage(MagickColors.Transparent,1024,512); lpg.Composite(lg,2,2,CompositeOperator.Copy); AddSpr("spr_mp_logo",688,470,344,235,AddPage(lpg),new List<(int x,int y)>{(2,2)}); }
-foreach(var sn in new[]{"snd_decon","snd_rb_swing","snd_rb_stun","snd_evilscary","snd_husk","snd_kd_intro","snd_kd_death","snd_kd_go1","snd_kd_go2","snd_kd_go3","snd_kd_laugh1","snd_kd_laugh2","snd_kd_laugh3","snd_kd_laugh4","snd_m_jump","snd_m_stomp","snd_m_bump","snd_m_hurt","snd_m_grow","snd_m_fire","snd_m_dead"}) { var hs=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,sn+".ogg")) }; Data.EmbeddedAudio.Add(hs); var like=Data.Sounds.ByName("snd_huh");
+foreach(var sn in new[]{"snd_decon","snd_rb_swing","snd_rb_stun","snd_evilscary","snd_husk","snd_kd_intro","snd_kd_death","snd_kd_go1","snd_kd_go2","snd_kd_go3","snd_kd_laugh1","snd_kd_laugh2","snd_kd_laugh3","snd_kd_laugh4","snd_m_jump","snd_m_stomp","snd_m_bump","snd_m_hurt","snd_m_grow","snd_m_fire","snd_m_dead","snd_cd_ins","snd_cd_alarm","snd_cd_harp","snd_cd_harpget","snd_cd_violin","snd_cd_violinget","snd_cd_lv1","snd_cd_lv2","snd_cd_lv3","snd_cd_lv4","snd_cd_impact","snd_cd_chase"}) { var hs=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,sn+".ogg")) }; Data.EmbeddedAudio.Add(hs); var like=Data.Sounds.ByName("snd_huh");
   Data.Sounds.Add(new UndertaleSound(){ Name=Data.Strings.MakeString(sn), Type=Data.Strings.MakeString(".ogg"), File=Data.Strings.MakeString(sn+".ogg"), Flags=UndertaleSound.AudioEntryFlags.IsCompressed|UndertaleSound.AudioEntryFlags.Regular, Volume=0.8f, Pitch=like.Pitch, Effects=0, AudioFile=hs, AudioID=Data.EmbeddedAudio.Count-1, AudioGroup=like.AudioGroup, GroupID=like.GroupID }); }
 
 // ---- polus, minimaps, chat and the multiplayer tab picture ----
@@ -343,6 +343,20 @@ foreach(var sn in new[]{"snd_decon","snd_rb_swing","snd_rb_stun","snd_evilscary"
   One("spr_mp_send",40,40,20,20,1715,1845); One("spr_mp_bubble",55,59,27,29,1760,1845); One("spr_mp_x",65,65,32,32,1822,1845); One("spr_mp_mapicon",65,65,32,32,1892,1845);
   One("spr_mp_disc",495,495,247,247,710,1430); One("spr_mp_discring",501,501,250,250,1210,1430); One("spr_mp_orange",178,206,89,206,1715,1430); One("spr_mp_green",184,191,92,191,1715,1640);
   AddSpr("spr_mp_head",55,46,27,23,at,new List<(int x,int y)>{(1180,1935),(1240,1935),(1300,1935),(1360,1935)}); }
+
+// ---- ron, cadence and the tripmine screen ----
+{ using var f3=new MagickImage(Path.Combine(dir,"foes3.png")); using var ss=new MagickImage(Path.Combine(dir,"subspace.png")); var np=new MagickImage(MagickColors.Transparent,4096,2048); np.Composite(f3,0,0,CompositeOperator.Copy); np.Composite(ss,1290,1210,CompositeOperator.Copy);
+  using var bt3=new TextureWorker(); using var bl3=new MagickImage(bt3.GetTextureFor(Data.Sprites.ByName("spr_anewfoe1").Textures[0].Texture,"b3",true)); new Drawables().FillColor(MagickColors.White).Ellipse(940,352,238,250,0,360).Draw(bl3);
+  using var cl3=(MagickImage)f3.Clone(); cl3.Crop(new MagickGeometry(0,0,200,200)); cl3.ResetPage(); cl3.Colorize(MagickColors.Black,new Percentage(100)); cl3.Resize(new MagickGeometry(430,430)); bl3.Composite(cl3,940-(int)cl3.Width/2,352-(int)cl3.Height/2,CompositeOperator.Over);
+  var bs=new[]{("ron",2404,2),("cadence",2404,726)}; foreach(var b3 in bs){ string own=Path.Combine(dir,"banner_"+b3.Item1+".png"); using var c3=File.Exists(own)?new MagickImage(own):(MagickImage)bl3.Clone(); if(c3.Width!=1280||c3.Height!=720) c3.Resize(new MagickGeometry(1280,720){IgnoreAspectRatio=true}); np.Composite(c3,b3.Item2,b3.Item3,CompositeOperator.Copy); }
+  var nt=AddPage(np); foreach(var b3 in bs) AddSpr("spr_mp_"+b3.Item1+"card",1280,720,0,0,nt,new List<(int x,int y)>{(b3.Item2,b3.Item3)});
+  List<(int x,int y)> Fr(int n,int y){ var l=new List<(int x,int y)>(); for(int i=0;i<n;i++) l.Add(((i%12)*200,y+(i/12)*200)); return l; }
+  AddSpr("spr_mp_cadence",200,200,100,95,nt,Fr(12,0)); AddSpr("spr_mp_cadmad",200,200,100,100,nt,Fr(24,200)); AddSpr("spr_mp_cadopen",200,200,100,118,nt,Fr(10,600));
+  AddSpr("spr_mp_instr",128,128,64,64,nt,new List<(int x,int y)>{(0,800),(130,800)}); AddSpr("spr_mp_ron",200,200,100,100,nt,new List<(int x,int y)>{(260,800),(470,800)}); AddSpr("spr_mp_ronmad",256,256,128,128,nt,new List<(int x,int y)>{(680,800)});
+  AddSpr("spr_mp_subspace",683,384,341,192,nt,new List<(int x,int y)>{(1290,1210)}); }
+Rep("skeld_fx_Create_0","[obj_ball, 7895160, 40]];","[obj_ball, 7895160, 40], [obj_mp_ron, 1034495, 80], [obj_mp_cadence, 11831440, 150]];");
+// everything stands still during a meeting
+foreach(var h in new[]{"tinkywinky","flowery","yharon","gerson","hammer","eyeofcthulu","eyeofcthuluMAD","ralsei","tenna","spamton","pink","popups","events","kreekcraft","bear5","baldi","vents","ball","messibro"}) Pre(h+"_Step_0","if (global.mp_halt)\n{\n    exit;\n}");
 
 // ---- polus: the decontamination doors ----
 { using var de=new MagickImage(Path.Combine(dir,"decon.png")); var dp=new MagickImage(MagickColors.Transparent,1024,512); dp.Composite(de,0,0,CompositeOperator.Copy); var dt2=AddPage(dp);
@@ -376,20 +390,21 @@ string gen; using(var tw=new TextureWorker()){ IMagickImage<byte> G(string n)=>t
   gen="mp_vis = ["+string.Join(", ",visBox)+"];\nmp_bod = ["+string.Join(", ",bodBox)+"];\nmp_body_rows = \""+sb+"\";\n"; Console.WriteLine("vis "+string.Join(" ",visBox)+" bod "+string.Join(" ",bodBox)); }
 var o=new UndertaleGameObject(){ Name=Data.Strings.MakeString("obj_mp_remote"), Visible=true };
 Data.GameObjects.Add(o);
-foreach(var on in new[]{"obj_mp_husk","obj_mp_boss","obj_mp_femme","obj_mp_simon","obj_mp_qte"}) Data.GameObjects.Add(new UndertaleGameObject(){ Name=Data.Strings.MakeString(on), Visible=true });
-foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_plus.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
+foreach(var on in new[]{"obj_mp_husk","obj_mp_boss","obj_mp_femme","obj_mp_simon","obj_mp_qte","obj_mp_ron","obj_mp_cadence"}) Data.GameObjects.Add(new UndertaleGameObject(){ Name=Data.Strings.MakeString(on), Visible=true });
+foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_plus.gml")+R("mp_new.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
 var g=new CodeImportGroup(Data);
 g.QueueReplace("gml_Object_obj_mp_remote_Create_0",R("remote_Create.gml"));
 g.QueueReplace("gml_Object_obj_mp_remote_Step_0","if (!global.mp_hold)\n{\n    "+R("remote_Step.gml")+"\n}");
 g.QueueReplace("gml_Object_obj_mp_remote_Draw_0",R("remote_Draw.gml"));
-g.QueueReplace("gml_Object_obj_mp_husk_Step_0","if (!global.mp_hold)\n{\n    global.mp_husk_step(id);\n}");
+g.QueueReplace("gml_Object_obj_mp_husk_Step_0","if (!global.mp_hold && !global.mp_halt)\n{\n    global.mp_husk_step(id);\n}");
 g.QueueReplace("gml_Object_obj_mp_husk_Draw_0","global.mp_husk_draw(id);");
-g.QueueReplace("gml_Object_obj_mp_femme_Step_0","if (!global.mp_hold)\n{\n    global.mp_femme_step(id);\n}");
-g.QueueReplace("gml_Object_obj_mp_simon_Step_0","if (!global.mp_hold)\n{\n    global.mp_simon_step(id);\n}");
-g.QueueReplace("gml_Object_obj_mp_qte_Step_0","if (!global.mp_hold)\n{\n    global.mp_qte_step(id);\n}");
+g.QueueReplace("gml_Object_obj_mp_femme_Step_0","if (!global.mp_hold && !global.mp_halt)\n{\n    global.mp_femme_step(id);\n}");
+g.QueueReplace("gml_Object_obj_mp_simon_Step_0","if (!global.mp_hold && !global.mp_halt)\n{\n    global.mp_simon_step(id);\n}");
+g.QueueReplace("gml_Object_obj_mp_qte_Step_0","if (!global.mp_hold && !global.mp_halt)\n{\n    global.mp_qte_step(id);\n}");
+foreach(var nf in new[]{"ron","cadence"}){ g.QueueReplace("gml_Object_obj_mp_"+nf+"_Step_0","if (!global.mp_hold && !global.mp_halt)\n{\n    global.mp_"+nf+"_step(id);\n}"); g.QueueReplace("gml_Object_obj_mp_"+nf+"_Draw_0","global.mp_"+nf+"_draw(id);"); }
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_0","global.mp_b_floor();");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_73","global.mp_b_draw();");
-g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("polus_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_decon.gml")+R("mp_plus.gml"));
+g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("polus_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_decon.gml")+R("mp_plus.gml")+R("mp_new.gml"));
 g.QueueReplace("gml_Object_obj_menu_Other_68","if (variable_instance_exists(id, \"mp_ready\"))\n{\n    mp_async(async_load);\n}");
 // browser: the canvas can be any size, but this is always drawn in the size the game started with
 Rep("menu_Draw_77","var _spot = application_get_position();","var _spot = application_get_position();\nif (os_type == 24)\n{\n    var _pm = matrix_get(matrix_projection);\n    if (_pm[0] != 0 && _pm[5] != 0)\n    {\n        _spot = [0, 0, abs(2 / _pm[0]), abs(2 / _pm[5])];\n    }\n}");
@@ -409,7 +424,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="1.8.1";
+string rel="1.9.0";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");

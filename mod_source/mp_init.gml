@@ -1,6 +1,6 @@
 // AMONG HUSS MULTIPLAYER - everything lives on obj_menu, which is persistent.
 mp_ready = true;
-mp_version = 13;
+mp_version = 14;
 mp_port = 6510;
 mp_lan_port = 6511;
 mp_max = 8;
@@ -1937,6 +1937,10 @@ mp_tick = function()
                     _st.m = mp_m_pack();
                 }
             }
+            if (mp_cd != undefined && instance_exists(obj_mp_cadence))
+            {
+                _st.c = mp_cd_pack();
+            }
             with (obj_knight)
             {
                 _st.k = [round(x), round(y), knight_health, knight_max_health];
@@ -2728,6 +2732,7 @@ mp_hud = function(arg0, arg1)
         draw_set_alpha(1);
         menu_text(arg0 / 2, arg1 * 0.4, "LEAVE THE GAME?", 70, 16777215);
         menu_text(arg0 / 2, arg1 * 0.52, global.mp_hint("ENTER: LEAVE     ESC: KEEP PLAYING"), 32, 5298175);
+        mp_esc_settings(arg0, arg1);
         menu_text(arg0 / 2, arg1 * 0.6, mp_paused ? "the game is paused" : (mp_host ? "the game doesnt stop while this is open. P: PAUSE IT" : "the game doesnt stop while this is open"), 22, 14141640);
         if (mp_host)
         {

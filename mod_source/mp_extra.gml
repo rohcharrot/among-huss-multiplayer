@@ -696,8 +696,8 @@ mp_item_pic = function(arg0)
     }
     if (arg0 >= 1000)
     {
-        var _pics = [spr_flowerynonono, spr_yharon, spr_gerson, spr_eye, spr_cutefemboy, spr_tennaenter, spr_spamton, spr_pinkquestion, spr_mp_husk, spr_femmesoule, spr_mp_simon, spr_mp_qte];
-        return _pics[clamp(arg0 - 1000, 0, 11)];
+        var _pics = [spr_flowerynonono, spr_yharon, spr_gerson, spr_eye, spr_cutefemboy, spr_tennaenter, spr_spamton, spr_pinkquestion, spr_mp_husk, spr_femmesoule, spr_mp_simon, spr_mp_qte, spr_mp_ron, spr_mp_cadence];
+        return _pics[clamp(arg0 - 1000, 0, 13)];
     }
     return mp_deck[arg0].a;
 };

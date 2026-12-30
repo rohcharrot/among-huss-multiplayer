@@ -37,7 +37,7 @@ mp_who = function()
 // can we use powers right now
 mp_ab_ok = function()
 {
-    return global.mp_on && mp_who() > 0 && !global.mp_down && !global.mp_guns && !global.mp_side && !mp_over;
+    return global.mp_on && mp_who() > 0 && !global.mp_down && !global.mp_guns && (!global.mp_side || mp_who() == 1) && !mp_over && mp_meet == undefined;
 };
 
 mp_chars_reset = function()
@@ -129,6 +129,11 @@ mp_char_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, ar
 global.mp_body_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7)
 {
     var _w = mp_who();
+    if (mp_star > 0 && (_w != 1 || global.mp_side))
+    {
+        // star power flashes in every colour
+        arg6 = make_color_hsv((current_time / 2) % 255, 130, 255);
+    }
     if (_w == 0 || global.mp_side)
     {
         global.skin_draw(arg1, arg2, arg3, arg4, arg5, arg6, arg7);
@@ -211,7 +216,7 @@ mp_cool_go = function(arg0)
 mp_power = function()
 {
     var _w = mp_who();
-    if (!mp_ab_ok() || mp_cool > 0 || mp_star > 0 || _w == 3)
+    if (!mp_ab_ok() || mp_cool > 0 || (mp_star > 0 && _w == 1) || _w == 3)
     {
         exit;
     }
@@ -327,6 +332,7 @@ mp_rb_fire = function(arg0, arg1, arg2, arg3, arg4)
         d: arg2,
         t: 0,
         c: arg4,
+        hit: false,
         mine: arg3 == mp_me
     });
     audio_play_sound(snd_rb_swing, 1, false);
@@ -354,6 +360,19 @@ global.mp_touch = function(arg0, arg1)
 mp_stun = function(arg0, arg1)
 {
     arg0.mp_zz = arg1;
+    if (arg0.object_index == obj_flowery)
+    {
+        // he forgets about his punch. before, he just finished it when he woke up
+        with (arg0)
+        {
+            state = "idle";
+            sprite_index = spr_flowerynonono;
+            image_index = 0;
+            image_speed = 0;
+            hit_player = true;
+            attack_timer = random_range(attack_min_time, attack_max_time);
+        }
+    }
     var _x = arg0.x;
     var _y = arg0.y;
     with (obj_skeld_fx)
@@ -366,7 +385,7 @@ mp_stun = function(arg0, arg1)
 
 mp_rb_tick = function(arg0)
 {
-    var _types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD];
+    var _types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_mp_ron];
     for (var i = array_length(mp_rb) - 1; i >= 0; i--)
     {
         var _s = mp_rb[i];
@@ -374,8 +393,12 @@ mp_rb_tick = function(arg0)
         _s.x += lengthdir_x(560 * arg0, _s.d);
         _s.y += lengthdir_y(560 * arg0, _s.d);
         var _done = _s.t > 0.95;
-        for (var k = 0; k < 6 && !_done; k++)
+        for (var k = 0; k < 7 && !_done; k++)
         {
+            if (k > 0 && _s.hit)
+            {
+                break;
+            }
             var _who = -4;
             with (_types[k])
             {
@@ -383,7 +406,7 @@ mp_rb_tick = function(arg0)
                 {
                     continue;
                 }
-                if (point_distance(x, y, _s.x, _s.y) < (36 + (_s.c * 0.2)) && !global.mp_stunned(id))
+                if (point_distance(x, y, _s.x, _s.y) < (((k == 0) ? 46 : 36) + (_s.c * 0.2)) && !global.mp_stunned(id))
                 {
                     _who = id;
                 }
@@ -392,11 +415,23 @@ mp_rb_tick = function(arg0)
             {
                 continue;
             }
-            _done = true;
-            if (k < 2)
+            // it goes on after the first one, but only for flowerys. they stand behind the others
+            _s.hit = _s.hit || (k > 0);
+            if (k < 2 || k == 6)
             {
-                // everybody has their own flowery and husk
+                // everybody has their own flowery, husk and ron
                 mp_stun(_who, mp_charge_stun(_s.c));
+                if (k == 0)
+                {
+                    // more flowerys at once: the blast gets all the close ones
+                    with (obj_flowery)
+                    {
+                        if (id != _who && !global.mp_stunned(id) && point_distance(x, y, _who.x, _who.y) < 110)
+                        {
+                            other.mp_stun(id, other.mp_charge_stun(_s.c));
+                        }
+                    }
+                }
             }
             else if (!global.mp_client)
             {
@@ -444,7 +479,7 @@ mp_ab_tick = function(arg0)
 {
     mp_star = max(0, mp_star - arg0);
     mp_cast = max(0, mp_cast - arg0);
-    if (mp_star <= 0)
+    if (mp_star <= 0 || mp_who() != 1)
     {
         mp_cool = max(0, mp_cool - arg0);
     }
@@ -467,14 +502,19 @@ mp_ab_tick = function(arg0)
         mp_starred = ((_f & 64) != 0) ? 2 : 0;
         mp_casting = ((_f & 128) != 0) ? ((mp_casting > 0) ? max(0.01, mp_casting - arg0) : 0.6) : 0;
     }
-    var _types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD];
-    for (var i = 0; i < 6; i++)
+    var _types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_mp_ron];
+    for (var i = 0; i < 7; i++)
     {
         with (_types[i])
         {
             if (variable_instance_exists(id, "mp_zz"))
             {
+                var _was = mp_zz;
                 mp_zz = max(0, mp_zz - arg0);
+                if (_was > 0 && mp_zz <= 0 && object_index == obj_flowery)
+                {
+                    image_speed = 1;
+                }
             }
         }
     }
@@ -642,8 +682,8 @@ mp_ab_world = function()
         draw_sprite_ext(spr_mp_buster, floor(current_time / 40) % 7, _px + lengthdir_x(24, _dir) + _shake, _py + lengthdir_y(24, _dir) + _shake, 0.3 + (_c * 0.5), 0.3 + (_c * 0.5), _dir, c_white, 0.9);
     }
     gpu_set_tex_filter(_filter);
-    var _types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD];
-    for (var i = 0; i < 6; i++)
+    var _types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_mp_ron];
+    for (var i = 0; i < 7; i++)
     {
         with (_types[i])
         {
@@ -791,11 +831,11 @@ mp_ab_hud = function(arg0, arg1)
         exit;
     }
     var _full = (mp_charge > 0) ? (mp_charge / mp_charge_top) : ((_w == 3) ? (mp_tired / 100) : ((_w == 1 && mp_star > 0) ? (mp_star / mp_star_top) : ((mp_cool > 0) ? (1 - (mp_cool / max(0.1, mp_cool_all))) : 1)));
-    var _wait = _w != 3 && mp_cool > 0 && mp_star <= 0;
+    var _wait = _w != 3 && mp_cool > 0 && (mp_star <= 0 || _w != 1);
     draw_set_alpha(0.7);
     draw_circle_color(_x, _y, 56, #14101E, #14101E, false);
     draw_set_alpha(1);
-    var _fill = (mp_charge > 0) ? ((mp_charge >= mp_charge_top) ? #FFD23C : ((mp_charge >= mp_charge_min) ? #DC5AFF : #6E6E78)) : ((_w == 3) ? merge_color(#5A96FF, #FF3C3C, _full) : ((mp_star > 0) ? #FFD23C : (_wait ? #6E6E78 : #E6E6F0)));
+    var _fill = (mp_charge > 0) ? ((mp_charge >= mp_charge_top) ? #FFD23C : ((mp_charge >= mp_charge_min) ? #DC5AFF : #6E6E78)) : ((_w == 3) ? merge_color(#5A96FF, #FF3C3C, _full) : ((mp_star > 0 && _w == 1) ? #FFD23C : (_wait ? #6E6E78 : #E6E6F0)));
     draw_set_color(_fill);
     draw_set_alpha(0.55);
     // fills up from the bottom
@@ -841,7 +881,7 @@ mp_ab_hud = function(arg0, arg1)
         {
             menu_text(_x, _y, (mp_charge < mp_charge_min) ? "HOLD" : (string_format(mp_charge_stun((mp_charge / mp_charge_top) * 100), 1, 1) + "s"), 28, 16777215);
         }
-        else if (mp_star > 0)
+        else if (mp_star > 0 && _w == 1)
         {
             menu_text(_x, _y, string_format(mp_star, 1, 1), 28, 16777215);
         }
@@ -1412,7 +1452,7 @@ mp_foe_known = function(arg0)
     {
         return _i;
     }
-    var _all = [obj_flowery, obj_yharon, obj_gerson, obj_eyeofcthulu, obj_ralsei, obj_tenna, obj_spamton, obj_pink, obj_mp_husk, obj_mp_femme, obj_mp_simon, obj_mp_qte];
+    var _all = [obj_flowery, obj_yharon, obj_gerson, obj_eyeofcthulu, obj_ralsei, obj_tenna, obj_spamton, obj_pink, obj_mp_husk, obj_mp_femme, obj_mp_simon, obj_mp_qte, obj_mp_ron, obj_mp_cadence];
     return array_contains(_all, _i) ? _i : -1;
 };
 
@@ -1559,7 +1599,7 @@ mp_late_in = function(arg0)
     {
         r: arg0.r,
         s: arg0.s,
-        k: floor(mp_num(arg0.k, -1, -1, 11)),
+        k: floor(mp_num(arg0.k, -1, -1, 13)),
         x: floor(mp_num(arg0.x, -1, -1, 99)),
         w: arg0.w
     };

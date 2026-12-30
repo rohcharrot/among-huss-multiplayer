@@ -737,7 +737,7 @@ mp_m_tick = function(arg0)
             {
                 mp_hit("MARIO");
             }
-            else if (_m.air && _m.vy > 0 && _b.ry < (_p.y + 8))
+            else if (mp_star <= 0 && _m.air && _m.vy > 0 && _b.ry < (_p.y + 8))
             {
                 // stomped. a good taunt still parries it
                 if (_p.damage_cooldown <= 0 && !_p.in_vent)
@@ -750,7 +750,7 @@ mp_m_tick = function(arg0)
                     }
                 }
             }
-            else if (_m.inv <= 0 && mp_ram_wait <= 0 && _p.damage_cooldown <= 0)
+            else if (_m.inv <= 0 && mp_ram_wait <= 0 && (_p.damage_cooldown <= 0 || mp_star > 0))
             {
                 mp_ram_wait = 1;
                 mp_b_tell(1, 0);

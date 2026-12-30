@@ -37,6 +37,12 @@ mp_ow = function(arg0)
         // dont die inside of a vent
         with (obj_vents)
         {
+            if (state != "out" && now >= 0)
+            {
+                // on the floor, not in the walls between two vents
+                obj_player.x = floors[now][0];
+                obj_player.y = floors[now][1];
+            }
             state = "out";
         }
         obj_player.in_vent = false;
@@ -1843,7 +1849,7 @@ mp_win_post = function(arg0, arg1, arg2, arg3)
     camera_apply(_cam);
     draw_set_alpha(1);
     draw_set_color(c_white);
-    var _who = [obj_hammer, obj_gooby, obj_events, obj_flowery, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_tenna, obj_pink, obj_mp_husk, obj_mp_remote, obj_tinkywinky];
+    var _who = [obj_hammer, obj_gooby, obj_events, obj_flowery, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_tenna, obj_pink, obj_mp_husk, obj_mp_ron, obj_mp_cadence, obj_mp_remote, obj_tinkywinky];
     for (var i = 0; i < array_length(_who); i++)
     {
         with (_who[i])

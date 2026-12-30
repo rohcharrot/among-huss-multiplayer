@@ -82,6 +82,103 @@ mp_pause_pic = -1;
 mp_pause_at = 0;
 mp_pause_speed = 60;
 mp_unpause = 0;
+mp_set_on = false;
+mp_pm_at = 0;
+mp_pm_go = "";
+
+// what u can pick while its paused
+mp_pm_items = function()
+{
+    return mp_host ? ["KEEP PLAYING", "SETTINGS", "LEAVE"] : ["SETTINGS", "LEAVE"];
+};
+mp_pm_y = function(arg0)
+{
+    return (display_get_gui_height() * 0.6) + (arg0 * 62);
+};
+mp_pm_do = function(arg0)
+{
+    switch (arg0)
+    {
+        case "KEEP PLAYING":
+            mp_pause_ask();
+            break;
+        case "SETTINGS":
+            mp_set_open();
+            break;
+        case "LEAVE":
+            mp_esc = true;
+            break;
+    }
+};
+mp_pm_tick = function()
+{
+    if (mp_pm_go != "")
+    {
+        var _go = mp_pm_go;
+        mp_pm_go = "";
+        mp_pm_do(_go);
+        exit;
+    }
+    var _i = mp_pm_items();
+    var _n = array_length(_i);
+    mp_pm_at = clamp(mp_pm_at, 0, _n - 1);
+    if (global.tap(38) || global.tap(87))
+    {
+        mp_pm_at = ((mp_pm_at + _n) - 1) % _n;
+        blip(snd_menuclick, 1);
+    }
+    if (global.tap(40) || global.tap(83))
+    {
+        mp_pm_at = (mp_pm_at + 1) % _n;
+        blip(snd_menuclick, 1);
+    }
+    var _click = false;
+    for (var i = 0; i < _n; i++)
+    {
+        if (abs(global.mouse_gx() - (display_get_gui_width() / 2)) < 190 && abs(global.mouse_gy() - mp_pm_y(i)) < 28)
+        {
+            if (mp_pm_at != i && (global.mouse_gx() != mp_mx || global.mouse_gy() != mp_my))
+            {
+                mp_pm_at = i;
+                blip(snd_menuclick, 1);
+            }
+            if (global.click(1))
+            {
+                mp_pm_at = i;
+                _click = true;
+            }
+        }
+    }
+    mp_mx = global.mouse_gx();
+    mp_my = global.mouse_gy();
+    if (_click || global.tap(13))
+    {
+        // next frame, or the same enter also says yes to leaving
+        mp_pm_go = _i[mp_pm_at];
+        blip(snd_menuclick, 1.3);
+    }
+};
+mp_pm_draw = function(arg0, arg1)
+{
+    var _i = mp_pm_items();
+    draw_set_halign(fa_center);
+    for (var i = 0; i < array_length(_i); i++)
+    {
+        var _on = i == mp_pm_at;
+        var _c = _on ? 5298175 : 2624528;
+        slab((arg0 / 2) - (_on ? 190 : 175), mp_pm_y(i) - 25, (arg0 / 2) + (_on ? 190 : 175), mp_pm_y(i) + 25, 9, _c, _c);
+        menu_text(arg0 / 2, mp_pm_y(i), _i[i], 30, 16777215);
+    }
+};
+mp_esc_settings = function(arg0, arg1)
+{
+    if (mp_meet != undefined)
+    {
+        exit;
+    }
+    slab((arg0 / 2) - 150, (arg1 * 0.77) - 25, (arg0 / 2) + 150, (arg1 * 0.77) + 25, 9, 2624528, 2624528);
+    menu_text(arg0 / 2, arg1 * 0.77, global.mp_pad_on ? "SETTINGS" : "S: SETTINGS", 28, 16777215);
+};
 mp_pause = function(arg0)
 {
     if (arg0 == mp_paused)
@@ -189,6 +286,27 @@ mp_unpause_tick = function(arg0)
 
 mp_pause_keys = function()
 {
+    if (mp_set_on)
+    {
+        exit;
+    }
+    if (mp_esc && !mp_over && !wipe_on && mp_meet == undefined)
+    {
+        var _on = global.click(1) && abs(global.mouse_gx() - (display_get_gui_width() / 2)) < 150 && abs(global.mouse_gy() - (display_get_gui_height() * 0.77)) < 25;
+        if (_on || global.tap(83))
+        {
+            mp_set_open();
+            exit;
+        }
+    }
+    if (mp_paused && !mp_esc && mp_unpause <= 0)
+    {
+        mp_pm_tick();
+        if (mp_set_on)
+        {
+            exit;
+        }
+    }
     if (mp_host && !mp_over)
     {
         var _click = global.click(1) && abs(global.mouse_gx() - (display_get_gui_width() - 46)) < 26 && abs(global.mouse_gy() - ((room == BOSS) ? 110 : 46)) < 26;
@@ -221,11 +339,15 @@ mp_pause_draw = function(arg0, arg1)
             menu_text(arg0 / 2, arg1 * 0.3, "GET READY", 50, 16777215);
             menu_text(arg0 / 2, arg1 * 0.47, string(ceil(mp_unpause)), 130 + (150 * power(frac(mp_unpause), 3)), 5298175);
         }
-        else if (!mp_esc)
+        else if (!mp_esc && !mp_set_on)
         {
             draw_set_halign(fa_center);
-            menu_text(arg0 / 2, arg1 * 0.44, "PAUSED", 110, 16777215);
-            menu_text(arg0 / 2, arg1 * 0.58, global.mp_hint(mp_host ? "P: KEEP PLAYING     ESC: LEAVE" : "the host paused the game     ESC: LEAVE"), 28, 5298175);
+            menu_text(arg0 / 2, arg1 * 0.36, "PAUSED", 110, 16777215);
+            if (!mp_host)
+            {
+                menu_text(arg0 / 2, arg1 * 0.49, "the host paused the game", 28, 5298175);
+            }
+            mp_pm_draw(arg0, arg1);
         }
     }
     if (mp_host && !mp_over && !mp_esc)
