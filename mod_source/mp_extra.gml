@@ -74,7 +74,7 @@ global.mp_intro_go = function()
     {
         time: 0,
         step: 0,
-        long: (global.mp_sp >= 100) ? 4 : 5
+        long: (global.mp_sp == 101) ? 13.8 : ((global.mp_sp >= 100) ? 4 : 5)
     };
     return 5;
 };
@@ -216,6 +216,11 @@ mp_intro_tick = function(arg0)
     }
     var _i = mp_intro;
     _i.time += arg0;
+    if (global.mp_sp == 101)
+    {
+        mp_kd_talk(_i);
+        exit;
+    }
     var _at = (global.mp_sp >= 100) ? [0, 1.1, 2.6] : [0, 1.7, 99];
     if (_i.step < 3 && _i.time >= _at[_i.step])
     {
@@ -288,31 +293,21 @@ mp_intro_draw = function(arg0, arg1)
         {
             var _s = lerp(4, 1.9, _k) + (_t * 0.08);
             draw_circle_color(_mx, arg1 * 0.42, 420 * _k, #5A0000, c_black, false);
-            draw_sprite_ext(spr_mp_evil, 0, _mx + random_range(-_j, _j), (arg1 * 0.42) + random_range(-_j, _j), _s, _s, 0, c_white, 1 - _out);
+            gpu_set_tex_filter(true);
+            mp_es_draw(_mx + random_range(-_j, _j), (arg1 * 0.4) + random_range(-_j, _j), _s, 240 + (60 * sin(_t * 1.3)), clamp(_t - 2, 0, 1), clamp((_t - 1.8) * 2, 0, 1));
+            gpu_set_tex_filter(false);
         }
         menu_text(_mx, arg1 * 0.8, "IT IS EVIL AND SCARY", 84 + (4 * sin(_t * 20)), 255);
         if (_t > 2)
         {
-            menu_text(_mx, arg1 * 0.92, "ROUND " + string(mp_round) + ": GET EVERY AMOGU. step aside when it charges, a good taunt stuns it", 28, 16777215);
+            menu_text(_mx, arg1 * 0.92, "ROUND " + string(mp_round) + ": GET EVERY AMOGU. run when u hear the alarm, step aside when it flies up", 28, 16777215);
         }
         draw_set_alpha(1);
         exit;
     }
     if (global.mp_sp == 101)
     {
-        var _k = 1 - power(1 - clamp((_t - 0.3) / 0.5, 0, 1), 3);
-        global.ink_burst(_mx, arg1 * 0.42, 190, 330, 18, 18, #8C46DC, 3, _t * 20);
-        if (!mp_kd_in)
-        {
-            mp_kd_in = true;
-            mp_kd_load(true);
-        }
-        gpu_set_tex_filter(true);
-        draw_sprite_ext(spr_kd_idle, floor(_t * 24) % 32, _mx, lerp(arg1 + 600, arg1 * 0.72, _k), 1, 1, 0, c_white, 1 - _out);
-        gpu_set_tex_filter(false);
-        menu_text(_mx, arg1 * 0.09, "KING DICE", 88, #D28CFF);
-        menu_text(_mx, arg1 * 0.8, (_t > 2.6) ? "WALLOP!!" : "ALL BETS ARE OFF!", (_t > 2.6) ? 100 : 66, 16777215);
-        menu_text(_mx, arg1 * 0.92, "ROUND " + string(mp_round) + ": HOLD RIGHT CLICK to shoot. JUMP, then JUMP AGAIN on the PINK hearts", 28, 5298175);
+        mp_kd_scene(arg0, arg1, _t);
         draw_set_alpha(1);
         exit;
     }
@@ -1641,7 +1636,9 @@ mp_b_hud = function(arg0, arg1)
         draw_set_alpha(min(1, mp_scare * 4));
         draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, #640000, #640000, c_black, c_black, false);
         var _s = 4.2 + ((0.55 - mp_scare) * 3);
-        draw_sprite_ext(spr_mp_evil, 0, (arg0 / 2) + random_range(-14, 14), (arg1 / 2) + random_range(-14, 14), _s, _s, 0, c_white, min(1, mp_scare * 4));
+        gpu_set_tex_filter(true);
+        mp_es_draw((arg0 / 2) + random_range(-14, 14), (arg1 / 2) + random_range(-14, 14), _s, 270, 1, 1);
+        gpu_set_tex_filter(false);
         draw_set_alpha(1);
     }
     if (mp_flip_time > 0)
@@ -1671,6 +1668,15 @@ mp_b_hud = function(arg0, arg1)
             menu_text(arg0 / 2, arg1 * 0.3, "W OR UP: JUMP    RUN INTO HIS SIDE TO HURT HIM", 28, 5298175);
         }
         exit;
+    }
+    if (mp_b.kind == 101 && mp_b.clock > 0.5 && mp_b.clock < 3.1)
+    {
+        var _go = (mp_b.clock < 1.9) ? 0 : 1;
+        var _age = mp_b.clock - ((_go == 0) ? 0.5 : 1.9);
+        var _pop = 1 + (1.4 * sqr(max(0, 1 - (_age / 0.16))));
+        gpu_set_tex_filter(true);
+        draw_sprite_ext(spr_kd_shout, _go, arg0 / 2, arg1 * 0.36, _pop, _pop, (_go == 0) ? 0 : (3 * sin(_age * 40) * max(0, 1 - (_age * 2))), c_white, clamp(((_go == 0) ? 1.4 - _age : 1.2 - _age) * 6, 0, 1));
+        gpu_set_tex_filter(false);
     }
     var _w = 330;
     var _y = (mp_b.kind == 101) ? 34 : (arg1 - 46);

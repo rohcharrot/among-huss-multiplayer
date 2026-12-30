@@ -306,14 +306,14 @@ MagickImage Trim(string f,int border=0){ var im=new MagickImage(Path.Combine(dir
   // king dice, his cards and the casino
   { // king dice frame by frame. the pages are finished palette pngs, so they stay small
     void Anim(string set){ var pgs=new Dictionary<int,UndertaleEmbeddedTexture>();
-      foreach(var line in File.ReadAllLines(Path.Combine(dir,"kda_"+set+".txt"))){ var q=line.Trim().Split((char)32); int W=int.Parse(q[1]),H=int.Parse(q[2]); bool big=W>1000; bool pop=q[0]=="pop";
-        var sp=new UndertaleSprite(){ Name=Data.Strings.MakeString("spr_kd_"+q[0]), Width=(uint)W, Height=(uint)H, MarginRight=W-1, MarginBottom=H-1, OriginX=big?781:(pop?51:120), OriginY=big?615:(pop?198:246), IsSpecialType=true, SVersion=heart.SVersion, GMS2PlaybackSpeed=heart.GMS2PlaybackSpeed, GMS2PlaybackSpeedType=heart.GMS2PlaybackSpeedType, SepMasks=heart.SepMasks };
+      foreach(var line in File.ReadAllLines(Path.Combine(dir,"kda_"+set+".txt"))){ var q=line.Trim().Split((char)32); int W=int.Parse(q[1]),H=int.Parse(q[2]); bool big=W>500; bool pop=q[0]=="pop";
+        var sp=new UndertaleSprite(){ Name=Data.Strings.MakeString("spr_kd_"+q[0]), Width=(uint)W, Height=(uint)H, MarginRight=W-1, MarginBottom=H-1, OriginX=big?781*W/1561:(pop?51:120), OriginY=big?615*W/1561:(pop?198:246), IsSpecialType=true, SVersion=heart.SVersion, GMS2PlaybackSpeed=heart.GMS2PlaybackSpeed, GMS2PlaybackSpeedType=heart.GMS2PlaybackSpeedType, SepMasks=heart.SepMasks };
         for(int i=3;i<q.Length;i++){ var v=Array.ConvertAll(q[i].Split((char)44),int.Parse);
           if(!pgs.ContainsKey(v[0])){ var t=new UndertaleEmbeddedTexture(){ Name=new UndertaleString("Texture "+Data.EmbeddedTextures.Count) }; t.TextureData.Image=GMImage.FromPng(File.ReadAllBytes(Path.Combine(dir,"kda_"+set+v[0]+".png")),true); Data.EmbeddedTextures.Add(t); tg.TexturePages.Add(new UndertaleResourceById<UndertaleEmbeddedTexture, UndertaleChunkTXTR>(t)); t.TextureInfo=tg; pgs[v[0]]=t; }
           var it=new UndertaleTexturePageItem(){ Name=new UndertaleString("PageItem "+Data.TexturePageItems.Count), SourceX=(ushort)v[1], SourceY=(ushort)v[2], SourceWidth=(ushort)v[3], SourceHeight=(ushort)v[4], TargetX=(ushort)v[5], TargetY=(ushort)v[6], TargetWidth=(ushort)v[3], TargetHeight=(ushort)v[4], BoundingWidth=(ushort)W, BoundingHeight=(ushort)H, TexturePage=pgs[v[0]] };
           Data.TexturePageItems.Add(it); sp.Textures.Add(new UndertaleSprite.TextureEntry(){Texture=it}); }
         Data.Sprites.Add(sp); tg.Sprites.Add(new UndertaleResourceById<UndertaleSprite, UndertaleChunkSPRT>(sp)); } }
-    Anim("a"); Anim("c"); Anim("d");
+    Anim("a"); Anim("c"); Anim("d"); Anim("e"); Anim("f");
     var c=new MagickImage(MagickColors.Transparent,2048,1024); using var kn=new MagickImage(Path.Combine(dir,"knockout.png")); c.Composite(kn,1210,2,CompositeOperator.Copy);
     using var ca=new MagickImage(Path.Combine(dir,"casino.png")); c.Composite(ca,2,2,CompositeOperator.Copy);
     using var ma=new MagickImage(Path.Combine(dir,"mario.png")); c.Composite(ma,2,740,CompositeOperator.Copy); var ms=new List<(int x,int y)>(); for(int i=0;i<29;i++) ms.Add((2+i*24,740));
@@ -331,7 +331,7 @@ MagickImage Trim(string f,int border=0){ var im=new MagickImage(Path.Combine(dir
     var mit=new UndertaleTexturePageItem(){ Name=new UndertaleString("PageItem "+Data.TexturePageItems.Count), SourceX=2, SourceY=2, SourceWidth=4090, SourceHeight=3321, TargetX=909, TargetY=0, TargetWidth=4090, TargetHeight=3321, BoundingWidth=5908, BoundingHeight=3321, TexturePage=mtx }; Data.TexturePageItems.Add(mit); msp.Textures.Add(new UndertaleSprite.TextureEntry(){Texture=mit}); Data.Sprites.Add(msp); tg.Sprites.Add(new UndertaleResourceById<UndertaleSprite, UndertaleChunkSPRT>(msp)); }
 }
 { using var lg=new MagickImage(Path.Combine(dir,"logo.png")); var lpg=new MagickImage(MagickColors.Transparent,1024,512); lpg.Composite(lg,2,2,CompositeOperator.Copy); AddSpr("spr_mp_logo",688,470,344,235,AddPage(lpg),new List<(int x,int y)>{(2,2)}); }
-foreach(var sn in new[]{"snd_decon","snd_rb_swing","snd_rb_stun","snd_evilscary","snd_husk","snd_kd_intro","snd_kd_death","snd_kd_go1","snd_kd_go2","snd_kd_go3","snd_kd_laugh1","snd_kd_laugh2","snd_kd_laugh3","snd_kd_laugh4","snd_m_jump","snd_m_stomp","snd_m_bump","snd_m_hurt","snd_m_grow","snd_m_fire","snd_m_dead","snd_cd_ins","snd_cd_alarm","snd_cd_harp","snd_cd_harpget","snd_cd_violin","snd_cd_violinget","snd_cd_lv1","snd_cd_lv2","snd_cd_lv3","snd_cd_lv4","snd_cd_impact","snd_cd_chase","snd_op_spawn","snd_op_tick","snd_op_ok","snd_op_fail"}) { var hs=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,sn+".ogg")) }; Data.EmbeddedAudio.Add(hs); var like=Data.Sounds.ByName("snd_huh");
+foreach(var sn in new[]{"snd_decon","snd_rb_swing","snd_rb_stun","snd_evilscary","snd_husk","snd_kd_intro","snd_kd_death","snd_kd_go1","snd_kd_go2","snd_kd_go3","snd_kd_laugh1","snd_kd_laugh2","snd_kd_laugh3","snd_kd_laugh4","snd_m_jump","snd_m_stomp","snd_m_bump","snd_m_hurt","snd_m_grow","snd_m_fire","snd_m_dead","snd_cd_ins","snd_cd_alarm","snd_cd_harp","snd_cd_harpget","snd_cd_violin","snd_cd_violinget","snd_cd_lv1","snd_cd_lv2","snd_cd_lv3","snd_cd_lv4","snd_cd_impact","snd_cd_chase","snd_op_spawn","snd_op_tick","snd_op_ok","snd_op_fail","snd_es_stall","snd_es_strum","snd_df_open","snd_df_warp","snd_kd_hm","snd_kd_ha","snd_kd_eat"}) { var hs=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,sn+".ogg")) }; Data.EmbeddedAudio.Add(hs); var like=Data.Sounds.ByName("snd_huh");
   Data.Sounds.Add(new UndertaleSound(){ Name=Data.Strings.MakeString(sn), Type=Data.Strings.MakeString(".ogg"), File=Data.Strings.MakeString(sn+".ogg"), Flags=UndertaleSound.AudioEntryFlags.IsCompressed|UndertaleSound.AudioEntryFlags.Regular, Volume=0.8f, Pitch=like.Pitch, Effects=0, AudioFile=hs, AudioID=Data.EmbeddedAudio.Count-1, AudioGroup=like.AudioGroup, GroupID=like.GroupID }); }
 
 // ---- polus, minimaps, chat and the multiplayer tab picture ----
@@ -345,7 +345,7 @@ foreach(var sn in new[]{"snd_decon","snd_rb_swing","snd_rb_stun","snd_evilscary"
   AddSpr("spr_mp_head",55,46,27,23,at,new List<(int x,int y)>{(1180,1935),(1240,1935),(1300,1935),(1360,1935)}); }
 
 // ---- ron, cadence and the tripmine screen ----
-{ using var f3=new MagickImage(Path.Combine(dir,"foes3.png")); using var ss=new MagickImage(Path.Combine(dir,"subspace.png")); var np=new MagickImage(MagickColors.Transparent,4096,2048); np.Composite(f3,0,0,CompositeOperator.Copy); np.Composite(ss,1290,1210,CompositeOperator.Copy);
+{ using var f3=new MagickImage(Path.Combine(dir,"foes3.png")); using var ss=new MagickImage(Path.Combine(dir,"subspace.png")); var np=new MagickImage(MagickColors.Transparent,4096,2048); np.Composite(f3,0,0,CompositeOperator.Copy); np.Composite(ss,1290,1210,CompositeOperator.Copy); using var mn=new MagickImage(Path.Combine(dir,"mine.png")); np.Composite(mn,1980,1210,CompositeOperator.Copy);
   using var bt3=new TextureWorker(); using var bl3=new MagickImage(bt3.GetTextureFor(Data.Sprites.ByName("spr_anewfoe1").Textures[0].Texture,"b3",true)); new Drawables().FillColor(MagickColors.White).Ellipse(940,352,238,250,0,360).Draw(bl3);
   using var cl3=(MagickImage)f3.Clone(); cl3.Crop(new MagickGeometry(0,0,200,200)); cl3.ResetPage(); cl3.Colorize(MagickColors.Black,new Percentage(100)); cl3.Resize(new MagickGeometry(430,430)); bl3.Composite(cl3,940-(int)cl3.Width/2,352-(int)cl3.Height/2,CompositeOperator.Over);
   var bs=new[]{("ron",2404,2),("cadence",2404,726)}; foreach(var b3 in bs){ string own=Path.Combine(dir,"banner_"+b3.Item1+".png"); using var c3=File.Exists(own)?new MagickImage(own):(MagickImage)bl3.Clone(); if(c3.Width!=1280||c3.Height!=720) c3.Resize(new MagickGeometry(1280,720){IgnoreAspectRatio=true}); np.Composite(c3,b3.Item2,b3.Item3,CompositeOperator.Copy); }
@@ -353,7 +353,7 @@ foreach(var sn in new[]{"snd_decon","snd_rb_swing","snd_rb_stun","snd_evilscary"
   List<(int x,int y)> Fr(int n,int y){ var l=new List<(int x,int y)>(); for(int i=0;i<n;i++) l.Add(((i%12)*200,y+(i/12)*200)); return l; }
   AddSpr("spr_mp_cadence",200,200,100,95,nt,Fr(12,0)); AddSpr("spr_mp_cadmad",200,200,100,100,nt,Fr(24,200)); AddSpr("spr_mp_cadopen",200,200,100,118,nt,Fr(10,600));
   AddSpr("spr_mp_instr",128,128,64,64,nt,new List<(int x,int y)>{(0,800),(130,800)}); AddSpr("spr_mp_ron",200,200,100,100,nt,new List<(int x,int y)>{(260,800),(470,800)}); AddSpr("spr_mp_ronmad",256,256,128,128,nt,new List<(int x,int y)>{(680,800)});
-  AddSpr("spr_mp_subspace",683,384,341,192,nt,new List<(int x,int y)>{(1290,1210)}); }
+  AddSpr("spr_mp_subspace",683,384,341,192,nt,new List<(int x,int y)>{(1290,1210)}); AddSpr("spr_mp_mine",160,160,80,80,nt,new List<(int x,int y)>{(1980,1210)}); }
 Rep("skeld_fx_Create_0","[obj_ball, 7895160, 40]];","[obj_ball, 7895160, 40], [obj_mp_ron, 1034495, 80], [obj_mp_cadence, 11831440, 150]];");
 // ---- operator and the pictures of the meeting ----
 { using var p20=new MagickImage(Path.Combine(dir,"page20.png")); var m20=new MagickImage(MagickColors.Transparent,2048,2048); m20.Composite(p20,0,0,CompositeOperator.Copy); var t20=AddPage(m20);
@@ -364,6 +364,15 @@ Rep("skeld_fx_Create_0","[obj_ball, 7895160, 40]];","[obj_ball, 7895160, 40], [o
   P2("spr_mp_vno",50,50,25,25,(1580,520)); P2("spr_mp_vyes",51,50,25,25,(1650,520)); P2("spr_mp_vskip",110,25,55,12,(1720,520));
   P2("spr_mp_embody",265,202,8,8,(2,1636),(271,1636),(540,1636),(809,1636)); P2("spr_mp_emhand",129,77,8,8,(1090,1636),(1223,1636),(1356,1636));
   { var rl=new List<(int x,int y)>(); for(int k=0;k<54;k++) rl.Add((2+(k%40)*51,1842+(k/40)*68)); AddSpr("spr_mp_rain",49,66,7,33,t20,rl); } P2("spr_mp_emtable",448,161,0,0,(2,1450)); P2("spr_mp_emword",372,177,186,88,(460,1450)); }
+// evil scary in pieces, and what king dice says
+{ using var e1=new MagickImage(Path.Combine(dir,"es_parts.png")); var e2=new MagickImage(MagickColors.Transparent,1024,256); e2.Composite(e1,0,0,CompositeOperator.Copy); var esp=AddPage(e2);
+  AddSpr("spr_es_ball",154,153,77,77,esp,new List<(int x,int y)>{(2,2)});
+  AddSpr("spr_es_eyes",68,18,33,12,esp,new List<(int x,int y)>{(159,2)});
+  AddSpr("spr_es_mouth",56,30,29,16,esp,new List<(int x,int y)>{(230,2)});
+  AddSpr("spr_es_left",151,116,144,82,esp,new List<(int x,int y)>{(289,2),(443,2)});
+  AddSpr("spr_es_right",198,126,101,76,esp,new List<(int x,int y)>{(597,2),(798,2)});
+  using var w1=new MagickImage(Path.Combine(dir,"kd_words.png")); var w2=new MagickImage(MagickColors.Transparent,2048,1024); w2.Composite(w1,0,0,CompositeOperator.Copy); var wp=AddPage(w2);
+  AddSpr("spr_kd_say",1320,72,660,36,wp,new List<(int x,int y)>{(2,2),(2,78),(2,154),(2,230)}); AddSpr("spr_kd_shout",1320,200,660,100,wp,new List<(int x,int y)>{(2,310),(2,514),(2,718)}); }
 // everything stands still during a meeting
 foreach(var h in new[]{"tinkywinky","flowery","yharon","gerson","hammer","eyeofcthulu","eyeofcthuluMAD","ralsei","tenna","spamton","pink","popups","events","kreekcraft","bear5","baldi","vents","ball","messibro"}) Pre(h+"_Step_0","if (global.mp_halt)\n{\n    exit;\n}");
 
@@ -399,8 +408,8 @@ string gen; using(var tw=new TextureWorker()){ IMagickImage<byte> G(string n)=>t
   gen="mp_vis = ["+string.Join(", ",visBox)+"];\nmp_bod = ["+string.Join(", ",bodBox)+"];\nmp_body_rows = \""+sb+"\";\n"; Console.WriteLine("vis "+string.Join(" ",visBox)+" bod "+string.Join(" ",bodBox)); }
 var o=new UndertaleGameObject(){ Name=Data.Strings.MakeString("obj_mp_remote"), Visible=true };
 Data.GameObjects.Add(o);
-foreach(var on in new[]{"obj_mp_husk","obj_mp_boss","obj_mp_femme","obj_mp_simon","obj_mp_qte","obj_mp_ron","obj_mp_cadence","obj_mp_operator"}) Data.GameObjects.Add(new UndertaleGameObject(){ Name=Data.Strings.MakeString(on), Visible=true });
-foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
+foreach(var on in new[]{"obj_mp_husk","obj_mp_boss","obj_mp_femme","obj_mp_simon","obj_mp_qte","obj_mp_ron","obj_mp_cadence","obj_mp_operator","obj_mp_fountain"}) Data.GameObjects.Add(new UndertaleGameObject(){ Name=Data.Strings.MakeString(on), Visible=true });
+foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml")+R("mp_dark.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
 var g=new CodeImportGroup(Data);
 g.QueueReplace("gml_Object_obj_mp_remote_Create_0",R("remote_Create.gml"));
 g.QueueReplace("gml_Object_obj_mp_remote_Step_0","if (!global.mp_hold)\n{\n    "+R("remote_Step.gml")+"\n}");
@@ -411,9 +420,10 @@ g.QueueReplace("gml_Object_obj_mp_femme_Step_0","if (!global.mp_hold && !global.
 g.QueueReplace("gml_Object_obj_mp_simon_Step_0","if (!global.mp_hold && !global.mp_halt)\n{\n    global.mp_simon_step(id);\n}");
 g.QueueReplace("gml_Object_obj_mp_qte_Step_0","if (!global.mp_hold && !global.mp_halt)\n{\n    global.mp_qte_step(id);\n}");
 foreach(var nf in new[]{"ron","cadence","operator"}){ g.QueueReplace("gml_Object_obj_mp_"+nf+"_Step_0","if (!global.mp_hold && !global.mp_halt)\n{\n    global.mp_"+nf+"_step(id);\n}"); g.QueueReplace("gml_Object_obj_mp_"+nf+"_Draw_0","global.mp_"+nf+"_draw(id);"); }
+g.QueueReplace("gml_Object_obj_mp_fountain_Draw_0","global.mp_df_draw();");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_0","global.mp_b_floor();");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_73","global.mp_b_draw();");
-g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("polus_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_decon.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml"));
+g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("polus_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_decon.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml")+R("mp_dark.gml"));
 g.QueueReplace("gml_Object_obj_menu_Other_68","if (variable_instance_exists(id, \"mp_ready\"))\n{\n    mp_async(async_load);\n}");
 // browser: the canvas can be any size, but this is always drawn in the size the game started with
 Rep("menu_Draw_77","var _spot = application_get_position();","var _spot = application_get_position();\nif (os_type == 24)\n{\n    var _pm = matrix_get(matrix_projection);\n    if (_pm[0] != 0 && _pm[5] != 0)\n    {\n        _spot = [0, 0, abs(2 / _pm[0]), abs(2 / _pm[5])];\n    }\n}");
@@ -433,7 +443,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="2.0.3";
+string rel="2.1.0";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");

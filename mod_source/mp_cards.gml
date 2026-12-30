@@ -91,7 +91,7 @@ mp_card("SLOW HEALER", "hearts only come back", "every second round", spr_heart,
 mp_card("VENT TOLL", "every vent trip costs a heart.", "it never takes ur last one", spr_vent, spr_heart, #C846FF, 1, 3),
 mp_card("SPEED LIMIT", "u run 10% slower, and combos", "dont make u faster", spr_crewmate, spr_lemonsplat, #D23CFF, 1, 3),
 mp_card("SMALL DECK", "card votes only", "show 2 cards", spr_star, spr_dead, #B450FF, 1, 3),
-mp_card("TRIPMINES", "hidden purple mines. they take 2", "hearts, and 1 from anyone close", spr_mp_subspace, spr_playerded, #E646FF, 2, 2),
+mp_card("TRIPMINES", "hidden purple mines. they take 2", "hearts, and 1 from anyone close", spr_mp_mine, spr_playerded, #E646FF, 2, 2),
 mp_card("RANDOM SPAWN", "every round u start somewhere", "random on the map", spr_vent, spr_portal, #FF6EA0, 1, 1)];
 mp_evil_every = 3;
 mp_late_from = 15;
@@ -704,9 +704,8 @@ mp_card_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6)
 };
 
 mp_rain_w = [35, 35, 35, 35, 35, 28, 35, 35, 21, 21, 35, 7, 35, 35, 35, 35, 35, 35, 35, 21, 35, 35, 35, 35, 35, 35, 35];
-mp_rain_c = [ #FF4628, #FF9632, #F5DC46, #82E65A, #50DCA0, #6EC8FA, #A096FF, #D2AAFF];
 
-// white letters that float up and down slowly, shake one by one and have a rainbow behind them. a-z and ? only
+// white letters that float up and down slowly, shake one by one and leave white ones behind them. a-z and ? only
 mp_rainbow = function(arg0, arg1, arg2, arg3)
 {
     var _n = string_length(arg2);
@@ -735,7 +734,7 @@ mp_rainbow = function(arg0, arg1, arg2, arg3)
         for (var i = 0; i < _many; i++)
         {
             var _q = _l[i];
-            draw_sprite_ext(spr_mp_rain, _q[0] + 27, _left + ((_q[1] - (k * 1.6)) * arg3), arg1 + (sin((_past * 3.2) + (i * 0.55)) * 9) + (((k * 4) + _q[2]) * arg3), arg3, arg3, 0, mp_rain_c[k - 1], 0.8 - (k * 0.08));
+            draw_sprite_ext(spr_mp_rain, _q[0] + 27, _left + ((_q[1] - (k * 1.6)) * arg3), arg1 + (sin((_past * 3.2) + (i * 0.55)) * 9) + (((k * 4) + _q[2]) * arg3), arg3, arg3, 0, c_white, 0.42 - (k * 0.045));
         }
     }
     for (var i = 0; i < _many; i++)

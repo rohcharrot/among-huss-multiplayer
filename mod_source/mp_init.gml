@@ -1,6 +1,6 @@
 // AMONG HUSS MULTIPLAYER - everything lives on obj_menu, which is persistent.
 mp_ready = true;
-mp_version = 15;
+mp_version = 16;
 mp_port = 6510;
 mp_lan_port = 6511;
 mp_max = 8;

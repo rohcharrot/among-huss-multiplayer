@@ -739,7 +739,8 @@ mp_tm_place = function()
         }
     }
     _can = array_shuffle(_can);
-    var _n = min(array_length(_can), 7 * mp_have[72], floor(global.amogu_total * 0.12));
+    // only 1 to 3 in a round
+    var _n = min(array_length(_can), irandom_range(1, 2) + (mp_have[72] > 1));
     var _a = [];
     for (var i = 0; i < _n; i++)
     {
@@ -835,7 +836,7 @@ mp_tm_tick = function(arg0)
     }
     for (var i = 0; i < array_length(mp_tm.a); i++)
     {
-        if (point_distance(_p.x, _p.y, mp_tm.a[i][1], mp_tm.a[i][2]) < 17)
+        if (point_distance(_p.x, _p.y, mp_tm.a[i][1], mp_tm.a[i][2]) < 14)
         {
             var _n = mp_tm.a[i][0];
             if (mp_host)
@@ -878,13 +879,11 @@ mp_tm_draw = function()
         var _x = mp_tm.a[i][1];
         var _y = mp_tm.a[i][2];
         draw_set_alpha(_a * 0.35);
-        draw_circle_color(_x, _y, 24 + (3 * sin(current_time / 60)), #F05AFF, #7800C8, false);
+        draw_circle_color(_x, _y - 3, 17 + (2 * sin(current_time / 60)), #F05AFF, #7800C8, false);
         draw_set_alpha(_a);
-        draw_roundrect_color_ext(_x - 13, _y - 3, _x + 13, _y + 9, 6, 6, c_black, c_black, false);
-        draw_roundrect_color_ext(_x - 11, _y - 1, _x + 11, _y + 7, 5, 5, #46465A, #282837, false);
-        draw_circle_color(_x, _y - 3, 8, c_black, c_black, false);
-        draw_circle_color(_x, _y - 3, 6.5, #FFB4FF, #D214FF, false);
-        draw_line_width_color(_x - 10, _y + 3, _x + 10, _y + 3, 1.6, #D214FF, #D214FF);
+        gpu_set_tex_filter(true);
+        draw_sprite_ext(spr_mp_mine, 0, _x, _y - 4 + (1.5 * sin((current_time / 250) + i)), 0.2, 0.2, 0, c_white, _a);
+        gpu_set_tex_filter(false);
     }
     draw_set_alpha(1);
 };

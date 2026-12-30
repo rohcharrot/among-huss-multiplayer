@@ -91,6 +91,8 @@ mp_side_begin = function()
         _b.side = 0;
         _b.back = 0;
         audio_play_sound(snd_kd_intro, 1, false);
+        sprite_flush(spr_kd_clap);
+        sprite_flush(spr_kd_eat);
     }
     _b.rx = _b.x;
     _b.ry = _b.y;
@@ -845,7 +847,7 @@ mp_m_text = function(arg0, arg1, arg2, arg3)
 // puts the big pictures in memory before the fight, so nothing stutters, and throws them out after
 mp_kd_load = function(arg0)
 {
-    var _all = [spr_kd_idle, spr_kd_intro, spr_kd_death, spr_kd_body, spr_kd_arm, spr_kd_club, spr_kd_club_in, spr_kd_diamond, spr_kd_diamond_in, spr_kd_spade, spr_kd_spade_in, spr_kd_heart, spr_kd_heart_in, spr_kd_pop];
+    var _all = [spr_kd_clap, spr_kd_eat, spr_kd_idle, spr_kd_intro, spr_kd_death, spr_kd_body, spr_kd_arm, spr_kd_club, spr_kd_club_in, spr_kd_diamond, spr_kd_diamond_in, spr_kd_spade, spr_kd_spade_in, spr_kd_heart, spr_kd_heart_in, spr_kd_pop];
     for (var i = 0; i < array_length(_all); i++)
     {
         if (arg0)
@@ -905,6 +907,128 @@ mp_kd_draw = function()
         }
     }
     draw_sprite_ext(spr_kd_idle, max(0, _f) % 32, _x, _y, _s, _s, 0, _hurt, 1);
+};
+
+// what he says before the fight, like in the real game
+mp_kd_marks = [0.4, 3.2, 5.6, 8, 10.4, 12.1];
+
+mp_kd_talk = function(arg0)
+{
+    // alone u can skip it, together everybody has to stay at the same time
+    if (mp_count() < 2 && !mp_esc && arg0.time > 0.6 && arg0.time < mp_kd_marks[4] && (global.tap(13) || global.tap(32) || global.click(1)))
+    {
+        for (var i = 1; i < 5; i++)
+        {
+            if (arg0.time < mp_kd_marks[i])
+            {
+                arg0.time = mp_kd_marks[i];
+                audio_stop_sound(snd_kd_hm);
+                break;
+            }
+        }
+    }
+    var _do = [mp_kd_marks[0], mp_kd_marks[3], mp_kd_marks[4], mp_kd_marks[5]];
+    if (arg0.step < 4 && arg0.time >= _do[arg0.step])
+    {
+        switch (arg0.step)
+        {
+            case 0:
+                audio_sound_gain(mus_cacophony, 0, 500);
+                audio_play_sound(snd_kd_hm, 1, false);
+                break;
+            case 1:
+                audio_play_sound(snd_kd_ha, 1, false);
+                break;
+            case 2:
+                audio_play_sound(snd_kd_eat, 1, false);
+                break;
+            case 3:
+                audio_play_sound(snd_parry, 1, false);
+                global.fx_shake(10, 0.3);
+                break;
+        }
+        arg0.step++;
+    }
+    if (arg0.time >= arg0.long)
+    {
+        mp_intro = undefined;
+        mp_sp_start();
+    }
+};
+
+mp_kd_scene = function(arg0, arg1, arg2)
+{
+    if (!mp_kd_in)
+    {
+        mp_kd_in = true;
+        mp_kd_load(true);
+    }
+    var _t = arg2;
+    var _m = mp_kd_marks;
+    var _mx = arg0 / 2;
+    draw_set_alpha(min(1, _t * 5));
+    draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, c_black, c_black, c_black, c_black, false);
+    draw_set_alpha(1);
+    gpu_set_tex_filter(true);
+    var _eat = floor((_t - _m[4]) * 24);
+    if (_eat < 40)
+    {
+        // the casino with him at the table, close up. slowly closer with every line
+        var _in = clamp((_t - 0.1) / 0.4, 0, 1);
+        var _z = max(1.2, (arg0 + 40) / 1200) + (0.008 * min(_t, _m[4]));
+        var _ox = _mx - (602.6 * _z);
+        var _oy = (arg1 * 0.768) - (406.8 * _z);
+        var _hit = (_t > _m[1]) ? max(0, 1 - ((_t - _m[1]) * 3)) : 0;
+        _ox += random_range(-9, 9) * _hit;
+        _oy += random_range(-9, 9) * _hit;
+        var _dy = _oy + (406.8 * _z);
+        var _dx = _ox + (602.6 * _z);
+        var _s = 1.039 * _z;
+        draw_sprite_ext(spr_mp_casino, 0, _ox, _oy, _z, _z, 0, c_white, _in);
+        var _clap = (_t >= _m[3]) ? floor((_t - _m[3]) * 24) : ((_t >= _m[1]) ? floor((_t - _m[1]) * 24) : 99);
+        if (_eat >= 0)
+        {
+            draw_sprite_ext(spr_kd_eat, _eat, _dx, _dy, _s * 1561 / 780, _s * 1561 / 780, 0, c_white, 1);
+        }
+        else if (_clap < 61)
+        {
+            draw_sprite_ext(spr_kd_clap, _clap, _dx, _dy, _s * 1561 / 936, _s * 1561 / 936, 0, c_white, 1);
+        }
+        else
+        {
+            draw_sprite_ext(spr_kd_idle, floor(_t * 24) % 32, _dx, _dy, _s, _s, 0, c_white, _in);
+        }
+        // black bars, they leave when he eats the screen
+        var _bar = 1 - clamp((_t - _m[4]) / 0.4, 0, 1);
+        draw_rectangle_color(-60, -60, arg0 + 60, arg1 * 0.139 * _bar, c_black, c_black, c_black, c_black, false);
+        draw_rectangle_color(-60, arg1 - (arg1 * 0.167 * _bar), arg0 + 60, arg1 + 60, c_black, c_black, c_black, c_black, false);
+        for (var i = 0; i < 4; i++)
+        {
+            if (_t >= _m[i] && _t < _m[i + 1])
+            {
+                draw_sprite_ext(spr_kd_say, i, _mx, arg1 * 0.915, 1, 1, 0, c_white, clamp((_t - _m[i]) * 8, 0, 1));
+            }
+        }
+        gpu_set_tex_filter(false);
+        if (_t > 0.6 && _t < _m[4] && mp_count() < 2)
+        {
+            draw_set_halign(fa_right);
+            menu_text(arg0 - 26, arg1 * 0.972, global.mp_hint("ENTER: NEXT"), 17, 11184810);
+            draw_set_halign(fa_center);
+        }
+        exit;
+    }
+    // everything is black now, he ate it
+    var _a = _t - _m[5];
+    if (_a > 0)
+    {
+        var _pop = 0.92 + (1.3 * sqr(max(0, 1 - (_a / 0.18))));
+        draw_sprite_ext(spr_kd_shout, 2, _mx, arg1 * 0.42, _pop, _pop, 0, c_white, 1);
+        gpu_set_tex_filter(false);
+        menu_text(_mx, arg1 * 0.62, "ROUND " + string(mp_round) + ": KING DICE", 44, #D28CFF);
+        menu_text(_mx, arg1 * 0.75, global.mp_hint("HOLD RIGHT CLICK to shoot. JUMP, then JUMP AGAIN on the PINK hearts"), 28, 5298175);
+    }
+    gpu_set_tex_filter(false);
 };
 
 mp_side_floor = function()

@@ -1117,12 +1117,13 @@ mp_e_prey = function(arg0)
     return _best;
 };
 
+// it flies up and comes down on the closest one
 mp_e_aim = function(arg0)
 {
     var _b = mp_b;
-    _b.st = 1;
+    _b.st = 4;
     _b.wait = arg0;
-    _b.prey = mp_e_prey(true);
+    _b.prey = mp_e_prey(false);
     _b.vx = 0;
     _b.vy = 0;
     if (_b.prey != undefined)
@@ -1132,8 +1133,9 @@ mp_e_aim = function(arg0)
     }
 };
 
-// it walks at u, screams, then charges a few times in a row
-// st: 0 walk, 1 about to charge, 2 charge, 5 stunned
+// like in die of death: 6 slow bounces, a stall alarm, 8 or 9 quick bounces that get faster.
+// the time after that it flies up and blitzes 8 times instead, then the quick bounces again
+// st: 0 slow bounces, 1 alarm, 2 blitz, 3 quick bounces, 4 up in the air, 5 stunned
 mp_b_evil = function(arg0)
 {
     var _b = mp_b;
@@ -1141,9 +1143,10 @@ mp_b_evil = function(arg0)
     // it gets angrier when there are less amogus left
     var _rage = clamp(1 - (global.amongu / max(1, global.amogu_total)), 0, 1);
     _b.wait -= arg0;
-    if (_b.st == 1)
+    _b.z = clamp(_b.z + (((_b.st == 4) ? 6 : -8) * arg0), 0, 1);
+    if (_b.st == 4)
     {
-        // it follows u with its eyes until right before it goes, and it knows where u are running
+        // it follows u until right before it goes, and it knows where u are running
         var _p = _b.prey;
         if (_p == undefined || !_p.ok || (_p.flags & 2) != 0)
         {
@@ -1155,25 +1158,25 @@ mp_b_evil = function(arg0)
                 _b.ly = _p.py;
             }
         }
-        if (_p != undefined && _b.wait > 0.24 && arg0 > 0)
+        if (_p != undefined && _b.wait > 0.2 && arg0 > 0)
         {
             var _k = min(1, arg0 * 7);
             _b.vx = lerp(_b.vx, clamp((_p.px - _b.lx) / arg0, -450, 450), _k);
             _b.vy = lerp(_b.vy, clamp((_p.py - _b.ly) / arg0, -450, 450), _k);
             _b.lx = _p.px;
             _b.ly = _p.py;
-            var _lead = 0.24 + (min(500, point_distance(_b.x, _b.y, _p.px, _p.py)) / 1150);
-            _lead *= 0.6;
+            var _far = min(500, point_distance(_b.x, _b.y, _p.px, _p.py));
+            var _lead = (0.2 + (_far / 1150)) * 0.6;
             var _dir = point_direction(_b.x, _b.y, _p.px + (_b.vx * _lead), _p.py + (_b.vy * _lead));
-            _b.tx = clamp(_b.x + lengthdir_x(680, _dir), 30, room_width - 30);
-            _b.ty = clamp(_b.y + lengthdir_y(680, _dir), 30, room_height - 30);
+            var _go = clamp(_far + 150, 280, 620);
+            _b.tx = clamp(_b.x + lengthdir_x(_go, _dir), 30, room_width - 30);
+            _b.ty = clamp(_b.y + lengthdir_y(_go, _dir), 30, room_height - 30);
         }
     }
     if (_b.st == 2)
     {
-        var _step = 1150 * _hard * arg0;
-        var _left = point_distance(_b.x, _b.y, _b.tx, _b.ty);
-        if (_left > _step)
+        var _step = 1150 * _hard * (1 + (0.04 * (8 - _b.n))) * arg0;
+        if (point_distance(_b.x, _b.y, _b.tx, _b.ty) > _step)
         {
             var _dir = point_direction(_b.x, _b.y, _b.tx, _b.ty);
             _b.x += lengthdir_x(_step, _dir);
@@ -1185,12 +1188,12 @@ mp_b_evil = function(arg0)
         _b.n--;
         if (_b.n > 0)
         {
-            mp_e_aim(0.46 - (0.08 * _rage));
+            mp_e_aim(max(0.3, 0.56 - (0.03 * (8 - _b.n)) - (0.06 * _rage)));
         }
         else
         {
             _b.st = 0;
-            _b.wait = 0.8;
+            _b.wait = 1;
         }
         exit;
     }
@@ -1201,13 +1204,25 @@ mp_b_evil = function(arg0)
     switch (_b.st)
     {
         case 0:
+        case 3:
             var _p = mp_e_prey(false);
             var _tx = (_p == undefined) ? obj_player.x : _p.px;
             var _ty = (_p == undefined) ? obj_player.y : _p.py;
             var _dir = point_direction(_b.x, _b.y, _tx, _ty);
-            var _far = min(70, point_distance(_b.x, _b.y, _tx, _ty));
+            var _far = min((_b.st == 3) ? 86 : 70, point_distance(_b.x, _b.y, _tx, _ty));
             _b.x += lengthdir_x(_far, _dir);
             _b.y += lengthdir_y(_far, _dir);
+            if (_b.st == 3)
+            {
+                _b.n--;
+                _b.wait = lerp(0.14, 0.3, clamp(_b.n / 8, 0, 1)) / _hard;
+                if (_b.n <= 0)
+                {
+                    _b.st = 0;
+                    _b.wait = 1;
+                }
+                break;
+            }
             _b.turn++;
             // u run 210 a second, it stays a tiny bit under or over that
             _b.wait = 70 / min(230, 185 * _hard * (1 + (0.2 * _rage)));
@@ -1215,20 +1230,60 @@ mp_b_evil = function(arg0)
             {
                 _b.turn = 0;
                 _b.back++;
-                _b.n = min(6, 2 + (_b.back div 2) + ((_rage > 0.6) ? 1 : 0));
-                mp_e_aim(0.75);
+                if ((_b.back % 2) == 1)
+                {
+                    _b.st = 1;
+                    _b.wait = 1.2;
+                }
+                else
+                {
+                    _b.n = 8;
+                    mp_e_aim(0.8);
+                }
             }
             break;
         case 1:
+            _b.st = 3;
+            _b.n = irandom_range(8, 9);
+            break;
+        case 4:
             _b.st = 2;
             break;
         case 5:
             // that only made it angry
             _b.turn = 0;
-            _b.n = 2;
-            mp_e_aim(0.6);
+            _b.st = 1;
+            _b.wait = 0.8;
             break;
     }
+};
+
+// the real pictures in pieces: ball, eyes, mouth and 2 hands that grab
+// x, y, size, where it looks, how far it reaches (0-1), how open the mouth is (0-1), color
+mp_es_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6 = c_white)
+{
+    var _t = current_time / 1000;
+    var _al = draw_get_alpha();
+    var _cx = lengthdir_x(1, arg3);
+    var _cy = lengthdir_y(1, arg3);
+    // the hands are made for looking left
+    var _f = (_cx > 0) ? -1 : 1;
+    var _turn = angle_difference(arg3, (_f == 1) ? 180 : 0) * arg4;
+    var _hand = (floor(_t * lerp(2.5, 9, arg4)) % 2);
+    var _s = arg2;
+    var _jx = random_range(-1.6, 1.6) * _s;
+    var _jy = random_range(-1.6, 1.6) * _s;
+    var _far = arg4 * (34 + (10 * sin(_t * 17)));
+    var _bob = 5 * sin(_t * 5);
+    draw_sprite_ext(spr_es_left, _hand, arg0 + ((_f * (-48 + (4 * sin(_t * 4)))) * _s) + (_cx * _far * _s) + _jx, arg1 + ((44 + _bob) * _s) + (_cy * _far * _s) + _jy, _s * _f, _s, _turn + (6 * sin(_t * 6)), arg6, _al);
+    draw_sprite_ext(spr_es_ball, 0, arg0, arg1, _s * (1 + (0.03 * sin(_t * 8))), _s * (1 - (0.03 * sin(_t * 8))), 0, arg6, _al);
+    // the face slides over the ball to look at u
+    var _shake = arg5 * 2.5 * _s;
+    var _fx = arg0 + (_cx * 24 * _s) + random_range(-_shake, _shake);
+    var _fy = arg1 + (_cy * 17 * _s) + random_range(-_shake, _shake);
+    draw_sprite_ext(spr_es_eyes, 0, _fx, _fy - ((13 + (arg5 * 9)) * _s), _s * _f * (1 + (arg5 * 0.3)), _s * (1 + (arg5 * 0.9)), 0, arg6, _al);
+    draw_sprite_ext(spr_es_mouth, 0, _fx, _fy + ((29 - (arg5 * 3)) * _s), _s * _f * (1 + (arg5 * 0.5)), _s * (1 + (arg5 * (1.1 + (0.35 * sin(_t * 31))))), 0, arg6, _al);
+    draw_sprite_ext(spr_es_right, (_hand + 1) % 2, arg0 - ((_f * -78) * _s) + (_cx * _far * 1.5 * _s) - _jx, arg1 + ((34 - _bob) * _s) + (_cy * _far * 1.3 * _s) + _jy, _s * _f * (1 + (arg4 * 0.2)), _s * (1 + (arg4 * 0.2)), (_turn * 0.6) - (7 * sin(_t * 5)), arg6, _al);
 };
 
 mp_e_tick = function(arg0)
@@ -1245,18 +1300,29 @@ mp_e_tick = function(arg0)
     }
     if (_b.old_st != _b.st)
     {
-        if (_b.st == 1 && _b.old_st == 0)
+        switch (_b.st)
         {
-            mp_scary(1.15);
-        }
-        if (_b.st == 2)
-        {
-            audio_sound_pitch(audio_play_sound(snd_dash, 1, false), 0.55);
-            global.fx_shake(8, 0.2);
+            case 0:
+                _b.side = 0;
+                break;
+            case 1:
+                audio_play_sound(snd_es_stall, 1, false, 0.9);
+                break;
+            case 2:
+                audio_sound_pitch(audio_play_sound(snd_dash, 1, false), 0.55);
+                global.fx_shake(8, 0.2);
+                break;
+            case 3:
+                mp_scary(0.85);
+                break;
+            case 4:
+                _b.side++;
+                audio_sound_pitch(audio_play_sound(snd_es_strum, 1, false, 0.9), 0.94 + (0.06 * _b.side));
+                break;
         }
         _b.old_st = _b.st;
     }
-    if (_b.st == 0 && point_distance(_b.rx, _b.ry, _b.x, _b.y) > 30 && _b.old_far <= 30)
+    if ((_b.st == 0 || _b.st == 3) && point_distance(_b.rx, _b.ry, _b.x, _b.y) > 30 && _b.old_far <= 30)
     {
         var _near = clamp(1 - (point_distance(obj_player.x, obj_player.y, _b.x, _b.y) / 700), 0, 1);
         audio_sound_pitch(audio_play_sound(snd_hit2, 1, false, 0.5 * _near), 0.6 + (_near * 0.8));
@@ -1264,9 +1330,11 @@ mp_e_tick = function(arg0)
     _b.old_far = point_distance(_b.rx, _b.ry, _b.x, _b.y);
     var _ox = _b.rx;
     var _oy = _b.ry;
-    _b.rx = lerp(_b.rx, _b.x, (_b.st == 2) ? 0.7 : 0.3);
-    _b.ry = lerp(_b.ry, _b.y, (_b.st == 2) ? 0.7 : 0.3);
-    if (_b.st == 2)
+    var _k = (_b.st == 2) ? 0.7 : ((_b.st == 3) ? 0.5 : 0.3);
+    _b.rx = lerp(_b.rx, _b.x, _k);
+    _b.ry = lerp(_b.ry, _b.y, _k);
+    _b.rz = lerp(_b.rz, _b.z, 0.4);
+    if (_b.st == 2 || (_b.st == 3 && _b.old_far > 12))
     {
         array_push(_b.tail, [_b.rx, _b.ry, 1]);
     }
@@ -1282,12 +1350,12 @@ mp_e_tick = function(arg0)
     // its fast, so check the whole way it went and not only where it is now
     var _len = max(0.01, sqr(_b.rx - _ox) + sqr(_b.ry - _oy));
     var _at = clamp((((_p.x - _ox) * (_b.rx - _ox)) + ((_p.y - _oy) * (_b.ry - _oy))) / _len, 0, 1);
-    if (_b.st != 5 && point_distance(_p.x, _p.y, lerp(_ox, _b.rx, _at), lerp(_oy, _b.ry, _at)) < 42)
+    if (_b.st != 5 && _b.st != 4 && _b.rz < 0.6 && point_distance(_p.x, _p.y, lerp(_ox, _b.rx, _at), lerp(_oy, _b.ry, _at)) < 42)
     {
         if (mp_hit("EVIL SCARY"))
         {
-            // a charge takes 2 hearts
-            global.mp_big_hit = _b.st == 2;
+            // a third of the max hearts, and the blitz always takes 2
+            global.mp_big_hit = _b.st == 2 || _p.max_health > 3;
             if (_p.taunt_timer > (_p.taunt_duration - _p.parry_window_time))
             {
                 // a good taunt stuns it
@@ -1305,30 +1373,34 @@ mp_e_tick = function(arg0)
 mp_e_draw = function()
 {
     var _b = mp_b;
-    var _j = (_b.st == 1) ? 4 : 0;
-    var _x = _b.rx + random_range(-_j, _j);
-    var _y = _b.ry + random_range(-_j, _j);
-    if (_b.st == 1)
+    var _look = point_direction(_b.rx, _b.ry, obj_player.x, obj_player.y);
+    if (_b.st == 2 || _b.st == 4)
     {
+        _look = point_direction(_b.rx, _b.ry, _b.tx, _b.ty);
         // it goes here
-        draw_set_alpha(0.28 + (0.16 * sin(_b.clock * 30)));
+        draw_set_alpha((_b.st == 2) ? 0.12 : (0.28 + (0.16 * sin(_b.clock * 30))));
         draw_line_width_color(_b.rx, _b.ry, _b.tx, _b.ty, 64, #FF1420, #640008);
         draw_set_alpha(1);
         global.ink_dash(_b.rx, _b.ry, _b.tx, _b.ty, 3, 255, 26, current_time * 0.1);
     }
+    var _hop = min(18, point_distance(_b.rx, _b.ry, _b.x, _b.y) * 0.3);
+    var _y = _b.ry - (_b.rz * 70) - ((_b.st == 2) ? 0 : _hop);
+    var _small = 1 - (0.4 * _b.rz);
     draw_set_alpha(0.45);
-    draw_ellipse_color(_b.rx - 32, _b.ry + 18, _b.rx + 32, _b.ry + 36, c_black, c_black, false);
+    draw_ellipse_color(_b.rx - (30 * _small), _b.ry + 18, _b.rx + (30 * _small), _b.ry + 34, c_black, c_black, false);
     draw_set_alpha(1);
     gpu_set_tex_filter(true);
     for (var i = 0; i < array_length(_b.tail); i++)
     {
-        draw_sprite_ext(spr_mp_evil, 0, _b.tail[i][0], _b.tail[i][1], 0.34, 0.34, 0, #FF3C3C, _b.tail[i][2] * 0.45);
+        draw_sprite_ext(spr_es_ball, 0, _b.tail[i][0], _b.tail[i][1], 0.33 * _b.tail[i][2], 0.33 * _b.tail[i][2], 0, c_white, _b.tail[i][2] * 0.6);
     }
     global.mp_add();
-    draw_circle_color(_x, _y, 105 + (9 * sin(_b.clock * 9)), #960000, c_black, false);
+    draw_circle_color(_b.rx, _y, 105 + (9 * sin(_b.clock * 9)), (_b.st == 1) ? #FF0A0A : #960000, c_black, false);
     gpu_set_blendmode(bm_normal);
-    var _s = 0.34 * (1 + (0.05 * sin(_b.clock * 11)));
-    draw_sprite_ext(spr_mp_evil, 0, _x, _y - (abs(sin(_b.clock * 7)) * 4), _s, _s, (_b.st == 5) ? (sin(_b.clock * 20) * 14) : (sin(_b.clock * 7) * 5), (_b.st == 5) ? #8C8CB4 : c_white, 1);
+    var _mad = (_b.st == 0 || _b.st == 5) ? 0 : 1;
+    var _reach = (_b.st == 0) ? 0.35 : ((_b.st == 5) ? 0 : 1);
+    var _j = (_b.st == 1) ? 3 : 0;
+    mp_es_draw(_b.rx + random_range(-_j, _j), _y + random_range(-_j, _j), 0.36, (_b.st == 5) ? (_b.clock * 700) : _look, _reach, _mad, (_b.st == 5) ? #8C8CB4 : c_white);
     gpu_set_tex_filter(false);
 };
 
@@ -1398,7 +1470,7 @@ mp_world_draw = function()
         draw_set_alpha(1);
     }
     gpu_set_tex_filter(true);
-    draw_sprite_ext(spr_mp_evil, 0, _v.x, _v.y, 0.34, 0.34, 0, c_white, 1);
+    mp_es_draw(_v.x, _v.y, 0.36, _v.dir, 1, 1);
     gpu_set_tex_filter(false);
 };
 
@@ -1849,7 +1921,7 @@ mp_win_post = function(arg0, arg1, arg2, arg3)
     camera_apply(_cam);
     draw_set_alpha(1);
     draw_set_color(c_white);
-    var _who = [obj_hammer, obj_gooby, obj_events, obj_flowery, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_tenna, obj_pink, obj_mp_husk, obj_mp_ron, obj_mp_cadence, obj_mp_remote, obj_tinkywinky];
+    var _who = [obj_mp_fountain, obj_hammer, obj_gooby, obj_events, obj_flowery, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_tenna, obj_pink, obj_mp_husk, obj_mp_ron, obj_mp_cadence, obj_mp_remote, obj_tinkywinky];
     for (var i = 0; i < array_length(_who); i++)
     {
         with (_who[i])
