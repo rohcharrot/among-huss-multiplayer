@@ -1213,6 +1213,9 @@ mp_sy_was = false;
 mp_sy_got = false;
 mp_sy_all = undefined;
 mp_sy_rank = undefined;
+// our own tag and the name the others see. the server decides those, not what somebody types
+mp_sy_id = "";
+mp_sy_name = "";
 mp_sy_at = 0;
 mp_sy_code = "";
 mp_sy_code_at = 0;
@@ -1249,10 +1252,6 @@ mp_sy_go = function()
     mp_sy_got = false;
     mp_sy_at = current_time;
     mp_rl_send("GET|" + mp_pg.key);
-    if (mp_lbd != undefined)
-    {
-        mp_rl_send("TOP|");
-    }
 };
 
 mp_sy_tell = function()
@@ -1267,6 +1266,11 @@ mp_sy_tell = function()
         }
     }
     mp_rl_send("ME|" + json_stringify(_d));
+    // after our own numbers, so they are already in it
+    if (mp_lbd != undefined)
+    {
+        mp_rl_send("TOP|");
+    }
 };
 
 mp_sy_say = function(arg0)
@@ -1314,6 +1318,8 @@ mp_rl_msg = function(arg0)
             exit;
         case "R":
             mp_sy_rank = json_parse(_rest);
+            mp_sy_id = variable_struct_exists(mp_sy_rank, "id") ? mp_clean(mp_sy_rank.id, 4) : "";
+            mp_sy_name = variable_struct_exists(mp_sy_rank, "name") ? mp_clean(mp_sy_rank.name, 12) : "";
             mp_sy_want = 0;
             exit;
         case "B":
@@ -1653,8 +1659,28 @@ mp_lb_draw = function(arg0, arg1)
             draw_set_color(_tint);
             draw_rectangle(56, _y - 19, arg0 * 0.62, _y + 19, false);
             draw_set_alpha(1);
+            var _tag = (array_length(_e) > 3) ? mp_clean(_e[3], 4) : "";
+            var _mine = _tag != "" && _tag == mp_sy_id;
+            if (_mine)
+            {
+                draw_set_color(#50DC78);
+                draw_rectangle(48, _y - 19, 55, _y + 19, false);
+            }
+            draw_set_color(c_white);
             menu_text(66, _y, "#" + string(_place), 26, _tint);
-            menu_text(150, _y, mp_clean(_e[0], 12), 28, 16777215);
+            // a name somebody else already has is grey, with the tag right behind it
+            var _name = mp_clean(_e[0], 12);
+            var _copy = string_pos("#", _name) > 0;
+            _name = _copy ? string_copy(_name, 1, string_pos("#", _name) - 1) : _name;
+            menu_text(150, _y, _name, 28, _mine ? 7920720 : (_copy ? 11179670 : 16777215));
+            if (_tag != "")
+            {
+                menu_text(382, _y + 2, "#" + _tag, 18, 9868950);
+            }
+            if (_mine)
+            {
+                menu_text(462, _y + 1, "YOU", 22, 7920720);
+            }
             draw_set_halign(fa_right);
             menu_text((arg0 * 0.62) - 14, _y, string(floor(mp_num(_e[1], 0, 0, 1000000000))), 30, _tint);
             if (_l.tab < 2 && _e[2] != 1)
@@ -1691,6 +1717,16 @@ mp_lb_draw = function(arg0, arg1)
     else
     {
         menu_text(_rx, arg1 * 0.3, mp_name, 34, _gold);
+        if (mp_sy_id != "")
+        {
+            draw_set_halign(fa_right);
+            menu_text(arg0 - 40, arg1 * 0.3, "#" + mp_sy_id, 22, 14141640);
+            draw_set_halign(fa_left);
+            if (string_pos("#", mp_sy_name) > 0 && mp_pg.show)
+            {
+                menu_text(_rx, arg1 * 0.255, "somebody already has that name", 18, 5921535);
+            }
+        }
         for (var i = 0; i < 5; i++)
         {
             var _y = (arg1 * 0.355) + (i * 34);

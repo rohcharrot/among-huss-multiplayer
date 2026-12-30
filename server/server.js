@@ -44,18 +44,34 @@ let nextRoom = 1;
 // if the file gets lost (like on a host without a disk), it fills up again when people open the leaderboards
 const DATA_FILE = process.env.DATA_FILE || path.resolve(__dirname, 'data', 'profiles.json');
 const MAX_PROFILES = 20000, MAX_SAVE = 90 * 1024, MAX_SAVES = 40 * 1024 * 1024, LINK_TIME = 10 * 60 * 1000;
-const profiles = new Map(); // key -> { n, s, sm, m, mm, o, c: Map(device -> [amogus, hits, misses]), t, p }
+const profiles = new Map(); // key -> { n, s, sm, m, mm, o, c: Map(device -> [amogus, hits, misses]), t, p, a: since when they have the name, g: tag }
 const links = new Map(); // code -> { key, until }
 const badCodes = new Map(); // ip -> wrong link codes
 const KEY = /^[0-9a-f]{32}$/, DEVICE = /^[A-Z]{12}$/;
 const BOARDS = ['solo', 'multi', 'amogus', 'hits', 'misses'];
-let dirty = false, saving = false, savedBytes = 0, ranking = null, rankedAt = 0;
+let dirty = false, saving = false, savedBytes = 0, ranking = null, rankedAt = 0, shown = (prof) => prof.n;
 
 const whole = (v, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(0, Math.floor(v))) : 0);
-const plainName = (v) => String(v ?? '').replace(/[^\x20-\x7e]/g, '').slice(0, 12).trim() || 'NOBODY';
+const plainName = (v) => String(v ?? '').replace(/[^\x20-\x7e]|#/g, '').slice(0, 12).trim() || 'NOBODY';
+
+// a name belongs to the first profile that used it. names that only look the same (0/O, 1/I, spaces) count as the same
+const ALIKE = { 0: 'o', 1: 'i', l: 'i', '|': 'i', '!': 'i', 3: 'e', 4: 'a', '@': 'a', 5: 's', $: 's', 7: 't', 8: 'b' };
+const nameKey = (n) => n.toLowerCase().replace(/[01l|!34@5$78]/g, (c) => ALIKE[c]).replace(/[^a-z0-9]/g, '') || n;
+const tags = new Map(); // tag -> key
+const TAG = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+// everybody has a tag that comes from their secret key, so it stays the same and cant be typed in
+function tagOf(key) {
+  for (let i = 0; ; i++) {
+    const h = crypto.createHash('sha256').update('huss-tag-' + i + key).digest();
+    const tag = TAG[h[0] % 32] + TAG[h[1] % 32] + TAG[h[2] % 32] + TAG[h[3] % 32];
+    if (!tags.has(tag) || tags.get(tag) === key) { tags.set(tag, key); return tag; }
+  }
+}
 
 function addTo(prof, d) {
-  prof.n = plainName(d.n);
+  const name = plainName(d.n);
+  if (!prof.a || nameKey(name) !== nameKey(prof.n)) prof.a = Date.now();
+  prof.n = name;
   prof.o = d.o ? 1 : 0;
   const s = whole(d.s, 999), m = whole(d.m, 999);
   if (s > prof.s) { prof.s = s; prof.sm = whole(d.sm, 2); }
@@ -72,7 +88,7 @@ const setSave = (prof, text) => {
 };
 const dropProfile = (key) => {
   const prof = profiles.get(key);
-  if (prof) { setSave(prof, null); profiles.delete(key); }
+  if (prof) { setSave(prof, null); profiles.delete(key); tags.delete(prof.g); }
 };
 function trim() {
   // the ones nobody used for the longest time go first. a Map keeps its order, and every update moves a profile to the end
@@ -83,7 +99,7 @@ function trim() {
   if (savedBytes > MAX_SAVES) for (const prof of profiles.values()) { if (savedBytes <= MAX_SAVES) break; setSave(prof, null); }
 }
 function profileOf(key) {
-  const prof = profiles.get(key) || { n: 'NOBODY', s: 0, sm: 1, m: 0, mm: 1, o: 0, c: new Map(), t: 0, p: null };
+  const prof = profiles.get(key) || { n: 'NOBODY', s: 0, sm: 1, m: 0, mm: 1, o: 0, c: new Map(), t: 0, p: null, a: 0, g: tagOf(key) };
   profiles.delete(key);
   profiles.set(key, prof);
   prof.t = Date.now();
@@ -92,18 +108,26 @@ function profileOf(key) {
 function ranks() {
   if (ranking && Date.now() - rankedAt < 3000) return ranking;
   const rows = [];
+  // who has every name. hidden players keep theirs too
+  const sums = (prof) => [...prof.c.values()].reduce((t, nums) => t + nums[0], 0);
+  const owner = new Map();
+  for (const prof of profiles.values()) {
+    const k = nameKey(prof.n), old = owner.get(k);
+    if (!old || prof.a < old.a || (prof.a === old.a && sums(prof) > sums(old))) owner.set(k, prof);
+  }
+  shown = (prof) => (owner.get(nameKey(prof.n)) === prof ? prof.n : prof.n.slice(0, 7).trim() + '#' + prof.g);
   for (const [key, prof] of profiles) {
     if (!prof.o) continue;
     const sum = [0, 0, 0];
     for (const nums of prof.c.values()) nums.forEach((v, i) => { sum[i] += v; });
-    rows.push({ key, n: prof.n, v: [prof.s, prof.m, ...sum], h: [prof.sm, prof.mm, 1, 1, 1] });
+    rows.push({ key, n: shown(prof), g: prof.g, v: [prof.s, prof.m, ...sum], h: [prof.sm, prof.mm, 1, 1, 1] });
   }
   ranking = {};
   BOARDS.forEach((name, i) => {
     const order = rows.filter((r) => r.v[i] > 0).sort((a, b) => b.v[i] - a.v[i]);
     const place = new Map();
     order.forEach((r, at) => place.set(r.key, (at > 0 && order[at - 1].v[i] === r.v[i]) ? place.get(order[at - 1].key) : at + 1));
-    ranking[name] = { place, top: order.slice(0, 50).map((r) => [r.n, r.v[i], r.h[i]]) };
+    ranking[name] = { place, top: order.slice(0, 50).map((r) => [r.n, r.v[i], r.h[i], r.g]) };
   });
   rankedAt = Date.now();
   return ranking;
@@ -139,7 +163,7 @@ function progress(ws, what, rest) {
       trim();
       dirty = true;
       const all = ranks();
-      send(ws, 'R|' + JSON.stringify(Object.fromEntries(BOARDS.map((b) => [b, all[b].place.get(d.k) || 0]))));
+      send(ws, 'R|' + JSON.stringify({ ...Object.fromEntries(BOARDS.map((b) => [b, all[b].place.get(d.k) || 0])), id: prof.g, name: shown(prof) }));
       return true;
     }
     case 'LINK': {
@@ -179,6 +203,7 @@ function loadProfiles() {
       const prof = profileOf(key);
       addTo(prof, d);
       prof.t = whole(d.t, 1e15);
+      prof.a = whole(d.a, 1e15) || 1;
       if (typeof d.p === 'string' && d.p.length <= MAX_SAVE) setSave(prof, d.p || null);
     }
   } catch (e) { if (e.code !== 'ENOENT') console.log('could not read the saved profiles: ' + e.message); }
