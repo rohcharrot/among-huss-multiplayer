@@ -205,7 +205,7 @@ string cams=@"camera_get_view_(x|y|width|height)\((view_camera\[1\]|cam|star_cam
 Rx(K,cams,"global.mp_v$1($2)",8); Rx("sword_Step_0",cams,"global.mp_v$1($2)",6); Rx("star_Step_0",cams,"global.mp_v$1($2)",1); Rx("bullet_Step_0",cams,"global.mp_v$1($2)",6);
 Rep("sword_Step_0","obj_knight.lead(obj_player, 0.4) : obj_player","obj_knight.lead(global.mp_kt(), 0.4) : global.mp_kt()");
 Rep("sword_Step_0","image_angle = point_direction(x, y, obj_player.x, obj_player.y);","var _kt = global.mp_kt();\n        image_angle = point_direction(x, y, _kt.x, _kt.y);");
-Rx(K,@"if \((attack_timer >= )(\(\(enraged \? 0\.3 : 0\.55\) \+ global\.by_mode\(0\.25, 0, -0\.15\)\)) && p != -4\)","if (global.mp_k_ready($1($2 * (global.mp_on ? 0.42 : 1))) && p != -4)",1);
+Rx(K,@"if \((attack_timer >= )(\(\(enraged \? 0\.3 : 0\.55\) \+ global\.by_mode\(0\.25, 0, -0\.15\)\)) && p != -4\)","if (global.mp_k_ready($1($2 * (global.mp_on ? 0.3 : 1))) && p != -4)",1);
 Rep(K,"var chosen_attack = pick_attack();","var chosen_attack = global.mp_k_pick(id);\n            p = global.mp_kt();");
 Rx(K,@"with \(void_player\)\s*\{\s*move_walls\(lengthdir_x\(void_pull, void_to\), lengthdir_y\(void_pull, void_to\)\);\s*\}","with (obj_player)\n                {\n                    var _vd = point_direction(x, y, other.void_x, other.void_y);\n                    if (!global.mp_down)\n                    {\n                        move_walls(lengthdir_x(void_pull, _vd), lengthdir_y(void_pull, _vd));\n                    }\n                }",1);
 Rx(K,@"if \(move_timer > 0\.7 && void_far < 40\)\s*\{\s*void_player\.pending_hit","if (move_timer > 0.7 && point_distance(obj_player.x, obj_player.y, void_x, void_y) < 40)\n            {\n                obj_player.pending_hit",1);
@@ -380,18 +380,21 @@ g.QueueReplace("gml_Object_obj_menu_Other_68","if (variable_instance_exists(id, 
 Rep("menu_Draw_77","var _spot = application_get_position();","var _spot = application_get_position();\nif (os_type == 24)\n{\n    var _pm = matrix_get(matrix_projection);\n    if (_pm[0] != 0 && _pm[5] != 0)\n    {\n        _spot = [0, 0, abs(2 / _pm[0]), abs(2 / _pm[5])];\n    }\n}");
 Rep("menu_Draw_77","gpu_set_tex_filter(true);\ngpu_set_blendenable(false);\ndraw_surface_stretched(application_surface, _spot[0], _spot[1], _w, _h);","if (variable_instance_exists(id, \"mp_ready\") && mp_win_on())\n{\n    mp_win_post(_spot[0], _spot[1], _w, _h);\n    exit;\n}\ngpu_set_tex_filter(true);\ngpu_set_blendenable(false);\ndraw_surface_stretched(application_surface, _spot[0], _spot[1], _w, _h);");
 // tinky winky takes 2 hearts, and a second of forcefield when u spawn
+Rep("player_Step_0","    if (damage_amount > 0 && global.mp_block())","    if (damage_amount == 1 && pending_hit && global.mp_on && global.mp_big_hit)\n    {\n        // evil scary's charge\n        damage_amount = 2;\n    }\n    global.mp_hit_size = damage_amount;\n    if (damage_amount > 0 && global.mp_block())");
+Rep("player_Step_0","pending_hit = false;\nglobal.damage_flash = lerp(","pending_hit = false;\nglobal.mp_big_hit = false;\nglobal.mp_hit_size = 1;\nglobal.damage_flash = lerp(");
 Rep("player_Step_0","damage_amount = 3;","damage_amount = 2;\n                tinky_hit = true;");
 Rep("player_Step_0","else if (damage_amount == 3)","else if (tinky_hit)");
 Rep("player_Step_0","var instant_kill_enemies = [obj_tinkywinky];","var instant_kill_enemies = [obj_tinkywinky];\nvar tinky_hit = false;\nglobal.mp_field = max(0, global.mp_field - dt);");
 Rep("player_Step_0","    intro_freeze -= (delta_time / 1000000);","    intro_freeze -= (delta_time / 1000000);\n    if (intro_freeze <= 0)\n    {\n        global.mp_field_go(id, 1);\n    }");
 Rep("menu_Create_0","He takes 3 hearts at once, so one touch and its over.","He takes 2 hearts at once, so dont let him touch u twice.");
 // the events come one after another, slow at first and a bit faster every round
+Rep("events_Create_0","if (in_vent || damage_cooldown > 0)","if ((in_vent && arg0 != \"SOUL\") || damage_cooldown > 0)");
 Rep("events_Create_0","first_round = 3;","first_round = 3;\nev_gap = 6;");
 Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0.85, clamp((obj_amogu_ui.round_number - first_round) / 10, 0, 1));\nev_gap = is_busy() ? 5 : max(0, ev_gap - dt);\nif (!started || ev_gap > 0)\n{\n    often = 0;\n}");
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="1.7.3";
+string rel="1.7.4";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");

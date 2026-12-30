@@ -30,7 +30,7 @@ mp_side_begin = function()
     _b.right = mp_ax + 218;
     if (_mario)
     {
-        var _lives = max(1, 3 + ((mp_count() - 1) div 2) + global.by_mode(-1, 0, 1) + max(0, (mp_round - 25) div 30) + mp_have[47]);
+        var _lives = max(1, 4 + ((mp_count() - 1) div 2) + global.by_mode(-1, 0, 1) + max(0, (mp_round - 25) div 30) + mp_have[47]);
         _b.x = mp_ax - 170;
         _b.y = mp_ay - 60;
         _b.top = _lives * 3;
@@ -186,7 +186,7 @@ mp_side_tick = function(arg0)
 mp_b_dice = function(arg0)
 {
     var _b = mp_b;
-    var _mad = _b.hp < (_b.top * 0.45);
+    var _mad = _b.hp < (_b.top * 0.55);
     _b.wait -= arg0;
     _b.y = mp_ay - 88;
     if (_b.wait > 0)
@@ -201,7 +201,7 @@ mp_b_dice = function(arg0)
             _b.turn = _side;
             _b.st = 2 + _side;
             var _n = global.by_mode(6, 8, 12) + (_mad ? 3 : 0);
-            var _v = round(78 * global.by_mode(0.85, 1, 1.15) * (_mad ? 1.12 : 1));
+            var _v = round(84 * global.by_mode(0.85, 1, 1.15) * (_mad ? 1.12 : 1));
             var _s = irandom_range(1, 1000000000);
             _b.wait = 1.25 + ((_n * 50) / _v);
             mp_all(
@@ -219,7 +219,7 @@ mp_b_dice = function(arg0)
             _b.st = 0;
             _b.x = mp_ax;
             // the next hand comes while the last cards are still walking
-            _b.wait = (_mad ? 2.1 : 3) * global.by_mode(1.3, 1, 0.85);
+            _b.wait = (_mad ? 1.5 : 2.3) * global.by_mode(1.3, 1, 0.85);
             break;
     }
 };
@@ -479,7 +479,7 @@ mp_m_frame = function()
             _b.y = _b.floor;
             _m.vy = 0;
             _m.air = 0;
-            _m.think = (_m.star > 0) ? 4 : (irandom_range(26, 46) / _skill);
+            _m.think = (_m.star > 0) ? 4 : (irandom_range(18, 34) / _skill);
         }
     }
     // ---- mushroom (1) and fire flower (2)
@@ -521,7 +521,7 @@ mp_m_frame = function()
         _m.fire--;
         if (_m.fire <= 0 && sign(_dx) == _m.face && abs(_dx) > 60 && array_length(_b.fires) < 2)
         {
-            _m.fire = irandom_range(45, 95) / _skill;
+            _m.fire = irandom_range(35, 75) / _skill;
             _m.pose = 10;
             mp_all(
             {
@@ -589,7 +589,7 @@ mp_m_take = function(arg0, arg1)
         exit;
     }
     _b.hurt = 1;
-    var _double = random(1) < (0.25 * mp_have[27]);
+    var _double = random(1) < (0.1 * mp_have[27]);
     repeat (_double ? 2 : 1)
     {
         _b.hp--;

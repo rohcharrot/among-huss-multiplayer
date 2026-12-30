@@ -106,7 +106,7 @@ mp_round_extras = function()
     }
     if (mp_who() == 3)
     {
-        mp_tired = clamp(mp_tired - (15 * mp_have[30]), 0, 100);
+        mp_tired = clamp(mp_tired - (10 * mp_have[30]), 0, 100);
         if (mp_have[38] > 0)
         {
             mp_tired = max(mp_tired, min(mp_dodge_room(), mp_tired + 15));
@@ -450,9 +450,9 @@ mp_nap_tick = function(arg0)
     if (mp_nap >= 3 && mp_who() == 3 && mp_tired > 0)
     {
         mp_napped = true;
-        mp_tired = max(0, mp_tired - 30);
+        mp_tired = max(0, mp_tired - 20);
         audio_play_sound(snd_heal, 1, false);
-        mp_say("GOOD NAP: +30% ENERGY");
+        mp_say("GOOD NAP: +20% ENERGY");
         exit;
     }
     if (mp_nap >= 3 && obj_player.player_health < obj_player.max_health)
@@ -539,7 +539,11 @@ mp_stats = function(arg0)
         taunt_duration = (_h[6] > 0) ? 0.4 : 0.3;
         parry_window_time = (_h[6] > 0) ? 0.38 : 0.22;
         taunt_delay = ((_h[6] > 0) ? 0.55 : 0.8) + (_h[18] * 2);
-        damage_cooldown_max = max(0.35, 1 + (0.8 * _h[23]) - (0.5 * _h[33])) + ((_h[22] > 0 && other.mp_who() == 3) ? 1 : 0);
+        damage_cooldown_max = max(0.35, 1 + (0.8 * _h[23]) - (0.5 * _h[33]));
+        if (other.mp_who() == 3)
+        {
+            damage_cooldown_max = clamp(1 + (0.4 * _h[23]) + (0.4 * _h[22]) - (0.5 * _h[33]), 0.35, 1.8);
+        }
         combo_boost_max = (_h[70] > 0) ? 0 : (0.35 + (0.2 * _h[24]));
         max_health = max((room == BOSS) ? 2 : 1, (3 + _h[0] + ((room == BOSS) ? 1 : 0)) - _h[13]);
         if (other.mp_who() == 3)
@@ -1028,7 +1032,7 @@ mp_b_begin = function(arg0)
     mp_b_clean();
     var _again = max(0, (mp_round - 25) div 30);
     var _many = 1 + (0.8 * (mp_count() - 1));
-    var _hp = round(((arg0 == 100) ? 330 : 420) * _many * global.by_mode(0.65, 1, 1.3) * (1 + (0.4 * _again)) * (1 + (0.4 * mp_have[47])));
+    var _hp = round(((arg0 == 100) ? 330 : 680) * _many * global.by_mode(0.65, 1, 1.3) * (1 + (0.4 * _again)) * (1 + (0.4 * mp_have[47])));
     mp_b = 
     {
         kind: arg0,
@@ -1059,6 +1063,11 @@ mp_b_begin = function(arg0)
         over: -1,
         tx: 0,
         ty: 0,
+        prey: undefined,
+        lx: 0,
+        ly: 0,
+        vx: 0,
+        vy: 0,
         w: (arg0 == 100) ? 1180 : 456,
         h: (arg0 == 100) ? 700 : 600
     };
@@ -1304,7 +1313,7 @@ mp_b_take = function(arg0, arg1)
         if (arg1 && mp_b.st != 5)
         {
             mp_b.st = 5;
-            mp_b.wait = 2.2;
+            mp_b.wait = 1.4;
         }
         exit;
     }
@@ -1335,7 +1344,7 @@ mp_b_die = function()
 
 mp_slay = function(arg0)
 {
-    return arg0 * (1 + (0.25 * mp_have[27]));
+    return arg0 * (1 + (0.1 * mp_have[27]));
 };
 
 // taunting and parrying, called by the player

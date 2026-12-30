@@ -434,10 +434,12 @@ global.mp_boss_hp = function()
     mp_stats(0);
     with (obj_knight)
     {
-        knight_max_health = round(860 * (1 + (0.8 * (other.mp_count() - 1))) * (1 + (0.4 * other.mp_have[47])));
+        knight_max_health = round(1300 * (1 + (0.8 * (other.mp_count() - 1))) * (1 + (0.4 * other.mp_have[47])));
         knight_health = knight_max_health;
     }
     mp_shield = mp_have[4];
+    mp_tired = 0;
+    mp_rest_wait = 0;
     return (_c == undefined) ? 4 : max(2, _c.hp + 1);
 };
 
@@ -475,6 +477,7 @@ mp_back_home = function()
         pending_hit = false;
         cutscene_frozen = false;
     }
+    mp_tired = 0;
     mp_ghosts = [];
     // the knight was the whole round: nothing left to collect, so the normal
     // end of a round (cards, then the next foe) starts by itself

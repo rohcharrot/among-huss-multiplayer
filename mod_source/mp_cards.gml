@@ -46,7 +46,7 @@ mp_card("TOUGH SKIN", "after a hit u are safe", "for 0.8 seconds longer", spr_he
 mp_card("COMBO KING", "a big combo makes u", "20% faster than before", spr_amogu, spr_aura, #FFAA32, 2),
 mp_card("AMOGU JUICE", "every 40 amogus u grab", "give u a heart back", spr_amogu, spr_heart, #FF6EB4, 2),
 mp_card("PINK THERAPIST", "4 more seconds to answer", "pink, and she visits less", spr_pinkquestion, spr_brainofgoonulu, #FFA0D2, 1),
-mp_card("BOSS SLAYER", "bosses take 25%", "more damage", spr_sword, spr_roaringknight, #E6E6FF, 3),
+mp_card("BOSS SLAYER", "bosses take 10%", "more damage", spr_sword, spr_roaringknight, #E6E6FF, 2),
 mp_card("HUSK SPRAY", "husks walk 1.2 seconds", "further behind u", spr_mp_husk, spr_lemonade, #B48CFF, 2),
 mp_card("SECOND WIND", "after a hit u run", "40% faster for 3 seconds", spr_crewmate, spr_portal, #78DCFF, 1),
 mp_card("POCKET SNACK", "1 more heart back", "after every round", spr_burgersauce, spr_heart, #FF9678, 2),
@@ -136,7 +136,8 @@ mp_revive = function(arg0, arg1)
     {
         mp_ghost_home(mp_bx, mp_by);
     }
-    mp_tired = 0;
+    mp_tired = 50;
+    mp_rest_wait = 0;
     mp_spec = -1;
     global.mp_down = false;
     mp_medic = 0;

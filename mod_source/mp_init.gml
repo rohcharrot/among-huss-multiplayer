@@ -656,7 +656,7 @@ global.mp_take = function(arg0)
         if (mp_juice >= ((mp_have[25] > 1) ? 25 : 40))
         {
             mp_juice = 0;
-            mp_tired = max(0, mp_tired - 20);
+            mp_tired = max(0, mp_tired - 10);
             with (obj_player)
             {
                 if (player_health < max_health)
@@ -842,6 +842,20 @@ global.mp_fall = function()
     if (!global.mp_on)
     {
         return false;
+    }
+    if (obj_player.in_vent)
+    {
+        // the soul box can get u in a vent, so fall out of it first
+        with (obj_vents)
+        {
+            if (state != "out")
+            {
+                state = "out";
+                obj_player.x = floors[now][0];
+                obj_player.y = floors[now][1];
+            }
+        }
+        obj_player.in_vent = false;
     }
     if (!global.mp_down && mp_lives > 0)
     {

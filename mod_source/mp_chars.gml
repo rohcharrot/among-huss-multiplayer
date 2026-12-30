@@ -22,6 +22,8 @@ mp_rb = [];
 mp_me_an = undefined;
 global.mp_ab_lift = 0;
 
+mp_rest_wait = 0;
+global.mp_hit_size = 1;
 mp_who = function()
 {
     if (!global.mp_on)
@@ -46,6 +48,7 @@ mp_chars_reset = function()
     global.mp_slow_me = 1;
     mp_cool = 0;
     mp_tired = 0;
+    mp_rest_wait = 0;
     mp_miss = [];
     mp_rb = [];
     mp_me_an = undefined;
@@ -484,7 +487,8 @@ mp_ab_tick = function(arg0)
         }
     }
     mp_kr = max(100 - mp_tired, mp_kr - (arg0 * 14));
-    if (mp_who() == 3 && !global.mp_down && mp_vote == undefined && mp_me_an.move <= 0)
+    mp_rest_wait = max(0, mp_rest_wait - arg0);
+    if (mp_who() == 3 && !global.mp_down && mp_vote == undefined && mp_me_an.move <= 0 && mp_rest_wait <= 0 && obj_player.taunt_timer <= 0 && !obj_player.in_vent && !obj_player.cutscene_frozen)
     {
         // resting
         mp_tired = max(0, mp_tired - (arg0 * mp_rest_speed()));
@@ -495,8 +499,8 @@ mp_ab_tick = function(arg0)
 // sans only has 1 heart, so heart cards change how tired he gets
 mp_dodge_cost = function()
 {
-    // 4 dodges in round 1, and a bit cheaper every round until its 10% from round 16 on
-    return clamp(26 - mp_round, 10, 25) * power(0.85, mp_have[0]) * power(1.25, mp_have[13]);
+    // 4 dodges in the first rounds and against the knight, 5 later
+    return ((room == BOSS) ? 25 : clamp(26 - mp_round, 20, 25)) * power(0.9, mp_have[0]) * power(1.25, mp_have[13]);
 };
 // the most tired u can be and still dodge once
 mp_dodge_room = function()
@@ -505,7 +509,7 @@ mp_dodge_room = function()
 };
 mp_rest_speed = function()
 {
-    return 4 * power(1.25, mp_have[3]) * power(0.8, mp_have[17]) * ((mp_have[39] > 0) ? 0.7 : 1) * ((mp_have[15] > 0) ? 0.8 : 1) * ((mp_have[68] > 0) ? 0.85 : 1);
+    return clamp(4.6 - (0.1 * mp_round), 3, 4) * ((room == BOSS) ? 0.5 : 1) * power(1.12, mp_have[3]) * power(0.8, mp_have[17]) * ((mp_have[39] > 0) ? 0.7 : 1) * ((mp_have[15] > 0) ? 0.8 : 1) * ((mp_have[68] > 0) ? 0.85 : 1);
 };
 
 // what a card says for ur own character, if its different
@@ -528,22 +532,22 @@ mp_card_text = function(arg0)
     {
         switch (arg0)
         {
-            case 0: _t = ["dodging costs 15% less,", "and u are rested right now"]; break;
-            case 3: _t = ["u rest 25% faster", ""]; break;
+            case 0: _t = ["dodging costs 10% less,", "and u are rested right now"]; break;
+            case 3: _t = ["u rest 12% faster", ""]; break;
             case 13: _t = ["dodging costs 25% more", ""]; break;
             case 15: _t = ["u rest 20% slower", ""]; break;
             case 17: _t = ["u rest 20% slower", ""]; break;
-            case 22: _t = ["after a dodge u are safe", "for 1 second longer"]; break;
-            case 23: _t = ["after a dodge u are safe", "for 0.8 seconds longer"]; break;
-            case 25: _t = ["every 40 amogus u grab", "give 20% energy back"]; break;
+            case 22: _t = ["after a dodge u are safe", "for 0.4 seconds longer"]; break;
+            case 23: _t = ["after a dodge u are safe", "for 0.4 seconds longer"]; break;
+            case 25: _t = ["every 40 amogus u grab", "give 10% energy back"]; break;
             case 29: _t = ["after a dodge u run", "40% faster for 3 seconds"]; break;
-            case 30: _t = ["15% energy back", "after every round"]; break;
+            case 30: _t = ["10% energy back", "after every round"]; break;
             case 33: _t = ["after a dodge u are safe for", "half a second less"]; break;
             case 36: _t = ["25% chance that a dodge", "costs double"]; break;
             case 38: _t = ["every round starts with", "15% less energy"]; break;
             case 39: _t = ["u rest 30% slower", ""]; break;
             case 52: _t = ["with under 30% energy left", "u run 15% faster"]; break;
-            case 54: _t = ["3 seconds in a vent give 30%", "energy back, once a round"]; break;
+            case 54: _t = ["3 seconds in a vent give 20%", "energy back, once a round"]; break;
             case 67: _t = ["after a dodge u are 40%", "slower for 3 seconds"]; break;
             case 68: _t = ["u rest 15% slower", ""]; break;
             case 69: _t = ["every vent trip costs", "20% energy"]; break;
@@ -577,7 +581,14 @@ mp_ab_block = function()
         _cost *= 2;
         mp_say("BIG OUCH");
     }
+    if (global.mp_hit_size > 1)
+    {
+        // tinky winky and evil scary's charge hit twice as hard
+        _cost *= 2;
+    }
     mp_tired = min(100, mp_tired + _cost);
+    // no resting while nothing can hit him anyway
+    mp_rest_wait = obj_player.damage_cooldown_max + ((mp_round <= 5) ? 0.5 : 1.5);
     // the cards that do something after a hit
     if (mp_have[29] > 0)
     {

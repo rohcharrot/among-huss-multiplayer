@@ -1043,6 +1043,7 @@ mp_short_draw = function(arg0, arg1)
 
 // ================= EVIL SCARY, ON THE MAP =================
 mp_scream = -1;
+global.mp_big_hit = false;
 mp_scary = function(arg0)
 {
     if (mp_scream != -1)
@@ -1079,8 +1080,48 @@ mp_e_end = function()
         player_health = max_health;
         heart_gain = 0;
     }
+    mp_tired = 0;
     audio_play_sound(snd_heal, 1, false);
     mp_say("U SURVIVED EVIL SCARY! ROUND " + string(mp_round) + " DONE");
+};
+
+// who it wants. walking goes for the closest one, a charge picks anybody
+mp_e_prey = function(arg0)
+{
+    var _best = undefined;
+    var _can = [];
+    for (var i = 0; i < array_length(mp_list); i++)
+    {
+        var _p = mp_list[i];
+        if (_p.ok && _p.seen && (_p.flags & 2) == 0)
+        {
+            array_push(_can, _p);
+            if (_best == undefined || point_distance(_p.px, _p.py, mp_b.x, mp_b.y) < point_distance(_best.px, _best.py, mp_b.x, mp_b.y))
+            {
+                _best = _p;
+            }
+        }
+    }
+    if (arg0 && array_length(_can) > 1)
+    {
+        _best = _can[irandom(array_length(_can) - 1)];
+    }
+    return _best;
+};
+
+mp_e_aim = function(arg0)
+{
+    var _b = mp_b;
+    _b.st = 1;
+    _b.wait = arg0;
+    _b.prey = mp_e_prey(true);
+    _b.vx = 0;
+    _b.vy = 0;
+    if (_b.prey != undefined)
+    {
+        _b.lx = _b.prey.px;
+        _b.ly = _b.prey.py;
+    }
 };
 
 // it walks at u, screams, then charges a few times in a row
@@ -1088,22 +1129,41 @@ mp_e_end = function()
 mp_b_evil = function(arg0)
 {
     var _b = mp_b;
-    var _hard = global.by_mode(0.85, 1, 1.15) * (1 + (0.1 * mp_have[47]) + (0.08 * max(0, (mp_round - 25) div 30)));
+    var _hard = global.by_mode(0.8, 1, 1.15) * (1 + (0.1 * mp_have[47]) + (0.08 * max(0, (mp_round - 25) div 30)));
+    // it gets angrier when there are less amogus left
+    var _rage = clamp(1 - (global.amongu / max(1, global.amogu_total)), 0, 1);
     _b.wait -= arg0;
     if (_b.st == 1)
     {
-        // it follows u with its eyes until right before it goes
-        if (_b.wait > 0.28)
+        // it follows u with its eyes until right before it goes, and it knows where u are running
+        var _p = _b.prey;
+        if (_p == undefined || !_p.ok || (_p.flags & 2) != 0)
         {
-            var _t = mp_b_target();
-            var _dir = point_direction(_b.x, _b.y, _t[0], _t[1]);
-            _b.tx = clamp(_b.x + lengthdir_x(620, _dir), 30, room_width - 30);
-            _b.ty = clamp(_b.y + lengthdir_y(620, _dir), 30, room_height - 30);
+            _p = mp_e_prey(false);
+            _b.prey = _p;
+            if (_p != undefined)
+            {
+                _b.lx = _p.px;
+                _b.ly = _p.py;
+            }
+        }
+        if (_p != undefined && _b.wait > 0.24 && arg0 > 0)
+        {
+            var _k = min(1, arg0 * 7);
+            _b.vx = lerp(_b.vx, clamp((_p.px - _b.lx) / arg0, -450, 450), _k);
+            _b.vy = lerp(_b.vy, clamp((_p.py - _b.ly) / arg0, -450, 450), _k);
+            _b.lx = _p.px;
+            _b.ly = _p.py;
+            var _lead = 0.24 + (min(500, point_distance(_b.x, _b.y, _p.px, _p.py)) / 1150);
+            _lead *= 0.6;
+            var _dir = point_direction(_b.x, _b.y, _p.px + (_b.vx * _lead), _p.py + (_b.vy * _lead));
+            _b.tx = clamp(_b.x + lengthdir_x(680, _dir), 30, room_width - 30);
+            _b.ty = clamp(_b.y + lengthdir_y(680, _dir), 30, room_height - 30);
         }
     }
     if (_b.st == 2)
     {
-        var _step = 800 * _hard * arg0;
+        var _step = 1150 * _hard * arg0;
         var _left = point_distance(_b.x, _b.y, _b.tx, _b.ty);
         if (_left > _step)
         {
@@ -1115,8 +1175,15 @@ mp_b_evil = function(arg0)
         _b.x = _b.tx;
         _b.y = _b.ty;
         _b.n--;
-        _b.st = (_b.n > 0) ? 1 : 0;
-        _b.wait = (_b.n > 0) ? 0.55 : 1.3;
+        if (_b.n > 0)
+        {
+            mp_e_aim(0.46 - (0.08 * _rage));
+        }
+        else
+        {
+            _b.st = 0;
+            _b.wait = 0.8;
+        }
         exit;
     }
     if (_b.wait > 0)
@@ -1126,28 +1193,32 @@ mp_b_evil = function(arg0)
     switch (_b.st)
     {
         case 0:
-            var _t = mp_b_target();
-            var _dir = point_direction(_b.x, _b.y, _t[0], _t[1]);
-            var _far = min(70, point_distance(_b.x, _b.y, _t[0], _t[1]));
+            var _p = mp_e_prey(false);
+            var _tx = (_p == undefined) ? obj_player.x : _p.px;
+            var _ty = (_p == undefined) ? obj_player.y : _p.py;
+            var _dir = point_direction(_b.x, _b.y, _tx, _ty);
+            var _far = min(70, point_distance(_b.x, _b.y, _tx, _ty));
             _b.x += lengthdir_x(_far, _dir);
             _b.y += lengthdir_y(_far, _dir);
             _b.turn++;
-            _b.wait = 0.46 / _hard;
-            if (_b.turn >= 8)
+            // u run 210 a second, it stays a tiny bit under or over that
+            _b.wait = 70 / min(230, 185 * _hard * (1 + (0.2 * _rage)));
+            if (_b.turn >= 6)
             {
                 _b.turn = 0;
                 _b.back++;
-                _b.n = min(4, 1 + (_b.back div 2));
-                _b.st = 1;
-                _b.wait = 0.95;
+                _b.n = min(6, 2 + (_b.back div 2) + ((_rage > 0.6) ? 1 : 0));
+                mp_e_aim(0.75);
             }
             break;
         case 1:
             _b.st = 2;
             break;
         case 5:
-            _b.st = 0;
-            _b.wait = 0.3;
+            // that only made it angry
+            _b.turn = 0;
+            _b.n = 2;
+            mp_e_aim(0.6);
             break;
     }
 };
@@ -1183,6 +1254,8 @@ mp_e_tick = function(arg0)
         audio_sound_pitch(audio_play_sound(snd_hit2, 1, false, 0.5 * _near), 0.6 + (_near * 0.8));
     }
     _b.old_far = point_distance(_b.rx, _b.ry, _b.x, _b.y);
+    var _ox = _b.rx;
+    var _oy = _b.ry;
     _b.rx = lerp(_b.rx, _b.x, (_b.st == 2) ? 0.7 : 0.3);
     _b.ry = lerp(_b.ry, _b.y, (_b.st == 2) ? 0.7 : 0.3);
     if (_b.st == 2)
@@ -1198,10 +1271,15 @@ mp_e_tick = function(arg0)
         }
     }
     var _p = obj_player;
-    if (_b.st != 5 && point_distance(_p.x, _p.y, _b.rx, _b.ry) < 42)
+    // its fast, so check the whole way it went and not only where it is now
+    var _len = max(0.01, sqr(_b.rx - _ox) + sqr(_b.ry - _oy));
+    var _at = clamp((((_p.x - _ox) * (_b.rx - _ox)) + ((_p.y - _oy) * (_b.ry - _oy))) / _len, 0, 1);
+    if (_b.st != 5 && point_distance(_p.x, _p.y, lerp(_ox, _b.rx, _at), lerp(_oy, _b.ry, _at)) < 42)
     {
         if (mp_hit("EVIL SCARY"))
         {
+            // a charge takes 2 hearts
+            global.mp_big_hit = _b.st == 2;
             if (_p.taunt_timer > (_p.taunt_duration - _p.parry_window_time))
             {
                 // a good taunt stuns it
