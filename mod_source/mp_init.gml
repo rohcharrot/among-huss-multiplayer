@@ -1821,13 +1821,11 @@ mp_tick = function()
     }
     mp_pause_keys();
     mp_unpause_tick(_dt);
-    if (mp_esc && !wipe_on)
+    if (mp_pm_quit)
     {
-        if (global.tap(13))
-        {
-            mp_quit("");
-            exit;
-        }
+        mp_pm_quit = false;
+        mp_quit("");
+        exit;
     }
     if (mp_paused || (room != Skeld && room != BOSS) || !instance_exists(obj_player))
     {
@@ -2635,7 +2633,7 @@ mp_hud = function(arg0, arg1)
     mp_pause_draw(arg0, arg1);
     draw_set_halign(fa_left);
     var _y = 142;
-    if (mp_paused && !mp_esc)
+    if (mp_paused)
     {
         exit;
     }
@@ -2727,17 +2725,11 @@ mp_hud = function(arg0, arg1)
     }
     else if (mp_esc)
     {
-        draw_set_alpha(0.6);
+        // the game keeps going, so u still get to see it
+        draw_set_alpha(0.35);
         draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, c_black, c_black, c_black, c_black, false);
         draw_set_alpha(1);
-        menu_text(arg0 / 2, arg1 * 0.4, "LEAVE THE GAME?", 70, 16777215);
-        menu_text(arg0 / 2, arg1 * 0.52, global.mp_hint("ENTER: LEAVE     ESC: KEEP PLAYING"), 32, 5298175);
-        mp_esc_settings(arg0, arg1);
-        menu_text(arg0 / 2, arg1 * 0.6, mp_paused ? "the game is paused" : (mp_host ? "the game doesnt stop while this is open. P: PAUSE IT" : "the game doesnt stop while this is open"), 22, 14141640);
-        if (mp_host)
-        {
-            menu_text(arg0 / 2, arg1 * 0.65, (mp_rl_room > 0 && mp_count() > 1) ? "the next player in the list becomes the host" : "u are the host, so it ends for everybody", 22, 5921535);
-        }
+        mp_pm_draw(arg0, arg1);
     }
     draw_set_halign(fa_left);
 };

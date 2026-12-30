@@ -730,6 +730,14 @@ mp_pause_keys = function()
     if (mp_cont != undefined)
     {
         // no unpausing while everybody votes
+        if (!mp_esc)
+        {
+            mp_pm_ask = false;
+        }
+        else if (!wipe_on)
+        {
+            mp_pm_tick();
+        }
         if (global.tap(27))
         {
             mp_esc = !mp_esc;
@@ -795,6 +803,7 @@ mp_pause_draw = function(arg0, arg1)
     draw_set_alpha(1);
     if (mp_esc)
     {
+        mp_pm_draw(arg0, arg1);
         exit;
     }
     var _c = mp_cont;

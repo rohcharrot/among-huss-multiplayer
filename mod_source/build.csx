@@ -358,6 +358,7 @@ Rep("skeld_fx_Create_0","[obj_ball, 7895160, 40]];","[obj_ball, 7895160, 40], [o
 // ---- operator and the pictures of the meeting ----
 { using var p20=new MagickImage(Path.Combine(dir,"page20.png")); var m20=new MagickImage(MagickColors.Transparent,2048,2048); m20.Composite(p20,0,0,CompositeOperator.Copy); var t20=AddPage(m20);
   void P2(string n,int w,int h,int ox,int oy,params (int x,int y)[] at2)=>AddSpr(n,w,h,ox,oy,t20,at2.ToList());
+  { var cl=new List<(int x,int y)>(); for(int e=0;e<4;e++) for(int k=0;k<3;k++) cl.Add((1300+e*92,800+k*68)); AddSpr("spr_mp_chain",88,64,0,32,t20,cl); }
   P2("spr_mp_emback",943,433,471,216,(2,2)); P2("spr_mp_operator",265,512,132,256,(950,2),(1220,2),(1490,2),(1760,2)); P2("spr_mp_operatorcard",1280,720,0,0,(2,520));
   P2("spr_mp_vvoted",36,35,18,17,(1290,520)); P2("spr_mp_vdead",66,60,33,30,(1340,520)); P2("spr_mp_vhorn",70,62,35,31,(1420,520)); P2("spr_mp_vskipped",66,41,33,20,(1500,520));
   P2("spr_mp_vno",50,50,25,25,(1580,520)); P2("spr_mp_vyes",51,50,25,25,(1650,520)); P2("spr_mp_vskip",110,25,55,12,(1720,520));
@@ -431,7 +432,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="2.0.0";
+string rel="2.0.1";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");

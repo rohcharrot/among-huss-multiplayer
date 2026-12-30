@@ -85,28 +85,86 @@ mp_unpause = 0;
 mp_set_on = false;
 mp_pm_at = 0;
 mp_pm_go = "";
+mp_pm_ask = false;
+mp_pm_quit = false;
+mp_pm_info = undefined;
+mp_pm_small = -1;
+mp_pm_in = 0;
+mp_pm_card = 0;
+mp_pm_last = 0;
+mp_pm_key = "";
+mp_pm_page = 0;
+mp_pm_cy = 0;
+mp_pm_sel = 0;
 
+// "leave" asks if u are sure, "pause" is the paused game, "menu" is esc while the game keeps going
+mp_pm_kind = function()
+{
+    if (mp_esc)
+    {
+        return (mp_paused || mp_pm_ask) ? "leave" : "menu";
+    }
+    return "pause";
+};
 // what u can pick while its paused
 mp_pm_items = function()
 {
+    switch (mp_pm_kind())
+    {
+        case "leave":
+            return ["LEAVE", "GO BACK"];
+        case "menu":
+            var _i = ["KEEP PLAYING"];
+            if (mp_host)
+            {
+                array_push(_i, "PAUSE");
+            }
+            if (mp_meet == undefined)
+            {
+                array_push(_i, "SETTINGS");
+            }
+            array_push(_i, "LEAVE");
+            return _i;
+    }
     return mp_host ? ["KEEP PLAYING", "SETTINGS", "LEAVE"] : ["SETTINGS", "LEAVE"];
 };
 mp_pm_y = function(arg0)
 {
-    return (display_get_gui_height() * 0.6) + (arg0 * 62);
+    return (display_get_gui_height() * 0.5) + (arg0 * 74);
 };
 mp_pm_do = function(arg0)
 {
     switch (arg0)
     {
         case "KEEP PLAYING":
-            mp_pause_ask();
+            if (mp_paused)
+            {
+                mp_pause_ask();
+            }
+            mp_esc = false;
+            break;
+        case "GO BACK":
+            if (mp_paused)
+            {
+                mp_esc = false;
+            }
+            mp_pm_ask = false;
+            break;
+        case "PAUSE":
+            if (!mp_paused)
+            {
+                mp_pause_ask();
+            }
             break;
         case "SETTINGS":
             mp_set_open();
             break;
         case "LEAVE":
             mp_esc = true;
+            mp_pm_ask = true;
+            break;
+        case "QUIT":
+            mp_pm_quit = true;
             break;
     }
 };
@@ -121,26 +179,33 @@ mp_pm_tick = function()
     }
     var _i = mp_pm_items();
     var _n = array_length(_i);
+    var _key = mp_pm_kind();
+    if (_key != mp_pm_key)
+    {
+        mp_pm_key = _key;
+        mp_pm_at = 0;
+        mp_pm_page = 0;
+        mp_pm_sel = 0;
+        exit;
+    }
     mp_pm_at = clamp(mp_pm_at, 0, _n - 1);
+    var _was = mp_pm_at;
     if (global.tap(38) || global.tap(87))
     {
         mp_pm_at = ((mp_pm_at + _n) - 1) % _n;
-        blip(snd_menuclick, 1);
     }
     if (global.tap(40) || global.tap(83))
     {
         mp_pm_at = (mp_pm_at + 1) % _n;
-        blip(snd_menuclick, 1);
     }
     var _click = false;
     for (var i = 0; i < _n; i++)
     {
-        if (abs(global.mouse_gx() - (display_get_gui_width() / 2)) < 190 && abs(global.mouse_gy() - mp_pm_y(i)) < 28)
+        if (global.mouse_gx() < 540 && abs(global.mouse_gy() - mp_pm_y(i)) < 35)
         {
-            if (mp_pm_at != i && (global.mouse_gx() != mp_mx || global.mouse_gy() != mp_my))
+            if (global.mouse_gx() != mp_mx || global.mouse_gy() != mp_my)
             {
                 mp_pm_at = i;
-                blip(snd_menuclick, 1);
             }
             if (global.click(1))
             {
@@ -149,35 +214,209 @@ mp_pm_tick = function()
             }
         }
     }
+    if (mp_pm_at != _was)
+    {
+        mp_pm_sel = 0;
+        blip(snd_menuclick, 1);
+    }
     mp_mx = global.mouse_gx();
     mp_my = global.mouse_gy();
     if (_click || global.tap(13))
     {
         // next frame, or the same enter also says yes to leaving
         mp_pm_go = _i[mp_pm_at];
+        if (_key == "leave" && mp_pm_go == "LEAVE")
+        {
+            mp_pm_go = "QUIT";
+        }
         blip(snd_menuclick, 1.3);
     }
 };
-mp_pm_draw = function(arg0, arg1)
+
+// what the picture on the right says about the run
+mp_pm_look = function()
 {
-    var _i = mp_pm_items();
-    draw_set_halign(fa_center);
-    for (var i = 0; i < array_length(_i); i++)
-    {
-        var _on = i == mp_pm_at;
-        var _c = _on ? 5298175 : 2624528;
-        slab((arg0 / 2) - (_on ? 190 : 175), mp_pm_y(i) - 25, (arg0 / 2) + (_on ? 190 : 175), mp_pm_y(i) + 25, 9, _c, _c);
-        menu_text(arg0 / 2, mp_pm_y(i), _i[i], 30, 16777215);
-    }
-};
-mp_esc_settings = function(arg0, arg1)
-{
-    if (mp_meet != undefined)
+    mp_pm_info = undefined;
+    if (!instance_exists(obj_player))
     {
         exit;
     }
-    slab((arg0 / 2) - 150, (arg1 * 0.77) - 25, (arg0 / 2) + 150, (arg1 * 0.77) + 25, 9, 2624528, 2624528);
-    menu_text(arg0 / 2, arg1 * 0.77, global.mp_pad_on ? "SETTINGS" : "S: SETTINGS", 28, 16777215);
+    var _i =
+    {
+        hp: obj_player.player_health,
+        top: max(1, obj_player.max_health),
+        a: "ROUND " + string(mp_round),
+        b: ""
+    };
+    if (instance_exists(obj_knight))
+    {
+        _i.b = "KNIGHT HP " + string(ceil((obj_knight.knight_health / max(1, obj_knight.knight_max_health)) * 100)) + "%";
+    }
+    else if (room == Skeld && instance_exists(obj_amogu_ui) && instance_exists(obj_amogu))
+    {
+        _i.b = "AMOGU LEFT " + string(global.amongu);
+    }
+    mp_pm_info = _i;
+};
+
+// the frozen game as a crooked photo, u can see it fly there
+mp_pm_photo = function(arg0, arg1, arg2, arg3)
+{
+    var _e = arg2 * arg2 * (3 - (2 * arg2));
+    var _t = current_time / 1000;
+    if (sprite_exists(mp_pm_small))
+    {
+        gpu_set_tex_filter(true);
+        draw_sprite_stretched_ext(mp_pm_small, 0, -30, -20, arg0 + 60, arg1 + 40, merge_color(c_white, arg3, 0.5), 1);
+        gpu_set_tex_filter(false);
+    }
+    var _dark = merge_color(arg3, c_black, 0.72);
+    draw_set_alpha(0.5 * arg2);
+    draw_rectangle_color(-30, -30, arg0 + 30, arg1 + 30, c_black, c_black, _dark, _dark, false);
+    draw_set_alpha(1);
+    menu_edges(arg0, arg1);
+    if (!sprite_exists(mp_pause_pic))
+    {
+        exit;
+    }
+    var _x = lerp(arg0 / 2, arg0 * 0.735, _e);
+    var _y = lerp(arg1 / 2, (arg1 * 0.36) + (sin(_t * 1.6) * 7), _e);
+    var _s = lerp(1, 0.44, _e);
+    var _r = lerp(0, -5 + (sin(_t * 1.1) * 1.2), _e);
+    var _w = arg0 * _s;
+    var _h = arg1 * _s;
+    var _b = 18 * _e;
+    draw_set_alpha(0.55 * _e);
+    tilted_box(_x + (22 * _e), _y + (26 * _e), _w + _b, _h + _b, _r, 0);
+    draw_set_alpha(1);
+    tilted_box(_x - (9 * _e), _y + (9 * _e), _w + _b, _h + _b, _r + (_e * 2.5), arg3);
+    tilted_box(_x, _y, _w + _b, _h + _b, _r, 16777215);
+    var _px = _x - lengthdir_x(_w / 2, _r) - lengthdir_x(_h / 2, _r - 90);
+    var _py = _y - lengthdir_y(_w / 2, _r) - lengthdir_y(_h / 2, _r - 90);
+    draw_sprite_ext(mp_pause_pic, 0, _px, _py, _w / sprite_get_width(mp_pause_pic), _h / sprite_get_height(mp_pause_pic), _r, c_white, 1);
+};
+
+mp_pm_run = function(arg0, arg1, arg2, arg3)
+{
+    var _i = mp_pm_info;
+    if (_i == undefined)
+    {
+        exit;
+    }
+    draw_set_halign(fa_left);
+    var _x = (arg0 * 0.545) + ((1 - arg2) * 900);
+    var _y = arg1 * 0.69;
+    var _gap = min(48, 330 / _i.top);
+    for (var i = 0; i < _i.top; i++)
+    {
+        draw_sprite_ext(spr_heart, 0, _x + 22 + (i * _gap), _y, 0.14, 0.14, 0, (i < _i.hp) ? c_white : #2D2D37, 1);
+    }
+    var _tx = _x + 52 + ((_i.top - 1) * _gap);
+    menu_text(_tx, _y - ((_i.b == "") ? 0 : 15), _i.a, 26, 16777215);
+    if (_i.b != "")
+    {
+        menu_text(_tx, _y + 16, _i.b, 24, merge_color(arg3, c_white, 0.55));
+    }
+    // every card the team has
+    var _all = [];
+    for (var i = 0; i < array_length(mp_deck); i++)
+    {
+        if (mp_have[i] > 0)
+        {
+            array_push(_all, i);
+        }
+    }
+    var _n = array_length(_all);
+    var _show = (_n > 15) ? 14 : _n;
+    for (var k = 0; k < _show; k++)
+    {
+        var _d = mp_deck[_all[k]];
+        var _word = _d.name + ((mp_have[_all[k]] > 1) ? (" x" + string(mp_have[_all[k]])) : "");
+        menu_text(_x + 4 + ((k % 3) * 202), (arg1 * 0.775) + ((k div 3) * 31), _word, min(19, (190 * string_height("A")) / string_width(_word)), _d.tint);
+    }
+    if (_n > _show)
+    {
+        menu_text(_x + 408, (arg1 * 0.775) + 124, "+" + string(_n - _show) + " MORE", 19, 14141640);
+    }
+};
+
+// the bar on the left, like the one in the main menu
+mp_pm_draw = function(arg0, arg1)
+{
+    var _dt = min(delta_time / 1000000, 0.05);
+    if ((current_time - mp_pm_last) > 250)
+    {
+        mp_pm_in = 0;
+        mp_pm_page = 0;
+        mp_pm_cy = mp_pm_y(mp_pm_at);
+    }
+    mp_pm_last = current_time;
+    mp_pm_in = min(1, mp_pm_in + (_dt / 0.28));
+    mp_pm_page += _dt;
+    mp_pm_sel += _dt;
+    var _open = 1 - power(1 - mp_pm_in, 3);
+    var _slide = (1 - _open) * -900;
+    var _t = current_time / 1000;
+    var _kind = mp_pm_kind();
+    var _c = (_kind == "leave") ? 2953948 : themes[(room == BOSS) ? 1 : 0];
+    var _dark = merge_color(_c, c_black, 0.72);
+    var _side = _slide + 660;
+    draw_set_alpha(0.86);
+    draw_triangle_color(_slide - 40, -30, _side + 9, -30, _slide - 40, arg1 + 30, c_black, 0, _dark, false);
+    draw_triangle_color(_side + 9, -30, _side - 229, arg1 + 30, _slide - 40, arg1 + 30, c_black, _dark, _dark, false);
+    draw_set_alpha(1);
+    slab(_side - 231, -30, _side - 208, arg1 + 30, 238, 16777215, 16777215);
+    slab(_side - 225, -30, _side - 214, arg1 + 30, 238, _c, _c);
+    draw_set_halign(fa_left);
+    var _word = (_kind == "leave") ? "LEAVE?" : ((_kind == "menu") ? "MENU" : "PAUSED");
+    menu_text(62 + _slide, arg1 * 0.17, _word, 108 + (3 * sin(_t * 2.4)), 16777215);
+    var _uy = (arg1 * 0.17) + 64;
+    slab(62 + _slide, _uy, 62 + _slide + (400 * _open), _uy + 10, 6, _c, _c);
+    var _say = "";
+    if (_kind == "leave")
+    {
+        _say = mp_solo ? "ur run ends here" : ((mp_host && mp_count() > 1) ? ((mp_rl_room > 0) ? "the next player becomes the host" : "ur the host, it ends for everybody") : "the others keep playing");
+        if (!mp_solo && mp_count() < 2)
+        {
+            _say = "ur run ends here";
+        }
+    }
+    else if (_kind == "menu")
+    {
+        _say = "the game doesnt stop!!";
+    }
+    else if (!mp_host)
+    {
+        _say = "the host paused the game";
+    }
+    if (_say != "")
+    {
+        menu_text(66 + _slide, _uy + 42, _say, 25, merge_color(_c, c_white, 0.6));
+    }
+    // the stripe behind what u picked
+    var _i = mp_pm_items();
+    var _n = array_length(_i);
+    var _at = clamp(mp_pm_at, 0, _n - 1);
+    mp_pm_cy += ((mp_pm_y(_at) - mp_pm_cy) * min(1, _dt * 22));
+    var _pop = bounce_in(mp_pm_sel / 0.22);
+    var _k = 46 / string_height("A");
+    var _wide = (150 + (string_width(_i[_at]) * _k)) * _open * lerp(0.6, 1, _pop);
+    var _sq = 33 - min(14, abs(mp_pm_cy - mp_pm_y(_at)) * 0.3);
+    if (_wide > 60)
+    {
+        slab(-40, (mp_pm_cy - _sq) + 9, _wide + 14, mp_pm_cy + _sq + 9, 26, 0, 0);
+        slab(-40, mp_pm_cy - _sq, _wide, mp_pm_cy + _sq, 26, _dark, _c);
+        slab(_wide + 10, mp_pm_cy - _sq, _wide + 17, mp_pm_cy + _sq, 26, 16777215, 16777215);
+        var _go = clamp(mp_pm_sel / 0.24, 0, 1);
+        credits_pic(spr_amogu, 0, _wide + 62 + (sin(_go * pi) * 46), (mp_pm_cy + 3) - (sin(_go * pi) * 34) - (abs(sin(_t * 5)) * 5), 52, (_go < 1) ? (_go * -360) : (sin(_t * 5) * 5));
+    }
+    draw_set_halign(fa_left);
+    for (var i = 0; i < _n; i++)
+    {
+        var _on = i == _at;
+        var _in = (1 - bounce_in((mp_pm_page - (i * 0.05)) / 0.3)) * -620;
+        menu_text(66 + (_slide * (1 + (i * 0.35))) + _in + (_on ? 26 : 0), mp_pm_y(i), _i[i], _on ? 47 : 41, _on ? 16777215 : 11179670);
+    }
 };
 mp_pause = function(arg0)
 {
@@ -191,6 +430,9 @@ mp_pause = function(arg0)
     mp_unpause = 0;
     if (arg0)
     {
+        mp_esc = false;
+        mp_pm_card = 0;
+        mp_pm_look();
         mp_pause_at = current_time;
         mp_pause_speed = game_get_speed(gamespeed_fps);
         game_set_speed(60, gamespeed_fps);
@@ -207,6 +449,18 @@ mp_pause = function(arg0)
             draw_hud_picture(_w, _h);
             surface_reset_target();
             mp_pause_pic = sprite_create_from_surface(_s, 0, 0, _w, _h, false, false, 0, 0);
+            // a tiny one for the blurry background
+            var _t = surface_create(170, 96);
+            surface_set_target(_t);
+            draw_clear(c_black);
+            gpu_set_blendenable(false);
+            gpu_set_tex_filter(true);
+            draw_surface_stretched(_s, 0, 0, 170, 96);
+            gpu_set_tex_filter(false);
+            gpu_set_blendenable(true);
+            surface_reset_target();
+            mp_pm_small = sprite_create_from_surface(_t, 0, 0, 170, 96, false, false, 0, 0);
+            surface_free(_t);
             surface_free(_s);
         }
         audio_pause_all();
@@ -223,6 +477,11 @@ mp_pause = function(arg0)
             sprite_delete(mp_pause_pic);
         }
         mp_pause_pic = -1;
+        if (sprite_exists(mp_pm_small))
+        {
+            sprite_delete(mp_pm_small);
+        }
+        mp_pm_small = -1;
         var _lost = current_time - mp_pause_at;
         with (obj_intro)
         {
@@ -286,26 +545,25 @@ mp_unpause_tick = function(arg0)
 
 mp_pause_keys = function()
 {
+    if (!mp_esc)
+    {
+        mp_pm_ask = false;
+    }
     if (mp_set_on)
     {
         exit;
     }
-    if (mp_esc && !mp_over && !wipe_on && mp_meet == undefined)
+    if (!wipe_on && (mp_esc || (mp_paused && mp_unpause <= 0)))
     {
-        var _on = global.click(1) && abs(global.mouse_gx() - (display_get_gui_width() / 2)) < 150 && abs(global.mouse_gy() - (display_get_gui_height() * 0.77)) < 25;
-        if (_on || global.tap(83))
+        mp_pm_tick();
+        if (mp_set_on || mp_pm_quit)
         {
-            mp_set_open();
             exit;
         }
     }
-    if (mp_paused && !mp_esc && mp_unpause <= 0)
+    else
     {
-        mp_pm_tick();
-        if (mp_set_on)
-        {
-            exit;
-        }
+        mp_pm_go = "";
     }
     if (mp_host && !mp_over)
     {
@@ -326,28 +584,38 @@ mp_pause_draw = function(arg0, arg1)
 {
     if (mp_paused)
     {
-        if (sprite_exists(mp_pause_pic))
+        var _dt = min(delta_time / 1000000, 0.05);
+        var _back = mp_unpause > 0 && !mp_esc;
+        mp_pm_card = clamp(mp_pm_card + (_back ? (-_dt / 0.4) : (_dt / 0.35)), 0, 1);
+        if (mp_set_on)
         {
-            draw_sprite_stretched(mp_pause_pic, 0, 0, 0, arg0, arg1);
-        }
-        draw_set_alpha((mp_unpause > 0) ? 0.2 : 0.6);
-        draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, c_black, c_black, c_black, c_black, false);
-        draw_set_alpha(1);
-        if (mp_unpause > 0)
-        {
-            draw_set_halign(fa_center);
-            menu_text(arg0 / 2, arg1 * 0.3, "GET READY", 50, 16777215);
-            menu_text(arg0 / 2, arg1 * 0.47, string(ceil(mp_unpause)), 130 + (150 * power(frac(mp_unpause), 3)), 5298175);
-        }
-        else if (!mp_esc && !mp_set_on)
-        {
-            draw_set_halign(fa_center);
-            menu_text(arg0 / 2, arg1 * 0.36, "PAUSED", 110, 16777215);
-            if (!mp_host)
+            // the settings draw their own bar
+            if (sprite_exists(mp_pause_pic))
             {
-                menu_text(arg0 / 2, arg1 * 0.49, "the host paused the game", 28, 5298175);
+                draw_sprite_stretched(mp_pause_pic, 0, 0, 0, arg0, arg1);
             }
-            mp_pm_draw(arg0, arg1);
+            draw_set_alpha(0.6);
+            draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, c_black, c_black, c_black, c_black, false);
+            draw_set_alpha(1);
+        }
+        else
+        {
+            var _c = themes[(room == BOSS) ? 1 : 0];
+            mp_pm_photo(arg0, arg1, mp_pm_card, _c);
+            if (_back)
+            {
+                draw_set_alpha(0.25);
+                draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, c_black, c_black, c_black, c_black, false);
+                draw_set_alpha(1);
+                draw_set_halign(fa_center);
+                menu_text(arg0 / 2, arg1 * 0.3, "GET READY", 50, 16777215);
+                menu_text(arg0 / 2, arg1 * 0.47, string(ceil(mp_unpause)), 130 + (150 * power(frac(mp_unpause), 3)), 5298175);
+            }
+            else
+            {
+                mp_pm_run(arg0, arg1, mp_pm_card, _c);
+                mp_pm_draw(arg0, arg1);
+            }
         }
     }
     if (mp_host && !mp_over && !mp_esc)

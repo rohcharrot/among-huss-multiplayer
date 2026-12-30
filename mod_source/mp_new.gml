@@ -578,23 +578,36 @@ mp_cd_tick = function()
     mp_cd_loop(3, (_far[1] < 320) ? snd_cd_violin : -1, 0.6 * (1 - clamp(_far[1] / 320, 0, 1)));
 };
 
+// one picture per piece, and only the pieces u can see
 mp_cd_chain = function(arg0, arg1, arg2, arg3)
 {
-    var _long = point_distance(arg0, arg1, arg2, arg3);
-    var _dir = point_direction(arg0, arg1, arg2, arg3);
-    draw_set_alpha(0.75);
-    draw_line_width_color(arg0, arg1, arg2, arg3, 4, c_black, c_black);
-    draw_set_alpha(0.9);
-    for (var _d = 6; _d < _long; _d += 16)
+    var _cam = global.game_camera;
+    var _l = camera_get_view_x(_cam) - 60;
+    var _t = camera_get_view_y(_cam) - 60;
+    var _r = _l + camera_get_view_width(_cam) + 120;
+    var _b = _t + camera_get_view_height(_cam) + 120;
+    if (max(arg0, arg2) < _l || min(arg0, arg2) > _r || (max(arg1, arg3) + 40) < _t || (min(arg1, arg3) - 40) > _b)
     {
-        var _x = arg0 + lengthdir_x(_d, _dir);
-        var _y = arg1 + lengthdir_y(_d, _dir);
-        draw_line_width_color(_x, _y, _x + lengthdir_x(7, _dir), _y + lengthdir_y(7, _dir), 2.2, #A0A0AF, #50505F);
+        exit;
     }
-    // something electric runs through it
-    var _go = frac(current_time / 900) * _long;
-    draw_line_width_color(arg0 + lengthdir_x(_go, _dir), arg1 + lengthdir_y(_go, _dir), arg0 + lengthdir_x(min(_long, _go + 40), _dir), arg1 + lengthdir_y(min(_long, _go + 40), _dir), 2.4, #FFFFFF, #8C78FF);
-    draw_set_alpha(1);
+    var _long = point_distance(arg0, arg1, arg2, arg3);
+    var _n = max(1, round(_long / 44));
+    var _sag = min(24, _long * 0.06) * (1 + (0.18 * sin((current_time / 700) + arg2)));
+    var _zap = global.potato ? 0 : floor(current_time / 90);
+    var _x = arg0;
+    var _y = arg1;
+    for (var i = 1; i <= _n; i++)
+    {
+        var _k = i / _n;
+        var _nx = lerp(arg0, arg2, _k);
+        var _ny = lerp(arg1, arg3, _k) + (sin(_k * pi) * _sag);
+        if (max(_x, _nx) > _l && min(_x, _nx) < _r && max(_y, _ny) > _t && min(_y, _ny) < _b)
+        {
+            draw_sprite_ext(spr_mp_chain, (((_zap + (i * 3)) % 4) * 3) + ((i - 1) % 3), _x, _y, (point_distance(_x, _y, _nx, _ny) / 88) + 0.012, 0.5, point_direction(_x, _y, _nx, _ny), c_white, 1);
+        }
+        _x = _nx;
+        _y = _ny;
+    }
 };
 
 global.mp_cadence_draw = function(arg0)
@@ -606,6 +619,7 @@ global.mp_cadence_draw = function(arg0)
     var _c = mp_cd;
     var _x = _c.rx;
     var _y = _c.ry;
+    gpu_set_tex_filter(true);
     for (var i = 0; i < array_length(_c.ins); i++)
     {
         if (!array_contains(mp_cd_got, _c.ins[i][0]))
