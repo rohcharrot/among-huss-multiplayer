@@ -30,8 +30,8 @@ Linux, Mac and browser are new and havent been tested yet.
 - **GAME RULES** in LOBBY SETTINGS: starting hearts, extra lives, continues, events, bosses, special rounds, curses and starting cards.
 - When everybody dies you can vote to continue, once every 25 rounds. This works solo too.
 
-## Leaderboards and linked devices
-LEADERBOARDS is in the main menu. Opening it for the first time sends your name and your numbers to the server. Turn SHOW ME HERE off if you dont want to be on the list. Runs with changed GAME RULES dont count for the highest round.
+## Stats and linked devices
+STATS is in the main menu: highest rounds, runs, time, bosses, deaths and more. They are only saved on your device, and nobody else can see them. The file is scrambled, so changing a number in it breaks it. Runs with changed GAME RULES dont count for the highest round.
 
 LINK A DEVICE puts your progress, look and outfits together on two devices. Only link your own devices, because it cant be undone.
 

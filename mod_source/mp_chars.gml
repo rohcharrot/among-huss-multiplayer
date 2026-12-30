@@ -1452,7 +1452,7 @@ mp_foe_known = function(arg0)
     {
         return _i;
     }
-    var _all = [obj_flowery, obj_yharon, obj_gerson, obj_eyeofcthulu, obj_ralsei, obj_tenna, obj_spamton, obj_pink, obj_mp_husk, obj_mp_femme, obj_mp_simon, obj_mp_qte, obj_mp_ron, obj_mp_cadence];
+    var _all = [obj_flowery, obj_yharon, obj_gerson, obj_eyeofcthulu, obj_ralsei, obj_tenna, obj_spamton, obj_pink, obj_mp_husk, obj_mp_femme, obj_mp_simon, obj_mp_qte, obj_mp_ron, obj_mp_cadence, obj_mp_operator];
     return array_contains(_all, _i) ? _i : -1;
 };
 

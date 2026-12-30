@@ -406,7 +406,7 @@ global.mp_cadence_step = function(arg0)
     var _c = mp_cd;
     var _need = mp_cd_many();
     var _p = obj_player;
-    _c.clock += _dt * (1 + (7 * power(1 - clamp(_c.t / mp_cd_top(), 0, 1), 3)));
+    _c.clock += _dt;
     _c.at += _dt;
     if (mp_host)
     {
@@ -628,9 +628,7 @@ global.mp_cadence_draw = function(arg0)
     }
     if (_c.st == 0)
     {
-        var _full = clamp(_c.t / mp_cd_top(), 0, 1);
-        var _sh = (_full < 0.35) ? ((0.35 - _full) * 9) : 0;
-        draw_sprite_ext(spr_mp_cadence, floor(_c.clock * 1.4) % 12, _x + random_range(-_sh, _sh), _y + random_range(-_sh, _sh), 0.46, 0.46, 0, merge_color(c_white, #FF5A5A, clamp(1 - (_full * 2), 0, 0.7)), 1);
+        draw_sprite_ext(spr_mp_cadence, floor(_c.clock * 1.4) % 12, _x, _y, 0.46, 0.46, 0, c_white, 1);
     }
     else
     {
@@ -662,13 +660,12 @@ mp_cd_hud = function(arg0, arg1)
         exit;
     }
     var _n = array_length(mp_cd.ins);
-    var _bad = mp_cd.st > 0 || (_n >= mp_cd_many() && mp_cd.t < 11);
-    if (!_bad)
-    {
-        exit;
-    }
     draw_set_halign(fa_center);
-    menu_text(arg0 / 2, 98, (mp_cd.st > 0) ? ("CADENCE IS OUT! GRAB " + string(max(1, (_n - mp_cd_many()) + 1)) + " INSTRUMENT" + ((_n > mp_cd_many()) ? "S" : "")) : ("CADENCE BREAKS OUT IN " + string(ceil(mp_cd.t))), 24 + (2 * sin(current_time / 90)), 5921535);
+    // no countdown: nobody knows how much time is left
+    if (mp_cd.st > 0)
+    {
+        menu_text(arg0 / 2, 98, "CADENCE IS OUT! GRAB " + string(max(1, (_n - mp_cd_many()) + 1)) + " INSTRUMENT" + ((_n > mp_cd_many()) ? "S" : ""), 24 + (2 * sin(current_time / 90)), 5921535);
+    }
     // the closest one
     var _best = undefined;
     var _far = 99999;
@@ -983,8 +980,10 @@ mp_meet_begin = function(arg0)
         at: 0,
         said: 0,
         done: -1,
-        long: 1.6 + (array_length(_l) * 0.8) + global.by_mode(10, 7, 5),
+        long: 1.6 + (array_length(_l) * 0.8) + global.by_mode(11, 8, 6),
         votes: [],
+        sel: -1,
+        lucky: false,
         right: false
     };
     global.mp_halt = true;
@@ -1019,11 +1018,13 @@ mp_meet_done = function()
     }
     mp_meet.done = 0;
     mp_meet.right = mp_meet.my == mp_meet.bad;
+    mp_meet.lucky = mp_meet.my == 5 && random(1) < 0.5;
     if (global.mp_down)
     {
         exit;
     }
-    if (mp_meet.right)
+    mp_st_add(mp_meet.right ? "found" : "fooled", 1);
+    if (mp_meet.right || mp_meet.lucky)
     {
         audio_play_sound(snd_ding, 1, false);
     }
@@ -1034,9 +1035,15 @@ mp_meet_done = function()
     }
 };
 
+// where everything on the tablet is: x, y of the screen, and one card
 mp_meet_row = function(arg0, arg1, arg2)
 {
-    return [arg1 - 408, 196 + (arg0 * 88), 368, 74];
+    var _sx = (arg1 / 2) - 501;
+    if (arg0 == 5)
+    {
+        return [_sx + 18, 632, 176, 40];
+    }
+    return [_sx + 16, 136 + (arg0 * 97), 400, 86];
 };
 
 mp_meet_vote = function(arg0)
@@ -1108,7 +1115,7 @@ mp_meet_tick = function(arg0)
     if (_t.time > 1.6 && _t.my == -1 && !global.mp_down && !mp_esc)
     {
         var _gw = display_get_gui_width();
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < 6; i++)
         {
             var _r = mp_meet_row(i, _gw, 0);
             var _on = global.mouse_gx() > _r[0] && global.mouse_gx() < (_r[0] + _r[2]) && global.mouse_gy() > _r[1] && global.mouse_gy() < (_r[1] + _r[3]);
@@ -1116,10 +1123,30 @@ mp_meet_tick = function(arg0)
             {
                 _t.at = i;
             }
-            if ((_on && global.click(1)) || keyboard_check_pressed(ord("1") + i) || keyboard_check_pressed(vk_numpad1 + i))
+            if (i < 5 && (keyboard_check_pressed(ord("1") + i) || keyboard_check_pressed(vk_numpad1 + i)))
             {
                 _t.at = i;
                 mp_meet_vote(i);
+                break;
+            }
+            if (_on && global.click(1))
+            {
+                _t.at = i;
+                if (_t.sel != i)
+                {
+                    // first pick, then the green check (or the same card again)
+                    _t.sel = i;
+                    blip(snd_menuclick, 1.2);
+                }
+                else if (i < 5 && global.mouse_gx() > (_r[0] + 336))
+                {
+                    _t.sel = -1;
+                    blip(snd_menuclick, 0.8);
+                }
+                else
+                {
+                    mp_meet_vote(i);
+                }
                 break;
             }
         }
@@ -1129,12 +1156,12 @@ mp_meet_tick = function(arg0)
         {
             if (global.tap(38) || global.tap(87))
             {
-                _t.at = (_t.at + 4) % 5;
+                _t.at = (_t.at + 5) % 6;
                 blip(snd_menuclick, 1);
             }
             if (global.tap(40) || global.tap(83))
             {
-                _t.at = (_t.at + 1) % 5;
+                _t.at = (_t.at + 1) % 6;
                 blip(snd_menuclick, 1);
             }
             if (global.tap(13) || global.tap(32))
@@ -1179,94 +1206,178 @@ mp_meet_draw = function(arg0, arg1)
     draw_set_font(fnt_pink);
     draw_set_valign(fa_middle);
     draw_set_halign(fa_center);
-    var _in = clamp(_t.time / 0.2, 0, 1);
-    draw_set_alpha(0.78 * _in);
-    draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, #0A0A14, #0A0A14, #1E0008, #1E0008, false);
+    var _in = clamp(_t.time / 0.16, 0, 1);
+    draw_set_alpha(0.6 * _in);
+    draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, c_black, c_black, c_black, c_black, false);
     draw_set_alpha(1);
+    var _call = _t.c[_t.l[0][0]];
     if (_t.time < 1.6)
     {
-        var _big = 1 + (2 * sqr(1 - _in));
-        slab(-80, (arg1 * 0.5) - (120 * _in), arg0 + 80, (arg1 * 0.5) + (120 * _in), 30, 2631900, 1315930);
-        for (var i = 0; i < 5; i++)
+        // somebody hits the button
+        var _open = _in * clamp((1.6 - _t.time) / 0.12, 0, 1);
+        var _s = arg0 / 1366;
+        var _kx = (arg0 + 120) / 943;
+        gpu_set_tex_filter(true);
+        draw_sprite_ext(spr_mp_emback, 0, arg0 / 2, arg1 / 2, _kx, 1.5 * _open, 0, c_white, 1);
+        if (_open > 0.9)
         {
-            mp_head((arg0 / 2) + ((i - 2) * 150), (arg1 * 0.5) + 66 + (sin((_t.time * 9) + i) * 5), _t.c[i], 1.5, 0, (i < 2) ? 1 : -1, 1);
+            var _jump = sqr(max(0, 1 - ((_t.time - 0.14) / 0.16)));
+            var _sh = max(0, 0.5 - _t.time) * 14;
+            var _ox = (arg0 / 2) - 683 + random_range(-_sh, _sh);
+            var _oy = (arg1 / 2) - 384 + random_range(-_sh, _sh);
+            var _c = skin_colors[_call];
+            var _cols = [c_white, _c[1], _c[2], #95CADC];
+            for (var i = 0; i < 4; i++)
+            {
+                draw_sprite_ext(spr_mp_embody, i, _ox + 500, _oy + 92, 0.86, 0.86, 0, _cols[i], 1);
+            }
+            draw_sprite_ext(spr_mp_emtable, 0, _ox + 480, _oy + 176, 0.86, 0.86, 0, c_white, 1);
+            for (var i = 0; i < 3; i++)
+            {
+                draw_sprite_ext(spr_mp_emhand, i, _ox + 660, _oy + 206 - (70 * _jump), 0.86, 0.86, 0, _cols[i], 1);
+            }
+            var _big = 1.55 + (1.2 * _jump);
+            draw_sprite_ext(spr_mp_emword, 0, (arg0 / 2) + (_ox - ((arg0 / 2) - 683)), _oy + 478, _big, _big, 0, c_white, 1);
         }
-        menu_text(arg0 / 2, (arg1 * 0.5) - 45, "EMERGENCY MEETING", 88 * _big, 16777215);
+        gpu_set_tex_filter(false);
         draw_set_halign(fa_left);
         exit;
     }
-    menu_text(arg0 / 2, 46, "WHO IS THE IMPOSTER?", 52, 16777215);
-    // the chat, on the tablet
+    // the tablet slides in from below
+    var _up = 1 - clamp((_t.time - 1.6) / 0.2, 0, 1);
     var _old = matrix_get(matrix_world);
-    matrix_set(matrix_world, matrix_multiply(matrix_build(46, 118, 0, 0, 0, 0, 0.98, 0.98, 1), _old));
+    matrix_set(matrix_world, matrix_multiply(matrix_build(0, 780 * _up * _up, 0, 0, 0, 0, 1, 1, 1), _old));
+    var _sx = (arg0 / 2) - 501;
     gpu_set_tex_filter(true);
-    draw_sprite(spr_mp_tablet, 0, 0, 0);
-    draw_sprite_stretched(spr_mp_panel, 0, 41, 39, 700, 500);
+    draw_sprite_ext(spr_mp_tablet, 0, (arg0 / 2) - 548, 12, 1.28, 1.28, 0, c_white, 1);
+    gpu_set_tex_filter(false);
+    mp_meet_text((arg0 / 2) - 32, 92, "Who Is The Imposter?", 48);
+    var _left = max(0, _t.long - _t.time);
+    var _open = _t.my == -1 && _t.done < 0 && !global.mp_down;
+    for (var i = 0; i < 5; i++)
+    {
+        var _r = mp_meet_row(i, arg0, arg1);
+        var _bad = _t.done >= 0 && i == _t.bad;
+        var _on = (_open && _t.at == i) || _t.my == i || _bad;
+        var _grey = _t.done >= 0 && i != _t.bad;
+        draw_roundrect_color_ext(_r[0] + 3, _r[1] + 4, _r[0] + _r[2] + 3, _r[1] + _r[3] + 4, 12, 12, #6E8296, #6E8296, false);
+        if (_on)
+        {
+            var _line = _bad ? #E62832 : ((_t.my == i) ? #28A046 : #2878DC);
+            draw_roundrect_color_ext(_r[0] - 4, _r[1] - 4, _r[0] + _r[2] + 4, _r[1] + _r[3] + 4, 16, 16, _line, _line, false);
+        }
+        var _fill = _bad ? #FFD2D2 : (_grey ? #A0AAB4 : #EDF4FD);
+        draw_roundrect_color_ext(_r[0], _r[1], _r[0] + _r[2], _r[1] + _r[3], 12, 12, _fill, _fill, false);
+        mp_head(_r[0] + 54, _r[1] + 45, _t.c[i], 1.5, 0, 1, _grey ? 0.6 : 1);
+        gpu_set_tex_filter(true);
+        if (_bad)
+        {
+            draw_sprite_ext(spr_mp_vdead, 0, _r[0] + 54, _r[1] + 45, 1.3, 1.3, 0, c_white, 1);
+        }
+        // the crewmates vote too
+        if (_t.time > (1.6 + ((_t.long - 1.6) * (0.4 + (0.11 * ((i * 3) % 5))))))
+        {
+            draw_sprite_ext(spr_mp_vvoted, 0, _r[0] + 8, _r[1] + 12, 1.1, 1.1, 0, c_white, 1);
+        }
+        draw_set_halign(fa_left);
+        mp_meet_text(_r[0] + 108, _r[1] + 32, skin_colors[_t.c[i]][0], 28);
+        if (_t.my == i)
+        {
+            mp_chat_line(_r[0] + 110, _r[1] + 50, "UR VOTE", 18, #1E8232);
+        }
+        else if (_open && !global.mp_phone && !global.mp_pad_on)
+        {
+            mp_chat_line(_r[0] + 110, _r[1] + 50, "press " + string(i + 1), 16, #78879B);
+        }
+        gpu_set_tex_filter(true);
+        if (_open && _t.sel == i)
+        {
+            draw_sprite_ext(spr_mp_vyes, 0, _r[0] + 306, _r[1] + 43, 1.25, 1.25, 0, c_white, 1);
+            draw_sprite_ext(spr_mp_vno, 0, _r[0] + 364, _r[1] + 43, 1, 1, 0, c_white, 1);
+        }
+        else if (_t.c[i] == _call)
+        {
+            draw_sprite_ext(spr_mp_vhorn, 0, _r[0] + 356, _r[1] + 44, 1, 1, 0, c_white, 0.75);
+        }
+        gpu_set_tex_filter(false);
+        draw_set_halign(fa_center);
+    }
+    // what they say
+    var _cx = _sx + 440;
+    draw_roundrect_color_ext(_cx, 130, _cx + 480, 618, 14, 14, #465564, #465564, false);
+    draw_roundrect_color_ext(_cx + 3, 133, _cx + 477, 615, 12, 12, #6C7886, #6C7886, false);
     draw_set_halign(fa_left);
     for (var i = 0; i < _t.said; i++)
     {
         var _l = _t.l[i];
-        var _y = 56 + (i * 78);
         var _new = clamp((_t.time - 1.6 - (i * 0.8)) / 0.12, 0, 1);
-        var _x = 60 - ((1 - _new) * 40);
+        var _x = _cx + 12 - ((1 - _new) * 40);
+        var _y = 138 + (i * 80);
         gpu_set_tex_filter(true);
-        draw_sprite_stretched_ext(spr_mp_say, 0, _x, _y, 640, 70, #EDF4FD, _new);
-        mp_head(_x + 40, _y + 35, _t.c[_l[0]], 1.05, 0, 1, _new);
+        draw_sprite_stretched_ext(spr_mp_say, 0, _x, _y, 456, 74, #EDF4FD, _new);
+        mp_head(_x + 38, _y + 37, _t.c[_l[0]], 1.05, 0, 1, _new);
+        draw_set_valign(fa_middle);
+        mp_meet_text(_x + 78, _y + 18, skin_colors[_t.c[_l[0]]][0], 19);
+        // long lines get a second one
         draw_set_valign(fa_top);
-        var _name = skin_colors[_t.c[_l[0]]][0];
-        for (var j = 0; j < 8; j++)
-        {
-            mp_chat_line(_x + 90 + lengthdir_x(1.6, j * 45), _y + 9 + lengthdir_y(1.6, j * 45), _name, 19, #232D32);
-        }
-        mp_chat_line(_x + 90, _y + 9, _name, 19, c_white);
-        var _k = 20 / string_height("A");
         draw_set_color(#232D32);
-        draw_text_transformed(_x + 90, _y + 36, _l[1], min(_k, 525 / max(1, string_width(_l[1]))), _k, 0);
+        var _k = 19 / string_height("A");
+        var _w = 370;
+        if ((string_height_ext(_l[1], string_height("A"), _w / _k) * _k) > 42)
+        {
+            _k = 15 / string_height("A");
+        }
+        draw_text_ext_transformed(_x + 78, _y + 31, _l[1], string_height("A"), _w / _k, _k, _k, 0);
         draw_set_valign(fa_middle);
     }
     gpu_set_tex_filter(false);
-    matrix_set(matrix_world, _old);
     draw_set_color(c_white);
-    // and who to throw out
-    var _left = max(0, _t.long - _t.time);
-    for (var i = 0; i < 5; i++)
+    // the bottom of the tablet
+    var _r = mp_meet_row(5, arg0, arg1);
+    var _hot = (_open && _t.at == 5) || _t.my == 5;
+    gpu_set_tex_filter(true);
+    draw_sprite_ext(spr_mp_vskip, 0, _r[0] + 88, _r[1] + 20, _hot ? 1.7 : 1.6, _hot ? 1.7 : 1.6, 0, _open ? c_white : #A0A0AA, 1);
+    if (_t.my == 5)
     {
-        var _r = mp_meet_row(i, arg0, arg1);
-        var _on = (_t.done >= 0) ? (i == _t.bad) : ((_t.my == -1) ? (_t.at == i) : (_t.my == i));
-        var _col = (_t.done >= 0) ? ((i == _t.bad) ? 3289800 : 2624528) : (_on ? ((_t.my == i) ? 5287936 : 9850930) : 2624528);
-        var _go = _on ? 10 : 0;
-        slab(_r[0] - _go, _r[1], _r[0] + _r[2], _r[1] + _r[3], 8, _col, _col);
-        mp_head(_r[0] + 46 - _go, _r[1] + 37, _t.c[i], 1.1, 0, 1, (_t.done >= 0 && i != _t.bad) ? 0.35 : 1);
-        draw_set_halign(fa_left);
-        menu_text(_r[0] + 88 - _go, _r[1] + 38, string_upper(skin_colors[_t.c[i]][0]), 32, 16777215);
-        draw_set_halign(fa_right);
-        if (_t.my == i)
-        {
-            menu_text(_r[0] + _r[2] - 16, _r[1] + 38, "UR VOTE", 20, 16777215);
-        }
-        else if (_t.my == -1 && _t.done < 0 && !global.mp_phone && !global.mp_down)
-        {
-            menu_text(_r[0] + _r[2] - 16, _r[1] + 38, string(i + 1), 24, 14141640);
-        }
+        draw_sprite_ext(spr_mp_vskipped, 0, _r[0] + 226, _r[1] + 20, 1.1, 1.1, 0, c_white, 1);
     }
-    draw_set_halign(fa_center);
-    var _mid = arg0 - 224;
+    gpu_set_tex_filter(false);
+    draw_set_halign(fa_left);
+    if (_open)
+    {
+        mp_meet_text(_r[0] + 196, _r[1] + 20, (_t.sel == 5) ? "press it again" : "50/50 he gets u", 20);
+    }
+    draw_set_halign(fa_right);
     if (_t.done < 0)
     {
-        var _long = _t.long - 1.6;
-        draw_rectangle_color(_mid - 184, 150, _mid + 184, 168, c_black, c_black, c_black, c_black, false);
-        var _bar = (_left < 3) ? #FF3C46 : #50DC78;
-        draw_rectangle_color(_mid - 181, 153, lerp(_mid - 181, _mid + 181, clamp(_left / _long, 0, 1)), 165, _bar, _bar, _bar, _bar, false);
-        menu_text(_mid, 124, global.mp_down ? "U ARE DED, NO VOTING" : ((_t.my == -1) ? ("VOTE! " + string(ceil(_left))) : "WAITING FOR THE OTHERS"), 26, (_left < 3 && _t.my == -1) ? 5921535 : 16777215);
+        mp_meet_text(_sx + 920, _r[1] + 20, global.mp_down ? "U Are Ded, No Voting" : ((_t.my != -1) ? "Waiting For The Others" : ("Voting Ends In: " + string(ceil(_left)) + "s")), 27, (_open && _left < 4) ? #FF5A5A : c_white);
     }
-    else
+    matrix_set(matrix_world, _old);
+    draw_set_halign(fa_center);
+    if (_t.done >= 0)
     {
         var _z = 1 + sqr(max(0, 1 - (_t.done / 0.2)));
         slab(-80, (arg1 * 0.5) - 75, arg0 + 80, (arg1 * 0.5) + 75, 20, 1315860, 1315860);
         menu_text(arg0 / 2, (arg1 * 0.5) - 20, string_upper(skin_colors[_t.c[_t.bad]][0]) + " WAS THE IMPOSTER", 58 * _z, 16777215);
-        menu_text(arg0 / 2, (arg1 * 0.5) + 38, global.mp_down ? "" : (_t.right ? "U GOT IT" : ((_t.my == -1) ? "TOO SLOW" : "WRONG ONE LOL")), 32, _t.right ? 8453970 : 5921535);
+        var _word = _t.right ? "U GOT IT" : ((_t.my == -1) ? "TOO SLOW" : ((_t.my == 5) ? (_t.lucky ? "U SKIPPED AND GOT LUCKY" : "U SKIPPED AND HE GOT U") : "WRONG ONE LOL"));
+        menu_text(arg0 / 2, (arg1 * 0.5) + 38, global.mp_down ? "" : _word, 32, (_t.right || _t.lucky) ? 8453970 : 5921535);
     }
     draw_set_halign(fa_left);
+};
+
+// white letters with a dark rim, like in among us
+mp_meet_text = function(arg0, arg1, arg2, arg3, arg4 = c_white)
+{
+    var _k = arg3 / string_height("A");
+    var _o = max(1.4, arg3 * 0.06);
+    draw_set_color(#232D32);
+    for (var j = 0; j < 8; j++)
+    {
+        draw_text_transformed(arg0 + lengthdir_x(_o, j * 45), arg1 + lengthdir_y(_o, j * 45), arg2, _k, _k, 0);
+    }
+    draw_set_color(arg4);
+    draw_text_transformed(arg0, arg1, arg2, _k, _k, 0);
+    draw_set_color(c_white);
 };
 
 // ================= PUT IT ALL IN =================

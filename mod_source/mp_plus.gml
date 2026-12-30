@@ -537,7 +537,7 @@ mp_rule_draw = function(arg0, arg1)
     menu_text(66, arg1 * 0.9, mp_rule_info[_r.row], 24, 14141640);
     if (!mp_opt_same(mp_opt_set))
     {
-        menu_text(66, arg1 * 0.945, "with changed rules, the round u reach doesnt count for the leaderboards", 21, 5921535);
+        menu_text(66, arg1 * 0.945, "with changed rules, the round u reach doesnt count for ur stats", 21, 5921535);
     }
 };
 
@@ -901,7 +901,7 @@ mp_heir_tick = function()
     mp_plus_heir();
 };
 
-// ================= PROGRESS: the numbers for the leaderboards =================
+// ================= PROGRESS: the numbers for the stats screen =================
 mp_pg_letters = function(arg0)
 {
     // 32 random numbers and letters
@@ -917,7 +917,7 @@ mp_pg_new = function()
     {
         _dev += chr(65 + ((string_pos(string_char_at(_md, i), "0123456789abcdef") - 1) + (((i * 7) % 11) div 2)));
     }
-    return { dev: _dev, key: mp_pg_letters("key"), linked: false, seen: false, show: true, solo: 0, sm: 1, multi: 0, mm: 1, c: {}, rev: 0 };
+    return { dev: _dev, key: mp_pg_letters("key"), linked: false, seen: false, show: true, solo: 0, sm: 1, multi: 0, mm: 1, c: {}, xs: {}, rev: 0 };
 };
 
 mp_pg_three = function(arg0)
@@ -933,17 +933,101 @@ mp_pg_three = function(arg0)
     return _out;
 };
 
-mp_pg = mp_pg_new();
-try
+// ---- the file is scrambled and signed, so changing a number in it breaks it ----
+mp_st_word = "huss" + string(7919 * 104729) + "amogus";
+mp_st_mix = function(arg0, arg1)
 {
-    var _in = json_parse(read_text("mp_progress.txt"));
-    if (is_struct(_in) && string_length(_in.dev) == 12 && string_length(_in.key) == 32)
+    var _n = buffer_get_size(arg0);
+    var _md = "";
+    for (var i = 0; i < _n; i++)
     {
+        if ((i % 16) == 0)
+        {
+            _md = md5_string_utf8(mp_st_word + arg1 + string(i div 16));
+        }
+        var _k = ((string_pos(string_char_at(_md, ((i % 16) * 2) + 1), "0123456789abcdef") - 1) * 16) + (string_pos(string_char_at(_md, ((i % 16) * 2) + 2), "0123456789abcdef") - 1);
+        buffer_poke(arg0, i, buffer_u8, buffer_peek(arg0, i, buffer_u8) ^ _k);
+    }
+};
+mp_st_sign = function(arg0, arg1)
+{
+    return md5_string_utf8(arg1 + mp_st_word + arg0 + string(string_length(arg0)) + mp_st_word);
+};
+mp_st_lock = function(arg0)
+{
+    var _salt = string_copy(mp_pg_letters("salt"), 1, 8);
+    var _b = buffer_create(string_byte_length(arg0), buffer_fixed, 1);
+    buffer_write(_b, buffer_text, arg0);
+    mp_st_mix(_b, _salt);
+    var _t = buffer_base64_encode(_b, 0, buffer_get_size(_b));
+    buffer_delete(_b);
+    return "HUSS1" + _salt + mp_st_sign(_t, _salt) + _t;
+};
+mp_st_unlock = function(arg0)
+{
+    if (string_length(arg0) < 50 || string_copy(arg0, 1, 5) != "HUSS1")
+    {
+        return "";
+    }
+    var _salt = string_copy(arg0, 6, 8);
+    var _t = string_delete(arg0, 1, 45);
+    if (string_copy(arg0, 14, 32) != mp_st_sign(_t, _salt))
+    {
+        return "";
+    }
+    var _b = buffer_base64_decode(_t);
+    mp_st_mix(_b, _salt);
+    buffer_seek(_b, buffer_seek_start, 0);
+    var _out = buffer_read(_b, buffer_text);
+    buffer_delete(_b);
+    return _out;
+};
+
+// the counters of every linked device. the biggest number wins
+mp_st_merge = function(arg0)
+{
+    if (!is_struct(arg0))
+    {
+        exit;
+    }
+    var _devs = variable_struct_get_names(arg0);
+    for (var i = 0; i < min(8, array_length(_devs)); i++)
+    {
+        var _in = variable_struct_get(arg0, _devs[i]);
+        if (string_length(_devs[i]) != 12 || !is_struct(_in))
+        {
+            continue;
+        }
+        var _to = variable_struct_get(mp_pg.xs, _devs[i]);
+        if (!is_struct(_to))
+        {
+            _to = {};
+            variable_struct_set(mp_pg.xs, _devs[i], _to);
+        }
+        var _names = variable_struct_get_names(_in);
+        for (var j = 0; j < min(60, array_length(_names)); j++)
+        {
+            var _was = mp_num(variable_struct_get(_to, _names[j]), 0, 0, 1000000000);
+            variable_struct_set(_to, string_copy(_names[j], 1, 26), max(_was, mp_num(variable_struct_get(_in, _names[j]), 0, 0, 1000000000)));
+        }
+    }
+};
+
+mp_pg = mp_pg_new();
+mp_st_bad = false;
+mp_st_load = function(arg0)
+{
+    try
+    {
+        var _in = json_parse(arg0);
+        if (!is_struct(_in) || string_length(_in.dev) != 12 || string_length(_in.key) != 32)
+        {
+            return false;
+        }
         mp_pg.dev = _in.dev;
         mp_pg.key = _in.key;
         mp_pg.linked = _in.linked == true;
         mp_pg.seen = _in.seen == true;
-        mp_pg.show = _in.show == true;
         mp_pg.solo = floor(mp_num(_in.solo, 0, 0, 999));
         mp_pg.sm = floor(mp_num(_in.sm, 1, 0, 2));
         mp_pg.multi = floor(mp_num(_in.multi, 0, 0, 999));
@@ -954,21 +1038,202 @@ try
         {
             variable_struct_set(mp_pg.c, _names[i], mp_pg_three(variable_struct_get(_in.c, _names[i])));
         }
+        mp_st_merge(variable_struct_get(_in, "xs"));
+        return true;
     }
-}
-catch (_bad)
-{
-    // the first time, or a broken file
-}
-mp_pg_dirty = false;
-mp_pg_wait = 0;
-mp_pg_last = -1;
+    catch (_bad)
+    {
+        return false;
+    }
+};
 
 mp_pg_save = function()
 {
     mp_pg_dirty = false;
     mp_pg_wait = 0;
-    write_text("mp_progress.txt", json_stringify(mp_pg));
+    var _t = mp_st_lock(json_stringify(mp_pg));
+    // two copies: when one breaks, the other one still works
+    write_text("mp_stats.dat", _t);
+    write_text("mp_stats.bak", _t);
+};
+
+mp_st_start = function()
+{
+    var _a = read_text("mp_stats.dat");
+    var _b = read_text("mp_stats.bak");
+    if (_a != "" && mp_st_load(mp_st_unlock(_a)))
+    {
+        exit;
+    }
+    if (_b != "" && mp_st_load(mp_st_unlock(_b)))
+    {
+        exit;
+    }
+    if (_a != "" || _b != "")
+    {
+        mp_st_bad = true;
+        exit;
+    }
+    // from before the numbers were scrambled
+    if (mp_st_load(read_text("mp_progress.txt")))
+    {
+        mp_pg_save();
+        if (mp_st_unlock(read_text("mp_stats.dat")) != "")
+        {
+            file_delete("mp_progress.txt");
+        }
+    }
+};
+mp_st_start();
+mp_pg_dirty = false;
+mp_pg_wait = 0;
+mp_pg_last = -1;
+
+mp_st_add = function(arg0, arg1)
+{
+    if (mp_pg_cheat() || arg1 <= 0)
+    {
+        exit;
+    }
+    var _x = variable_struct_get(mp_pg.xs, mp_pg.dev);
+    if (!is_struct(_x))
+    {
+        _x = {};
+        variable_struct_set(mp_pg.xs, mp_pg.dev, _x);
+    }
+    variable_struct_set(_x, arg0, mp_num(variable_struct_get(_x, arg0), 0, 0, 1000000000) + arg1);
+    mp_pg_dirty = true;
+};
+mp_st_sum = function(arg0)
+{
+    var _n = 0;
+    var _devs = variable_struct_get_names(mp_pg.xs);
+    for (var i = 0; i < array_length(_devs); i++)
+    {
+        _n += mp_num(variable_struct_get(variable_struct_get(mp_pg.xs, _devs[i]), arg0), 0, 0, 1000000000);
+    }
+    return _n;
+};
+// who killed us the most
+mp_st_worst = function()
+{
+    var _best = "";
+    var _most = 0;
+    var _devs = variable_struct_get_names(mp_pg.xs);
+    for (var i = 0; i < array_length(_devs); i++)
+    {
+        var _names = variable_struct_get_names(variable_struct_get(mp_pg.xs, _devs[i]));
+        for (var j = 0; j < array_length(_names); j++)
+        {
+            if (string_copy(_names[j], 1, 2) == "k_")
+            {
+                var _n = mp_st_sum(_names[j]);
+                if (_n > _most)
+                {
+                    _most = _n;
+                    _best = string_delete(_names[j], 1, 2);
+                }
+            }
+        }
+    }
+    return [_best, _most];
+};
+
+// ---- counts what happens in a run ----
+mp_st_run = false;
+mp_st_round = 0;
+mp_st_hp = -1;
+mp_st_dead = false;
+mp_st_plain = false;
+mp_st_tick = function(arg0)
+{
+    if (global.mp_on && !wipe_on)
+    {
+        var _dead = global.mp_down || mp_over || (instance_exists(obj_player) && obj_player.player_health <= 0);
+        if (!mp_st_run)
+        {
+            if (!instance_exists(obj_player))
+            {
+                exit;
+            }
+            mp_st_run = true;
+            mp_st_round = mp_round;
+            mp_st_dead = _dead;
+            mp_st_hp = -1;
+            mp_st_add("runs", 1);
+            mp_st_add("who" + string(mp_who()), 1);
+        }
+        if (!mp_over && mode == "off" && !mp_paused)
+        {
+            mp_st_add("time", arg0);
+        }
+        if (mp_round > mp_st_round)
+        {
+            for (var i = mp_st_round; i < min(mp_round, mp_st_round + 5); i++)
+            {
+                mp_st_add("rounds", 1);
+                mp_st_add("bosses", mp_was_boss(i) ? 1 : 0);
+            }
+            mp_st_round = mp_round;
+        }
+        if (instance_exists(obj_player))
+        {
+            var _hp = obj_player.player_health;
+            if (mp_st_hp > 0 && _hp < mp_st_hp && !mp_st_dead)
+            {
+                mp_st_add("hearts", min(6, mp_st_hp - max(0, _hp)));
+            }
+            mp_st_hp = _hp;
+        }
+        if (_dead && !mp_st_dead)
+        {
+            mp_st_add("deaths", 1);
+            if (is_string(global.killer) && global.killer != "")
+            {
+                mp_st_add("k_" + string_copy(mp_clean(global.killer, 24), 1, 24), 1);
+            }
+        }
+        mp_st_dead = _dead;
+        exit;
+    }
+    if (!global.mp_on)
+    {
+        mp_st_run = false;
+        // the original game without cards
+        if (!mp_st_plain && room == Skeld && mode == "off" && instance_exists(obj_amogu_ui))
+        {
+            mp_st_plain = true;
+            mp_st_add("runs", 1);
+            mp_st_add("who0", 1);
+        }
+        else if (mp_st_plain && mode == "off" && instance_exists(obj_player))
+        {
+            mp_st_add("time", arg0);
+        }
+        else if (mp_st_plain && instance_exists(obj_uded))
+        {
+            mp_st_plain = false;
+            mp_st_add("deaths", 1);
+            if (is_string(global.killer) && global.killer != "")
+            {
+                mp_st_add("k_" + string_copy(mp_clean(global.killer, 24), 1, 24), 1);
+            }
+        }
+        else if (mode == "main")
+        {
+            mp_st_plain = false;
+        }
+    }
+};
+mp_st_apply = mp_card_apply;
+mp_card_apply = function(arg0)
+{
+    var _was = mp_have[arg0];
+    mp_st_apply(arg0);
+    if (mp_have[arg0] > _was && global.mp_on && mp_st_run)
+    {
+        mp_st_add((mp_deck[arg0].when == 0) ? "ups" : "curses", 1);
+    }
 };
 
 mp_pg_cheat = function()
@@ -1126,7 +1391,7 @@ mp_pg_pack = function()
     {
         array_push(_kills, variable_struct_get(kill_count, killer_list[i]));
     }
-    return json_stringify({ v: mp_pg.rev, br: best_round, rk: best_rank, kn: knight_state, df: diff_state, aw: award_got, ac: [award_count.parries, award_count.vents, award_count.deaths], ki: _kills, me: mp_fit_now(), lo: mp_my_look, fi: mp_fits });
+    return json_stringify({ v: mp_pg.rev, br: best_round, rk: best_rank, kn: knight_state, df: diff_state, aw: award_got, ac: [award_count.parries, award_count.vents, award_count.deaths], ki: _kills, me: mp_fit_now(), lo: mp_my_look, fi: mp_fits, xs: mp_pg.xs });
 };
 
 mp_pg_unpack = function(arg0)
@@ -1145,6 +1410,7 @@ mp_pg_unpack = function(arg0)
         exit;
     }
     // numbers only go up
+    mp_st_merge(variable_struct_get(_d, "xs"));
     best_round = max(best_round, floor(mp_num(variable_struct_get(_d, "br"), 0, 0, 9999)));
     knight_state = max(knight_state, floor(mp_num(variable_struct_get(_d, "kn"), 0, 0, 2)));
     diff_state = max(diff_state, floor(mp_num(variable_struct_get(_d, "df"), 0, 0, 2)));
@@ -1211,11 +1477,6 @@ mp_look_changed = function()
 mp_sy_want = 0;
 mp_sy_was = false;
 mp_sy_got = false;
-mp_sy_all = undefined;
-mp_sy_rank = undefined;
-// our own tag and the name the others see. the server decides those, not what somebody types
-mp_sy_id = "";
-mp_sy_name = "";
 mp_sy_at = 0;
 mp_sy_code = "";
 mp_sy_code_at = 0;
@@ -1226,7 +1487,7 @@ mp_lbd = undefined;
 
 mp_sy_on = function()
 {
-    // nothing gets sent before u opened the leaderboards or linked a device
+    // nothing gets sent unless u linked a device. seen = u were on the old leaderboards, that goes away once
     return mp_pg.linked || mp_pg.seen;
 };
 
@@ -1256,7 +1517,7 @@ mp_sy_go = function()
 
 mp_sy_tell = function()
 {
-    var _d = { k: mp_pg.key, n: mp_name, o: mp_pg.show ? 1 : 0, s: mp_pg.solo, sm: mp_pg.sm, m: mp_pg.multi, mm: mp_pg.mm, c: mp_pg.c };
+    var _d = { k: mp_pg.key, n: "", o: 0, s: mp_pg.solo, sm: mp_pg.sm, m: mp_pg.multi, mm: mp_pg.mm, c: mp_pg.c };
     if (mp_pg.linked)
     {
         _d.p = mp_pg_pack();
@@ -1266,10 +1527,10 @@ mp_sy_tell = function()
         }
     }
     mp_rl_send("ME|" + json_stringify(_d));
-    // after our own numbers, so they are already in it
-    if (mp_lbd != undefined)
+    if (mp_pg.seen)
     {
-        mp_rl_send("TOP|");
+        mp_pg.seen = false;
+        mp_pg_save();
     }
 };
 
@@ -1317,13 +1578,7 @@ mp_rl_msg = function(arg0)
             mp_sy_tell();
             exit;
         case "R":
-            mp_sy_rank = json_parse(_rest);
-            mp_sy_id = variable_struct_exists(mp_sy_rank, "id") ? mp_clean(mp_sy_rank.id, 4) : "";
-            mp_sy_name = variable_struct_exists(mp_sy_rank, "name") ? mp_clean(mp_sy_rank.name, 12) : "";
             mp_sy_want = 0;
-            exit;
-        case "B":
-            mp_sy_all = json_parse(_rest);
             exit;
         case "K":
             mp_sy_code = mp_clean(_rest, 8);
@@ -1335,7 +1590,6 @@ mp_rl_msg = function(arg0)
             {
                 mp_pg.key = _rest;
                 mp_pg.linked = true;
-                mp_pg.seen = true;
                 // the look of the other device wins the first time
                 mp_pg.rev = -1;
                 mp_sy_in = "";
@@ -1358,6 +1612,7 @@ mp_plus_wait = 2;
 mp_plus_tick = function()
 {
     var _dt = min(delta_time / 1000000, 0.05);
+    mp_st_tick(_dt);
     mp_sy_want = max(0, mp_sy_want - _dt);
     mp_sy_msg_time = max(0, mp_sy_msg_time - _dt);
     if (mp_plus_wait > 0)
@@ -1427,35 +1682,58 @@ mp_finish = function(arg0)
     }
 };
 
-// ================= THE LEADERBOARDS SCREEN =================
-mp_lb_tabs = [["solo", "SOLO", "highest round alone"], ["multi", "MULTIPLAYER", "highest round with friends"], ["amogus", "AMOGUS", "all the amogus u ever collected"], ["hits", "GOOD TAUNTS", "taunts that blocked something"], ["misses", "MISSED TAUNTS", "taunts that blocked nothing"]];
-mp_lb_mine = function(arg0)
+// ================= THE STATS SCREEN =================
+mp_lb_time = function(arg0)
 {
-    switch (arg0)
+    var _m = floor(arg0 / 60);
+    return (_m >= 60) ? (string(_m div 60) + "h " + string(_m % 60) + "m") : (string(_m) + "m " + string(floor(arg0) % 60) + "s");
+};
+mp_lb_list = function()
+{
+    var _mode = ["  (BABY)", "", "  (LUNATIC)"];
+    var _names = ["CREWMATE", "LUIGI", "SUSIE", "SANS"];
+    var _who = "-";
+    var _most = 0;
+    for (var i = 0; i < 4; i++)
     {
-        case 0:
-            return mp_pg.solo;
-        case 1:
-            return mp_pg.multi;
+        var _n = mp_st_sum("who" + string(i));
+        if (_n > _most)
+        {
+            _most = _n;
+            _who = _names[i];
+        }
     }
-    return mp_pg_sum(arg0 - 2);
+    var _k = mp_st_worst();
+    var _found = mp_st_sum("found");
+    var _gold = #FFD23C;
+    var _good = #78DC82;
+    var _bad = #FF7878;
+    var _blue = #8CC8FF;
+    return [
+        ["HIGHEST ROUND ALONE", string(mp_pg.solo) + ((mp_pg.solo > 0) ? _mode[mp_pg.sm] : ""), _gold],
+        ["HIGHEST WITH FRIENDS", string(mp_pg.multi) + ((mp_pg.multi > 0) ? _mode[mp_pg.mm] : ""), _gold],
+        ["RUNS STARTED", string(mp_st_sum("runs")), _blue],
+        ["TIME PLAYED", mp_lb_time(mp_st_sum("time")), _blue],
+        ["ROUNDS CLEARED", string(mp_st_sum("rounds")), _good],
+        ["BOSSES BEATEN", string(mp_st_sum("bosses")), _good],
+        ["AMOGUS COLLECTED", string(mp_pg_sum(0)), _good],
+        ["IMPOSTERS FOUND", string(_found) + " of " + string(_found + mp_st_sum("fooled")), _good],
+        ["GOOD TAUNTS", string(mp_pg_sum(1)), _good],
+        ["MISSED TAUNTS", string(mp_pg_sum(2)), _bad],
+        ["HEARTS LOST", string(mp_st_sum("hearts")), _bad],
+        ["DEATHS", string(mp_st_sum("deaths")), _bad],
+        ["UPGRADES GOT", string(mp_st_sum("ups")), _blue],
+        ["CURSES GOT", string(mp_st_sum("curses")), _bad],
+        ["PLAYED MOST", _who, _blue],
+        ["KILLED U MOST", (_k[1] > 0) ? (_k[0] + " x" + string(_k[1])) : "-", _bad]
+    ];
 };
 
 mp_lb_open = function()
 {
     mode = "mp";
-    mp_lbd = { tab: 0, top: 0, row: 0, link: false, time: 0 };
+    mp_lbd = { row: 0, link: false, time: 0, list: mp_lb_list() };
     warp = 0.5;
-    mp_sy_all = undefined;
-    mp_sy_rank = undefined;
-    mp_sy_at = current_time;
-    mp_pg.seen = true;
-    mp_pg_save();
-    mp_rl_at = min(mp_rl_at, current_time - 5000);
-    if (mp_rl_ok)
-    {
-        mp_sy_go();
-    }
 };
 
 mp_lb_close = function()
@@ -1473,7 +1751,7 @@ mp_lb_rows = function()
     {
         return [["show", (mp_sy_code == "") ? "MAKE A CODE" : "NEW CODE"], ["type", "TYPE A CODE"], ["back", "BACK"]];
     }
-    return [["me", "SHOW ME HERE"], ["link", "LINK A DEVICE"], ["back", "BACK"]];
+    return [["link", "LINK A DEVICE"], ["back", "BACK"]];
 };
 
 mp_lb_do = function(arg0)
@@ -1481,21 +1759,18 @@ mp_lb_do = function(arg0)
     blip(snd_sword, 1.2);
     switch (arg0)
     {
-        case "me":
-            mp_pg.show = !mp_pg.show;
-            mp_pg_save();
-            mp_sy_go();
-            break;
         case "link":
             mp_lbd.link = true;
             mp_lbd.row = 0;
             mp_sy_code = "";
+            mp_rl_at = min(mp_rl_at, current_time - 5000);
             break;
         case "back":
             if (mp_lbd.link)
             {
                 mp_lbd.link = false;
-                mp_lbd.row = 1;
+                mp_lbd.row = 0;
+                mp_lbd.list = mp_lb_list();
             }
             else
             {
@@ -1545,7 +1820,7 @@ mp_lb_update = function(arg0)
     var _over = -1;
     for (var i = 0; i < _n; i++)
     {
-        if (_mx > (_gw * 0.66) && abs(_my - ((_gh * 0.66) + (i * 62))) < 28)
+        if (_mx > (_gw * 0.7) && abs(_my - ((_gh * 0.66) + (i * 62))) < 28)
         {
             _over = i;
         }
@@ -1567,38 +1842,6 @@ mp_lb_update = function(arg0)
     {
         blip(snd_menuclick, 1);
     }
-    var _tab = _l.tab;
-    if (global.tap(39))
-    {
-        _l.tab = (_l.tab + 1) % 5;
-    }
-    if (global.tap(37))
-    {
-        _l.tab = (_l.tab + 4) % 5;
-    }
-    for (var i = 0; i < 5; i++)
-    {
-        if (global.click(1) && abs(_mx - (_gw * (0.12 + (i * 0.19)))) < (_gw * 0.09) && abs(_my - (_gh * 0.19)) < 24)
-        {
-            _l.tab = i;
-        }
-    }
-    if (_l.tab != _tab)
-    {
-        _l.top = 0;
-        blip(snd_ding, 1.1);
-    }
-    if (mp_sy_all != undefined)
-    {
-        var _list = variable_struct_get(mp_sy_all, mp_lb_tabs[_l.tab][0]);
-        var _most = is_array(_list) ? max(0, array_length(_list) - 10) : 0;
-        _l.top = clamp(_l.top + (mouse_wheel_down() ? 1 : 0) - (mouse_wheel_up() ? 1 : 0) + (keyboard_check_pressed(vk_pagedown) ? 10 : 0) - (keyboard_check_pressed(vk_pageup) ? 10 : 0), 0, _most);
-        // phones have no wheel
-        if (global.click(1) && _mx < (_gw * 0.6) && abs(_my - (_gh * 0.93)) < 22)
-        {
-            _l.top = (_l.top >= _most) ? 0 : min(_most, _l.top + 10);
-        }
-    }
     if (_rows[_l.row][0] == "type")
     {
         mp_sy_in = string_copy(string_upper(string_letters(mp_type(mp_sy_in, 12, true))), 1, 8);
@@ -1618,91 +1861,32 @@ mp_lb_draw = function(arg0, arg1)
     var _l = mp_lbd;
     var _gold = 5298175;
     mp_page_back(arg0, arg1);
-    menu_text(62, arg1 * 0.08, "LEADERBOARDS", 64, 16777215);
-    draw_set_halign(fa_center);
-    for (var i = 0; i < 5; i++)
+    menu_text(62, arg1 * 0.09, "STATS", 68, 16777215);
+    menu_text(290, arg1 * 0.105, mp_name, 32, _gold);
+    var _w = ((arg0 * 0.67) - 76) / 2;
+    for (var i = 0; i < array_length(_l.list); i++)
     {
-        var _x = arg0 * (0.12 + (i * 0.19));
-        var _on = i == _l.tab;
-        slab(_x - (arg0 * 0.088), (arg1 * 0.19) - 22, _x + (arg0 * 0.088), (arg1 * 0.19) + 22, 8, _on ? 11813400 : 2624528, _on ? 11813400 : 2624528);
-        menu_text(_x, arg1 * 0.19, mp_lb_tabs[i][1], 24, _on ? 16777215 : 11179670);
+        var _s = _l.list[i];
+        var _in = clamp((_l.time - (i * 0.02)) / 0.18, 0, 1);
+        var _x = 56 + ((i % 2) * (_w + 16)) - (60 * sqr(1 - _in));
+        var _y = (arg1 * 0.215) + ((i div 2) * 71);
+        slab(_x, _y - 30, _x + _w, _y + 30, 7, 2624528, 2624528);
+        draw_set_color(_s[2]);
+        draw_rectangle(_x + 2, _y - 24, _x + 8, _y + 24, false);
+        draw_set_color(c_white);
+        menu_text(_x + 24, _y, _s[0], 20, 14141640);
+        draw_set_halign(fa_right);
+        menu_text((_x + _w) - 18, _y, _s[1], (string_length(_s[1]) > 12) ? 20 : 30, _s[2]);
+        draw_set_halign(fa_left);
     }
-    draw_set_halign(fa_left);
-    menu_text(66, arg1 * 0.255, mp_lb_tabs[_l.tab][2], 21, 14141640);
-    var _list = (mp_sy_all == undefined) ? undefined : variable_struct_get(mp_sy_all, mp_lb_tabs[_l.tab][0]);
-    if (!is_array(_list))
-    {
-        var _long = (current_time - mp_sy_at) > 9000;
-        menu_text(66, arg1 * 0.4, (mp_rl_url == "") ? "there is no server set up (server.txt)" : (_long ? (mp_rl_ok ? "the server is old and has no leaderboards yet" : "cant reach the server") : "loading..."), 28, _gold);
-    }
-    else if (array_length(_list) == 0)
-    {
-        menu_text(66, arg1 * 0.4, "nobody is here yet. be the first!", 28, _gold);
-    }
-    else
-    {
-        var _place = 1;
-        for (var i = 0; i < array_length(_list); i++)
-        {
-            var _e = _list[i];
-            if (i > 0 && _e[1] < _list[i - 1][1])
-            {
-                _place = i + 1;
-            }
-            if (i < _l.top || i >= (_l.top + 10))
-            {
-                continue;
-            }
-            var _y = (arg1 * 0.32) + ((i - _l.top) * 45);
-            var _tint = (_place == 1) ? #FFD23C : ((_place == 2) ? #D2DCE6 : ((_place == 3) ? #E69650 : #9696AA));
-            draw_set_alpha(0.16);
-            draw_set_color(_tint);
-            draw_rectangle(56, _y - 19, arg0 * 0.62, _y + 19, false);
-            draw_set_alpha(1);
-            var _tag = (array_length(_e) > 3) ? mp_clean(_e[3], 4) : "";
-            var _mine = _tag != "" && _tag == mp_sy_id;
-            if (_mine)
-            {
-                draw_set_color(#50DC78);
-                draw_rectangle(48, _y - 19, 55, _y + 19, false);
-            }
-            draw_set_color(c_white);
-            menu_text(66, _y, "#" + string(_place), 26, _tint);
-            // a name somebody else already has is grey, with the tag right behind it
-            var _name = mp_clean(_e[0], 12);
-            var _copy = string_pos("#", _name) > 0;
-            _name = _copy ? string_copy(_name, 1, string_pos("#", _name) - 1) : _name;
-            menu_text(150, _y, _name, 28, _mine ? 7920720 : (_copy ? 11179670 : 16777215));
-            if (_tag != "")
-            {
-                menu_text(382, _y + 2, "#" + _tag, 18, 9868950);
-            }
-            if (_mine)
-            {
-                menu_text(462, _y + 1, "YOU", 22, 7920720);
-            }
-            draw_set_halign(fa_right);
-            menu_text((arg0 * 0.62) - 14, _y, string(floor(mp_num(_e[1], 0, 0, 1000000000))), 30, _tint);
-            if (_l.tab < 2 && _e[2] != 1)
-            {
-                menu_text((arg0 * 0.62) - 110, _y, (_e[2] == 2) ? "LUNATIC" : "BABY", 18, (_e[2] == 2) ? 5921535 : 16764108);
-            }
-            draw_set_halign(fa_left);
-        }
-        if (array_length(_list) > 10)
-        {
-            menu_text(66, arg1 * 0.93, string(_l.top + 1) + "-" + string(min(array_length(_list), _l.top + 10)) + " OF " + string(array_length(_list)) + "   CLICK HERE OR SCROLL FOR MORE", 20, 14997463);
-        }
-    }
-    // the right side: u
-    var _rx = arg0 * 0.665;
+    var _rx = arg0 * 0.705;
     if (_l.link)
     {
-        menu_text(_rx, arg1 * 0.3, "SAME PROGRESS ON 2 DEVICES", 24, 16777215);
-        menu_text(_rx, arg1 * 0.345, "1. press MAKE A CODE on one", 20, 14141640);
-        menu_text(_rx, arg1 * 0.38, "2. type it in on the other one", 20, 14141640);
-        menu_text(_rx, arg1 * 0.425, "only link ur own stuff. it cant", 20, 5921535);
-        menu_text(_rx, arg1 * 0.46, "be undone!", 20, 5921535);
+        menu_text(_rx, arg1 * 0.26, "SAME PROGRESS ON 2 DEVICES", 22, 16777215);
+        menu_text(_rx, arg1 * 0.31, "1. press MAKE A CODE on one", 19, 14141640);
+        menu_text(_rx, arg1 * 0.345, "2. type it in on the other one", 19, 14141640);
+        menu_text(_rx, arg1 * 0.395, "only link ur own stuff.", 19, 5921535);
+        menu_text(_rx, arg1 * 0.43, "it cant be undone!", 19, 5921535);
         if (mp_sy_code != "")
         {
             var _left = 600 - ((current_time - mp_sy_code_at) div 1000);
@@ -1710,32 +1894,20 @@ mp_lb_draw = function(arg0, arg1)
             {
                 mp_sy_code = "";
             }
-            menu_text(_rx, arg1 * 0.525, mp_sy_code, 52, _gold);
-            menu_text(_rx, arg1 * 0.58, "works for " + string(max(1, ceil(_left / 60))) + " more minutes", 18, 14141640);
+            menu_text(_rx, arg1 * 0.51, mp_sy_code, 50, _gold);
+            menu_text(_rx, arg1 * 0.575, "works for " + string(max(1, ceil(_left / 60))) + " more minutes", 18, 14141640);
         }
     }
     else
     {
-        menu_text(_rx, arg1 * 0.3, mp_name, 34, _gold);
-        if (mp_sy_id != "")
+        menu_text(_rx, arg1 * 0.215, mp_pg.linked ? "all ur linked devices together" : "only saved on this device", 20, 14141640);
+        menu_text(_rx, arg1 * 0.255, mp_pg.linked ? "" : "nobody else can see them", 20, 14141640);
+        if (mp_st_bad)
         {
-            draw_set_halign(fa_right);
-            menu_text(arg0 - 40, arg1 * 0.3, "#" + mp_sy_id, 22, 14141640);
-            draw_set_halign(fa_left);
-            if (string_pos("#", mp_sy_name) > 0 && mp_pg.show)
-            {
-                menu_text(_rx, arg1 * 0.255, "somebody already has that name", 18, 5921535);
-            }
+            menu_text(_rx, arg1 * 0.33, "somebody changed the stats", 20, 5921535);
+            menu_text(_rx, arg1 * 0.37, "file, so it started over", 20, 5921535);
         }
-        for (var i = 0; i < 5; i++)
-        {
-            var _y = (arg1 * 0.355) + (i * 34);
-            menu_text(_rx, _y, mp_lb_tabs[i][1], 20, (i == _l.tab) ? 16777215 : 11179670);
-            var _where = (mp_sy_rank == undefined || !mp_pg.show) ? 0 : mp_num(variable_struct_get(mp_sy_rank, mp_lb_tabs[i][0]), 0, 0, 1000000);
-            draw_set_halign(fa_right);
-            menu_text(arg0 - 40, _y, string(mp_lb_mine(i)) + ((_where > 0) ? ("   #" + string(_where)) : ""), 22, (i == _l.tab) ? _gold : 14141640);
-            draw_set_halign(fa_left);
-        }
+        mp_head(arg0 * 0.845, arg1 * 0.47, global.skin_color, 3, 0, -1, 1);
     }
     var _rows = mp_lb_rows();
     for (var i = 0; i < array_length(_rows); i++)
@@ -1743,23 +1915,19 @@ mp_lb_draw = function(arg0, arg1)
         var _y = (arg1 * 0.66) + (i * 62);
         var _me = i == _l.row;
         slab(_rx - 14, _y - 26, arg0 - 30, _y + 26, 10, _me ? 11813400 : 2624528, _me ? 11813400 : 2624528);
-        var _w = _rows[i][1];
-        if (_rows[i][0] == "me")
-        {
-            _w += (mp_pg.show ? ": YES" : ": NO");
-        }
+        var _word = _rows[i][1];
         if (_rows[i][0] == "type")
         {
-            _w = (mp_sy_in == "" && !_me) ? _w : ("CODE: " + mp_sy_in + ((_me && frac(menu_time * 1.6) < 0.5) ? "|" : ""));
+            _word = (mp_sy_in == "" && !_me) ? _word : ("CODE: " + mp_sy_in + ((_me && frac(menu_time * 1.6) < 0.5) ? "|" : ""));
         }
-        menu_text(_rx + 6, _y, _w, 28, _me ? 16777215 : 14141640);
+        menu_text(_rx + 6, _y, _word, 28, _me ? 16777215 : 14141640);
     }
     if (mp_sy_msg_time > 0)
     {
         menu_text(_rx, arg1 * 0.905, mp_sy_msg, 19, _gold);
     }
     draw_set_halign(fa_right);
-    menu_text(arg0 - 30, arg1 - 26, global.mp_hint("LEFT, RIGHT: LIST   ENTER: PICK   ESC: BACK"), 20, 14997463);
+    menu_text(arg0 - 30, arg1 - 26, global.mp_hint("ENTER: PICK   ESC: BACK"), 20, 14997463);
     draw_set_halign(fa_left);
 };
 
@@ -1800,14 +1968,14 @@ mp_draw = function(arg0, arg1)
     mp_plus_draw(arg0, arg1);
 };
 
-variable_struct_set(item_info, "LEADERBOARDS", "who is the best at this");
+variable_struct_set(item_info, "STATS", "everything u ever did in here");
 mp_plus_items = get_items;
 get_items = function()
 {
     var _items = mp_plus_items();
     if (page == "main")
     {
-        array_insert(_items, 4, "LEADERBOARDS");
+        array_insert(_items, 4, "STATS");
     }
     return _items;
 };
@@ -1817,9 +1985,9 @@ press_item = function(arg0)
 {
     var _main = mode == "main";
     mp_plus_press(arg0);
-    if (arg0 == "LEADERBOARDS" && _main && !save_bad && !kick_on)
+    if (arg0 == "STATS" && _main && !save_bad && !kick_on)
     {
-        start_swipe("WHO WON", mp_lb_open);
+        start_swipe("UR STATS", mp_lb_open);
     }
     else if (arg0 == "BACK" && _main && page == "main")
     {

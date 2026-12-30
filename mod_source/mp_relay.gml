@@ -134,7 +134,7 @@ mp_rl_tick = function()
         exit;
     }
     var _hosting = mp_host && mp_phase != "off" && !mp_solo;
-    var _need = _hosting || mp_sock == mp_via || (mode == "mp" && mp_phase == "off") || mp_sy_want > 0;
+    var _need = _hosting || mp_sock == mp_via || (mode == "mp" && mp_phase == "off" && (mp_lbd == undefined || mp_lbd.link)) || mp_sy_want > 0;
     if (!_need)
     {
         if (mp_rl >= 0 && mp_phase != "off")
