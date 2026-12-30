@@ -1842,6 +1842,7 @@ global.mp_mira_draw = function()
     }
     gpu_set_tex_filter(true);
     draw_sprite_stretched((global.mp_map == 2) ? spr_mp_polus : spr_mp_mira, 0, 0, 0, mp_map_wide[global.mp_map] * global.mp_zoom, mp_map_tall[global.mp_map] * global.mp_zoom);
+    mp_dc_draw();
     gpu_set_tex_filter(false);
 };
 

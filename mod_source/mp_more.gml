@@ -634,6 +634,7 @@ mp_boss_tick = function()
 
 mp_more_reset = function()
 {
+    mp_dc_reset();
     if (mp_paused)
     {
         mp_pause(false);

@@ -515,6 +515,8 @@ global.mp_simon_step = function(arg0)
                     last = goal;
                     full = ((_far / max(60, _p.move_speed * 60)) * global.by_mode(1.7, 1.35, 1.15)) + global.by_mode(5, 3, 2);
                     full *= _m.mp_game_time();
+                    // the smoke rooms take a while
+                    full += (global.mp_map == 2) ? 4 : 0;
                     left = full;
                     st = 1;
                     t = 0;
@@ -1373,6 +1375,11 @@ mp_visit_tick = function(arg0)
 // in the world, on top of the lights
 mp_world_draw = function()
 {
+    if (!mp_win_into)
+    {
+        mp_dc_smoke();
+        mp_snow_draw();
+    }
     if (mp_visit == undefined)
     {
         exit;
@@ -1405,6 +1412,8 @@ mp_new_round = function()
 
 mp_curse_tick = function(arg0)
 {
+    mp_snow_time += arg0;
+    mp_dc_tick(arg0);
     mp_pocket = max(0, mp_pocket - arg0);
     mp_visit_tick(arg0);
     if (!mp_live())

@@ -329,7 +329,7 @@ MagickImage Trim(string f,int border=0){ var im=new MagickImage(Path.Combine(dir
     var mit=new UndertaleTexturePageItem(){ Name=new UndertaleString("PageItem "+Data.TexturePageItems.Count), SourceX=2, SourceY=2, SourceWidth=4090, SourceHeight=3321, TargetX=909, TargetY=0, TargetWidth=4090, TargetHeight=3321, BoundingWidth=5908, BoundingHeight=3321, TexturePage=mtx }; Data.TexturePageItems.Add(mit); msp.Textures.Add(new UndertaleSprite.TextureEntry(){Texture=mit}); Data.Sprites.Add(msp); tg.Sprites.Add(new UndertaleResourceById<UndertaleSprite, UndertaleChunkSPRT>(msp)); }
 }
 { using var lg=new MagickImage(Path.Combine(dir,"logo.png")); var lpg=new MagickImage(MagickColors.Transparent,1024,512); lpg.Composite(lg,2,2,CompositeOperator.Copy); AddSpr("spr_mp_logo",688,470,344,235,AddPage(lpg),new List<(int x,int y)>{(2,2)}); }
-foreach(var sn in new[]{"snd_rb_swing","snd_rb_stun","snd_evilscary","snd_husk","snd_kd_intro","snd_kd_death","snd_kd_go1","snd_kd_go2","snd_kd_go3","snd_kd_laugh1","snd_kd_laugh2","snd_kd_laugh3","snd_kd_laugh4","snd_m_jump","snd_m_stomp","snd_m_bump","snd_m_hurt","snd_m_grow","snd_m_fire","snd_m_dead"}) { var hs=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,sn+".ogg")) }; Data.EmbeddedAudio.Add(hs); var like=Data.Sounds.ByName("snd_huh");
+foreach(var sn in new[]{"snd_decon","snd_rb_swing","snd_rb_stun","snd_evilscary","snd_husk","snd_kd_intro","snd_kd_death","snd_kd_go1","snd_kd_go2","snd_kd_go3","snd_kd_laugh1","snd_kd_laugh2","snd_kd_laugh3","snd_kd_laugh4","snd_m_jump","snd_m_stomp","snd_m_bump","snd_m_hurt","snd_m_grow","snd_m_fire","snd_m_dead"}) { var hs=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,sn+".ogg")) }; Data.EmbeddedAudio.Add(hs); var like=Data.Sounds.ByName("snd_huh");
   Data.Sounds.Add(new UndertaleSound(){ Name=Data.Strings.MakeString(sn), Type=Data.Strings.MakeString(".ogg"), File=Data.Strings.MakeString(sn+".ogg"), Flags=UndertaleSound.AudioEntryFlags.IsCompressed|UndertaleSound.AudioEntryFlags.Regular, Volume=0.8f, Pitch=like.Pitch, Effects=0, AudioFile=hs, AudioID=Data.EmbeddedAudio.Count-1, AudioGroup=like.AudioGroup, GroupID=like.GroupID }); }
 
 // ---- polus, minimaps, chat and the multiplayer tab picture ----
@@ -341,6 +341,14 @@ foreach(var sn in new[]{"snd_rb_swing","snd_rb_stun","snd_evilscary","snd_husk",
   One("spr_mp_send",40,40,20,20,1715,1845); One("spr_mp_bubble",55,59,27,29,1760,1845); One("spr_mp_x",65,65,32,32,1822,1845); One("spr_mp_mapicon",65,65,32,32,1892,1845);
   One("spr_mp_disc",495,495,247,247,710,1430); One("spr_mp_discring",501,501,250,250,1210,1430); One("spr_mp_orange",178,206,89,206,1715,1430); One("spr_mp_green",184,191,92,191,1715,1640);
   AddSpr("spr_mp_head",55,46,27,23,at,new List<(int x,int y)>{(1180,1935),(1240,1935),(1300,1935),(1360,1935)}); }
+
+// ---- polus: the decontamination doors ----
+{ using var de=new MagickImage(Path.Combine(dir,"decon.png")); var dp=new MagickImage(MagickColors.Transparent,1024,512); dp.Composite(de,0,0,CompositeOperator.Copy); var dt2=AddPage(dp);
+  var hs=new List<(int x,int y)>(); var vs=new List<(int x,int y)>(); for(int i=0;i<8;i++){ hs.Add((2+(i%7)*132,2+(i/7)*98)); vs.Add((2+40*i,204)); }
+  AddSpr("spr_mp_doorh",128,95,0,0,dt2,hs); AddSpr("spr_mp_doorv",34,196,0,0,dt2,vs); AddSpr("spr_mp_smoke",91,75,45,37,dt2,new List<(int x,int y)>{(400,204)}); }
+Rep("npcs_Step_0","if (!place_meeting(x + (move_x * move_speed), y, obj_collider))","if (!place_meeting(x + (move_x * move_speed), y, obj_collider) && !global.mp_door_hit(bbox_left + (move_x * move_speed), bbox_top, bbox_right + (move_x * move_speed), bbox_bottom))");
+Rep("npcs_Step_0","if (!place_meeting(x, y + (move_y * move_speed), obj_collider))","if (!place_meeting(x, y + (move_y * move_speed), obj_collider) && !global.mp_door_hit(bbox_left, bbox_top + (move_y * move_speed), bbox_right, bbox_bottom + (move_y * move_speed)))");
+src["skeld_fx_Draw_73"]="global.mp_door_dark(true);\n"+Get("skeld_fx_Draw_73")+"\nglobal.mp_door_dark(false);\n";
 
 // ---- characters, their powers and spectating ----
 { using var cs=new MagickImage(Path.Combine(dir,"chars.png")); var cg=new MagickImage(MagickColors.Transparent,1024,1024); cg.Composite(cs,0,0,CompositeOperator.Copy); var ct=AddPage(cg);
@@ -374,7 +382,7 @@ g.QueueReplace("gml_Object_obj_mp_simon_Step_0","if (!global.mp_hold)\n{\n    gl
 g.QueueReplace("gml_Object_obj_mp_qte_Step_0","if (!global.mp_hold)\n{\n    global.mp_qte_step(id);\n}");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_0","global.mp_b_floor();");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_73","global.mp_b_draw();");
-g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("polus_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml"));
+g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("polus_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_decon.gml"));
 g.QueueReplace("gml_Object_obj_menu_Other_68","if (variable_instance_exists(id, \"mp_ready\"))\n{\n    mp_async(async_load);\n}");
 // browser: the canvas can be any size, but this is always drawn in the size the game started with
 Rep("menu_Draw_77","var _spot = application_get_position();","var _spot = application_get_position();\nif (os_type == 24)\n{\n    var _pm = matrix_get(matrix_projection);\n    if (_pm[0] != 0 && _pm[5] != 0)\n    {\n        _spot = [0, 0, abs(2 / _pm[0]), abs(2 / _pm[5])];\n    }\n}");
@@ -394,7 +402,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="1.7.4";
+string rel="1.7.5";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
@@ -442,7 +450,7 @@ Rep("menu_Draw_64","                case \"SHOW FPS\":\n","                case 
 src["menu_Create_0"]+="\nglobal.mp_speed(60);\n";
 // ==== version 10: characters, ghosts, spectating ====
 Rep("player_Draw_0","global.skin_draw(","global.mp_body_draw(id, ",3);
-Rep("player_Create_0","wall_at = function(arg0, arg1)\n{","wall_at = function(arg0, arg1)\n{\n    if (global.mp_down && room == Skeld && !global.mp_arena)\n    {\n        return false;\n    }");
+Rep("player_Create_0","wall_at = function(arg0, arg1)\n{","wall_at = function(arg0, arg1)\n{\n    if (global.mp_down && room == Skeld && !global.mp_arena)\n    {\n        return false;\n    }\n    if (global.mp_door_hit(arg0 - 7, arg1 + 1, arg0 + 7, arg1 + 11))\n    {\n        return true;\n    }");
 Rep("player_Step_0","if (place_meeting(x, y, instant_kill_enemies[i]))","if (global.mp_touch(id, instant_kill_enemies[i]))");
 Rep("player_Step_0","if (charging && touches(other.x, other.y))","if (charging && !global.mp_stunned(id) && touches(other.x, other.y))",2);
 Rep("player_Step_0","        with (obj_yharon)\n        {\n            if (state == \"dash\" && place_meeting(x, y, other))\n            {\n                charge_hit","        with (obj_yharon)\n        {\n            if (state == \"dash\" && !global.mp_stunned(id) && place_meeting(x, y, other))\n            {\n                charge_hit");

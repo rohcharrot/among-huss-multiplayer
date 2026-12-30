@@ -1428,6 +1428,12 @@ mp_from_host = function(arg0)
                 }
             }
             break;
+        case "dc":
+            if (global.mp_on)
+            {
+                mp_dc_read(arg0.a);
+            }
+            break;
         case "ka":
             if (global.mp_on && room == BOSS)
             {
