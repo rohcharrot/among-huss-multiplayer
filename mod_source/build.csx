@@ -362,7 +362,8 @@ Rep("skeld_fx_Create_0","[obj_ball, 7895160, 40]];","[obj_ball, 7895160, 40], [o
   P2("spr_mp_emback",943,433,471,216,(2,2)); P2("spr_mp_operator",265,512,132,256,(950,2),(1220,2),(1490,2),(1760,2)); P2("spr_mp_operatorcard",1280,720,0,0,(2,520));
   P2("spr_mp_vvoted",36,35,18,17,(1290,520)); P2("spr_mp_vdead",66,60,33,30,(1340,520)); P2("spr_mp_vhorn",70,62,35,31,(1420,520)); P2("spr_mp_vskipped",66,41,33,20,(1500,520));
   P2("spr_mp_vno",50,50,25,25,(1580,520)); P2("spr_mp_vyes",51,50,25,25,(1650,520)); P2("spr_mp_vskip",110,25,55,12,(1720,520));
-  P2("spr_mp_embody",249,186,0,0,(2,1250),(255,1250),(508,1250),(761,1250)); P2("spr_mp_emhand",113,61,0,0,(1024,1250),(1141,1250),(1258,1250)); P2("spr_mp_emtable",448,161,0,0,(2,1450)); P2("spr_mp_emword",372,177,186,88,(460,1450)); }
+  P2("spr_mp_embody",265,202,8,8,(2,1636),(271,1636),(540,1636),(809,1636)); P2("spr_mp_emhand",129,77,8,8,(1090,1636),(1223,1636),(1356,1636));
+  { var rl=new List<(int x,int y)>(); for(int k=0;k<54;k++) rl.Add((2+(k%40)*51,1842+(k/40)*68)); AddSpr("spr_mp_rain",49,66,7,33,t20,rl); } P2("spr_mp_emtable",448,161,0,0,(2,1450)); P2("spr_mp_emword",372,177,186,88,(460,1450)); }
 // everything stands still during a meeting
 foreach(var h in new[]{"tinkywinky","flowery","yharon","gerson","hammer","eyeofcthulu","eyeofcthuluMAD","ralsei","tenna","spamton","pink","popups","events","kreekcraft","bear5","baldi","vents","ball","messibro"}) Pre(h+"_Step_0","if (global.mp_halt)\n{\n    exit;\n}");
 
@@ -432,7 +433,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="2.0.1";
+string rel="2.0.2";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");

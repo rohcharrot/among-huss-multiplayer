@@ -703,6 +703,48 @@ mp_card_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6)
     matrix_set(2, _m);
 };
 
+mp_rain_w = [35, 35, 35, 35, 35, 28, 35, 35, 21, 21, 35, 7, 35, 35, 35, 35, 35, 35, 35, 21, 35, 35, 35, 35, 35, 35, 35];
+mp_rain_c = [ #FF4628, #FF9632, #F5DC46, #82E65A, #50DCA0, #6EC8FA, #A096FF, #D2AAFF];
+
+// rainbow letters that shake up and down and leave a rainbow behind them. a-z and ? only
+mp_rainbow = function(arg0, arg1, arg2, arg3)
+{
+    var _n = string_length(arg2);
+    var _l = [];
+    var _x = 0;
+    for (var i = 1; i <= _n; i++)
+    {
+        var _o = ord(string_char_at(arg2, i));
+        var _f = (_o == 63) ? 26 : (_o - 97);
+        if (_f < 0 || _f > 26)
+        {
+            _x += 24;
+            continue;
+        }
+        // p and q sit too high in the font
+        array_push(_l, [_f, _x, (_f == 15 || _f == 16) ? 8 : 0]);
+        _x += mp_rain_w[_f] + 8;
+    }
+    var _left = arg0 - ((_x - 8) * arg3 / 2);
+    var _many = array_length(_l);
+    var _t = current_time / 1000;
+    // the far end of the rainbow first
+    for (var k = global.potato ? 3 : 8; k > 0; k--)
+    {
+        var _past = _t - (k * 0.022);
+        for (var i = 0; i < _many; i++)
+        {
+            var _q = _l[i];
+            draw_sprite_ext(spr_mp_rain, _q[0] + 27, _left + ((_q[1] - (k * 1.6)) * arg3), arg1 + (sin((_past * 9) + (i * 0.55)) * 9) + (((k * 4) + _q[2]) * arg3), arg3, arg3, 0, mp_rain_c[k - 1], 0.8 - (k * 0.08));
+        }
+    }
+    for (var i = 0; i < _many; i++)
+    {
+        var _q = _l[i];
+        draw_sprite_ext(spr_mp_rain, _q[0], _left + (_q[1] * arg3), arg1 + (sin((_t * 9) + (i * 0.55)) * 9) + (_q[2] * arg3), arg3, arg3, 0, c_white, 1);
+    }
+};
+
 mp_vote_draw = function(arg0, arg1)
 {
     if (((global.mp_down && mp_medic > 0) || mp_help > 0) && mp_vote == undefined)
@@ -732,8 +774,15 @@ mp_vote_draw = function(arg0, arg1)
     var _open = _v.time >= mp_vote_open;
     if (_v.won == -1)
     {
-        menu_text(arg0 / 2, 62, (_v.evil == 3) ? "PICK A GREATER CURSE" : (_v.evil ? "PICK A CURSE" : "PICK A CARD"), 58, (_v.evil == 3) ? 16731846 : (_v.evil ? 3984895 : 16777215));
-        menu_text(arg0 / 2, 108, _open ? ((_v.evil ? "sorry but u have to take one   " : "the whole team gets the winner   ") + string(max(0, ceil((mp_vote_open + _v.long) - _v.time)))) : ((_v.evil == 3) ? "the boss left u a present" : (_v.evil ? ((mp_round >= mp_late_from) ? "late game curses. good luck" : "evil cards") : "card of hussing")), 22, 5298175);
+        if (!_v.evil)
+        {
+            mp_rainbow(arg0 / 2, 56, "what must you pick to upgrade your way?", min(5 / 7, (arg0 - 60) / 1500));
+        }
+        else
+        {
+            menu_text(arg0 / 2, 62, (_v.evil == 3) ? "PICK A GREATER CURSE" : (_v.evil ? "PICK A CURSE" : "PICK A CARD"), 58, (_v.evil == 3) ? 16731846 : (_v.evil ? 3984895 : 16777215));
+        }
+        menu_text(arg0 / 2, _v.evil ? 108 : 126, _open ? ((_v.evil ? "sorry but u have to take one   " : "the whole team gets the winner   ") + string(max(0, ceil((mp_vote_open + _v.long) - _v.time)))) : ((_v.evil == 3) ? "the boss left u a present" : (_v.evil ? ((mp_round >= mp_late_from) ? "late game curses. good luck" : "evil cards") : "card of hussing")), 22, 5298175);
     }
     for (var i = 0; i < _v.n; i++)
     {

@@ -1239,19 +1239,22 @@ mp_meet_draw = function(arg0, arg1)
             var _sh = max(0, 0.5 - _t.time) * 14;
             var _ox = (arg0 / 2) - 683 + random_range(-_sh, _sh);
             var _oy = (arg1 / 2) - 384 + random_range(-_sh, _sh);
+            // once everything has landed it keeps sliding, very slowly
+            var _slow = max(0, _t.time - 0.3);
+            var _bx = _ox - (240 * _jump) + (13 * _slow);
             var _c = skin_colors[_call];
             var _cols = [c_white, _c[1], _c[2], #95CADC];
             for (var i = 0; i < 4; i++)
             {
-                draw_sprite_ext(spr_mp_embody, i, _ox + 500, _oy + 92, 0.86, 0.86, 0, _cols[i], 1);
+                draw_sprite_ext(spr_mp_embody, i, _bx + 500, _oy + 92, 0.86, 0.86, 0, _cols[i], 1);
             }
-            draw_sprite_ext(spr_mp_emtable, 0, _ox + 480, _oy + 176, 0.86, 0.86, 0, c_white, 1);
+            draw_sprite_ext(spr_mp_emtable, 0, _bx + 480, _oy + 176, 0.86, 0.86, 0, c_white, 1);
             for (var i = 0; i < 3; i++)
             {
-                draw_sprite_ext(spr_mp_emhand, i, _ox + 660, _oy + 206 - (70 * _jump), 0.86, 0.86, 0, _cols[i], 1);
+                draw_sprite_ext(spr_mp_emhand, i, _bx + 660, _oy + 206 - (70 * _jump), 0.86, 0.86, 0, _cols[i], 1);
             }
-            var _big = 1.55 + (1.2 * _jump);
-            draw_sprite_ext(spr_mp_emword, 0, (arg0 / 2) + (_ox - ((arg0 / 2) - 683)), _oy + 478, _big, _big, 0, c_white, 1);
+            var _big = 1.55 + (1.2 * _jump) + (0.025 * _slow);
+            draw_sprite_ext(spr_mp_emword, 0, _ox + 683 - (13 * _slow), _oy + 478, _big, _big, 0, c_white, 1);
         }
         gpu_set_tex_filter(false);
         draw_set_halign(fa_left);
