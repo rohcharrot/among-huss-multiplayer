@@ -7,7 +7,7 @@ COPY package.json server.js ./
 RUN npm install --omit=dev
 
 # changes with every release, so the build downloads the new game instead of reusing its cache
-ARG GAME_VERSION=v1.7.3
+ARG GAME_VERSION=v1.7.4
 RUN mkdir -p /app/public/play && \
     URL=$(printf '%s/%s/%s' 'https://github.com' 'rohcharrot/among-huss-multiplayer' 'releases/latest/download/among-huss-web.zip') && \
     curl -sSL --fail "$URL" -o /tmp/web.zip && \
