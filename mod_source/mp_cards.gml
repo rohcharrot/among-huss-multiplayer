@@ -706,7 +706,7 @@ mp_card_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6)
 mp_rain_w = [35, 35, 35, 35, 35, 28, 35, 35, 21, 21, 35, 7, 35, 35, 35, 35, 35, 35, 35, 21, 35, 35, 35, 35, 35, 35, 35];
 mp_rain_c = [ #FF4628, #FF9632, #F5DC46, #82E65A, #50DCA0, #6EC8FA, #A096FF, #D2AAFF];
 
-// rainbow letters that shake up and down and leave a rainbow behind them. a-z and ? only
+// white letters that float up and down slowly, shake one by one and have a rainbow behind them. a-z and ? only
 mp_rainbow = function(arg0, arg1, arg2, arg3)
 {
     var _n = string_length(arg2);
@@ -731,17 +731,21 @@ mp_rainbow = function(arg0, arg1, arg2, arg3)
     // the far end of the rainbow first
     for (var k = global.potato ? 3 : 8; k > 0; k--)
     {
-        var _past = _t - (k * 0.022);
+        var _past = _t - (k * 0.05);
         for (var i = 0; i < _many; i++)
         {
             var _q = _l[i];
-            draw_sprite_ext(spr_mp_rain, _q[0] + 27, _left + ((_q[1] - (k * 1.6)) * arg3), arg1 + (sin((_past * 9) + (i * 0.55)) * 9) + (((k * 4) + _q[2]) * arg3), arg3, arg3, 0, mp_rain_c[k - 1], 0.8 - (k * 0.08));
+            draw_sprite_ext(spr_mp_rain, _q[0] + 27, _left + ((_q[1] - (k * 1.6)) * arg3), arg1 + (sin((_past * 3.2) + (i * 0.55)) * 9) + (((k * 4) + _q[2]) * arg3), arg3, arg3, 0, mp_rain_c[k - 1], 0.8 - (k * 0.08));
         }
     }
     for (var i = 0; i < _many; i++)
     {
         var _q = _l[i];
-        draw_sprite_ext(spr_mp_rain, _q[0], _left + (_q[1] * arg3), arg1 + (sin((_t * 9) + (i * 0.55)) * 9) + (_q[2] * arg3), arg3, arg3, 0, c_white, 1);
+        // every letter jumps to its own spot 20 times a second
+        var _r = (floor(_t * 20) * 7.13) + (i * 91.7);
+        var _jx = frac(abs(sin(_r) * 437.5)) - 0.5;
+        var _jy = frac(abs(sin(_r + 40) * 437.5)) - 0.5;
+        draw_sprite_ext(spr_mp_rain, _q[0], _left + (_q[1] * arg3) + (_jx * 5), arg1 + (sin((_t * 3.2) + (i * 0.55)) * 9) + (_q[2] * arg3) + (_jy * 5), arg3, arg3, 0, c_white, 1);
     }
 };
 
