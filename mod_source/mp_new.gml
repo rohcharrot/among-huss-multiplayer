@@ -129,7 +129,7 @@ global.mp_ron_step = function(arg0)
                 var _dir = point_direction(x, y, _p.x, _p.y);
                 x += lengthdir_x(min(_go, _d), _dir);
                 y += lengthdir_y(min(_go, _d), _dir);
-                if (_d < 24 && _m.mp_hit2("RON"))
+                if (_d < 28 && _m.mp_hit2("RON"))
                 {
                     st = 1;
                     t = 0;
@@ -143,7 +143,7 @@ global.mp_ron_step = function(arg0)
                 }
                 break;
         }
-        if (st != 2 && cool <= 0 && !_p.in_vent && _d < 25)
+        if (st != 2 && cool <= 0 && !_p.in_vent && _d < 30)
         {
             st = 2;
             t = 0;
@@ -174,18 +174,18 @@ global.mp_ron_draw = function(arg0)
         }
         var _y = y + (sin(clock * 3.4) * ((st == 0) ? 4 : 1.5));
         draw_set_alpha(0.3);
-        draw_ellipse_color(x - 15, y + 24, x + 15, y + 31, c_black, c_black, false);
+        draw_ellipse_color(x - 20, y + 31, x + 20, y + 40, c_black, c_black, false);
         draw_set_alpha(1);
         gpu_set_tex_filter(true);
         if (st == 2)
         {
             var _s = (t < 0.45) ? 3 : 1.2;
-            var _z = 0.24 * (1 + (0.5 * sqr(max(0, 1 - (t / 0.3)))));
+            var _z = 0.31 * (1 + (0.5 * sqr(max(0, 1 - (t / 0.3)))));
             draw_sprite_ext(spr_mp_ronmad, 0, x + random_range(-_s, _s), _y + random_range(-_s, _s), _z, _z, 0, c_white, 1);
         }
         else
         {
-            draw_sprite_ext(spr_mp_ron, (st == 0) ? 0 : 1, x, _y, 0.25, 0.25, (st == 0) ? (sin(clock * 7.4) * 6) : 0, c_white, 1);
+            draw_sprite_ext(spr_mp_ron, (st == 0) ? 0 : 1, x, _y, 0.33, 0.33, (st == 0) ? (sin(clock * 7.4) * 6) : 0, c_white, 1);
         }
         gpu_set_tex_filter(false);
     }
