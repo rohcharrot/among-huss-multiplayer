@@ -1157,8 +1157,24 @@ mp_ghost_home = function(arg0, arg1)
     mp_trail_reset();
 };
 
+// what got us, for as long as we are a ghost
+mp_died_to = "";
+mp_died_draw = function()
+{
+    if (!global.mp_down || mp_died_to == "" || mp_over || mp_solo || mp_esc || mp_vote != undefined || mp_intro != undefined)
+    {
+        exit;
+    }
+    var _b = mp_spec_box();
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    menu_text(_b[0] + 200, _b[1] + ((mp_spec_on && mp_spec_live()) ? -24 : 92), "U DIED TO: " + mp_died_to, 26, #FFB4BE);
+    draw_set_halign(fa_left);
+};
+
 mp_go_ghost = function()
 {
+    mp_died_to = "";
     global.mp_down = true;
     mp_bx = -9999;
     mp_by = -9999;

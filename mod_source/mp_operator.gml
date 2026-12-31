@@ -131,7 +131,21 @@ mp_op_fdraw = mp_foes_draw;
 mp_foes_draw = function(arg0, arg1)
 {
     mp_op_fdraw(arg0, arg1);
-    mp_op_draw(arg0, arg1);
+    if (mp_short == undefined || mp_short.win || mp_paused)
+    {
+        mp_op_draw(arg0, arg1);
+    }
+};
+
+// over the short, not behind it
+mp_op_sover = mp_short_over;
+mp_short_over = function(arg0, arg1)
+{
+    mp_op_sover(arg0, arg1);
+    if (!mp_short.win)
+    {
+        mp_op_draw(arg0, arg1);
+    }
 };
 
 mp_op_reset = mp_more_reset;

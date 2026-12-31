@@ -775,12 +775,12 @@ mp_tm_boom = function(arg0, arg1)
         }
         if (arg1 == mp_me)
         {
-            mp_tm_fx = { t: 0, long: 2.2, big: 1 };
+            mp_tm_fx = { t: 0, long: 7, big: 1 };
             mp_hit2("SUBSPACE TRIPMINE");
         }
         else if (!global.mp_down && _d < 130)
         {
-            mp_tm_fx = { t: 0, long: 1.3, big: 0.55 };
+            mp_tm_fx = { t: 0, long: 3.5, big: 0.6 };
             mp_hit("SUBSPACE TRIPMINE");
         }
         exit;
@@ -895,9 +895,16 @@ mp_tm_screen = function(arg0, arg1)
         exit;
     }
     var _f = mp_tm_fx;
-    var _k = _f.t / _f.long;
-    var _a = _f.big * min(1, (1 - _k) * 1.6) * lerp(0.6, 1, global.flash_power);
-    var _z = 60 + (_k * 260);
+    // everything u see turns purple for a while
+    var _s = _f.big * clamp((_f.long - _f.t) / 1.5, 0, 1);
+    var _c = merge_color(c_white, #B43CFF, _s);
+    gpu_set_blendmode_ext(bm_dest_color, bm_zero);
+    draw_set_alpha(1);
+    draw_rectangle_color(-60, -60, arg0 + 60, arg1 + 60, _c, _c, _c, _c, false);
+    gpu_set_blendmode(bm_normal);
+    // the picture hits hard first, then only a bit of it stays
+    var _a = _s * max(0.22, 0.9 * lerp(0.6, 1, global.flash_power) * clamp(1 - ((_f.t - 0.35) / 0.9), 0, 1));
+    var _z = 60 + (min(1, _f.t / 2) * 200);
     gpu_set_tex_filter(true);
     draw_sprite_stretched_ext(spr_mp_subspace, 0, -_z, -_z, arg0 + (_z * 2), arg1 + (_z * 2), c_white, _a);
     gpu_set_tex_filter(false);

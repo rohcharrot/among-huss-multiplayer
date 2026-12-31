@@ -881,12 +881,13 @@ global.mp_fall = function()
     {
         mp_medic = 0;
         global.mp_down = true;
+        mp_died_to = is_string(global.killer) ? global.killer : "";
         audio_play_sound(snd_wall, 1, false);
         mp_bx = obj_player.x;
         mp_by = obj_player.y;
         mp_b_at = (room == BOSS || global.mp_arena) ? "" : mp_place_key();
         mp_spec_next(1);
-        mp_say((room == BOSS || global.mp_arena) ? "U ARE DED. U COME BACK AFTER THE BOSS" : "U ARE DED. U COME BACK NEXT ROUND");
+        mp_say(((mp_died_to == "") ? "U ARE DED" : ("U DIED TO " + mp_died_to)) + ((room == BOSS || global.mp_arena) ? ". U COME BACK AFTER THE BOSS" : ". U COME BACK NEXT ROUND"));
         with (obj_player)
         {
             image_alpha = 0.35;
@@ -2687,6 +2688,7 @@ mp_hud = function(arg0, arg1)
     mp_foes_draw(arg0, arg1);
     mp_b_hud(arg0, arg1);
     mp_spec_draw();
+    mp_died_draw();
     if (!mp_paused && mp_short != undefined)
     {
         mp_short_draw(arg0, arg1);
