@@ -1,5 +1,5 @@
 // ================= DARK FOUNTAINS =================
-// they open somewhere on the map for 30 seconds. step into one and u come out of another one
+// they open somewhere on the map for 20 seconds. step into one and u come out of another one
 mp_df = undefined;
 mp_df_wait = 40;
 mp_df_cool = 0;
@@ -44,7 +44,7 @@ mp_df_close = function()
 // host: places that are far away from each other
 mp_df_make = function()
 {
-    var _n = (global.mp_map == 0) ? 4 : 6;
+    var _n = (global.mp_map == 0) ? 2 : 3;
     var _a = [];
     repeat (160)
     {
@@ -92,14 +92,14 @@ mp_df_tick = function(arg0)
             mp_df_wait -= (arg0 * mp_opt_ev());
             if (mp_df_wait <= 0 && global.amongu > 10)
             {
-                mp_df_wait = random_range(45, 75);
+                mp_df_wait = random_range(75, 120);
                 mp_df_make();
             }
         }
         exit;
     }
     mp_df.t += arg0;
-    if (mp_df.t >= 31)
+    if (mp_df.t >= 20)
     {
         mp_df_close();
         exit;
@@ -115,7 +115,7 @@ mp_df_tick = function(arg0)
         }
     }
     var _p = obj_player;
-    if (mp_df.t < 0.8 || mp_df.t > 28.5 || mp_df_cool > 0 || global.mp_down || _p.in_vent || _p.cutscene_frozen || _p.player_health <= 0)
+    if (mp_df.t < 0.8 || mp_df.t > 17.5 || mp_df_cool > 0 || global.mp_down || _p.in_vent || _p.cutscene_frozen || _p.player_health <= 0)
     {
         exit;
     }
@@ -171,8 +171,8 @@ global.mp_df_draw = function()
     var _tall = camera_get_view_height(_cam) * 2;
     // puffs a second. they get faster and bigger on the way up, so they also get further apart
     var _rate = 8.5;
-    // after 28.5 seconds nothing new comes out and the rest flies away
-    var _young = max(0, _t - 28.5) * 1.7;
+    // after 17.5 seconds nothing new comes out and the rest flies away
+    var _young = max(0, _t - 17.5) * 1.7;
     var _old = min(_t, power(_tall / 60, 1 / 1.5));
     for (var i = 0; i < array_length(mp_df.a); i++)
     {
@@ -243,7 +243,7 @@ mp_more_reset = function()
 {
     mp_dk_reset();
     mp_df_close();
-    mp_df_wait = random_range(30, 50);
+    mp_df_wait = random_range(40, 70);
     mp_df_cool = 0;
     mp_df_black = 0;
 };
@@ -255,7 +255,7 @@ mp_from_host = function(arg0)
     {
         if (global.mp_on && is_array(arg0.a) && !global.mp_arena && !wipe_on)
         {
-            mp_df_open(arg0.a, mp_num(arg0.c, 0, 0, 31));
+            mp_df_open(arg0.a, mp_num(arg0.c, 0, 0, 20));
         }
         exit;
     }
