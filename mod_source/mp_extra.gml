@@ -81,6 +81,10 @@ global.mp_intro_go = function()
 
 mp_round_heal = function()
 {
+    if (mp_who() == 3 && !global.mp_down && !global.mp_no_snacks())
+    {
+        mp_tired = max(0, mp_tired - 15);
+    }
     with (obj_player)
     {
         if (!global.mp_down && player_health > 0 && player_health < max_health && !global.mp_no_snacks())
@@ -537,7 +541,7 @@ mp_stats = function(arg0)
         damage_cooldown_max = max(0.35, 1 + (0.8 * _h[23]) - (0.5 * _h[33]));
         if (other.mp_who() == 3)
         {
-            damage_cooldown_max = clamp(1 + (0.4 * _h[23]) + (0.4 * _h[22]) - (0.5 * _h[33]), 0.35, 1.8);
+            damage_cooldown_max = clamp(1 + (0.4 * _h[23]) - (0.5 * _h[33]), 0.35, 1.8);
         }
         combo_boost_max = (_h[70] > 0) ? 0 : (0.35 + (0.2 * _h[24]));
         max_health = max((room == BOSS) ? 2 : 1, (other.mp_opt.h + _h[0] + ((room == BOSS) ? 1 : 0)) - _h[13]);

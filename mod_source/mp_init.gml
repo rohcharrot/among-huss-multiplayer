@@ -656,7 +656,8 @@ global.mp_take = function(arg0)
         exit;
     }
     mp_pocket = 1;
-    if (mp_have[25] > 0 && !global.mp_down)
+    mp_sn_took(arg0);
+    if (mp_have[25] > 0 && !global.mp_down && !(mp_who() == 3 && variable_instance_exists(arg0, "mp_blue")))
     {
         mp_juice++;
         if (mp_juice >= ((mp_have[25] > 1) ? 25 : 40))

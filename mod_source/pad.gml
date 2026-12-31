@@ -625,7 +625,7 @@ global.mp_pad_type = function(arg0, arg1)
 
 global.mp_pad_draw = function(arg0, arg1)
 {
-    if (!global.mp_pad_on || (global.mp_phone && !(mp_charge > 0 || global.mp_guns)))
+    if (!global.mp_pad_on || (global.mp_phone && !(mp_charge > 0 || mp_sn_hold > 0.3 || global.mp_guns)))
     {
         exit;
     }
@@ -661,7 +661,7 @@ global.mp_pad_draw = function(arg0, arg1)
         var _x = global.mp_pcx;
         var _y = global.mp_pcy;
         draw_set_alpha(min(1, global.mp_pc_show * 2));
-        if (mode == "off" && global.mp_on && (global.mp_guns || mp_charge > 0) && mp_vote == undefined)
+        if (mode == "off" && global.mp_on && (global.mp_guns || mp_charge > 0 || mp_sn_hold > 0) && mp_vote == undefined)
         {
             draw_circle_color(_x, _y, 13, c_black, c_black, true);
             draw_circle_color(_x, _y, 12, c_white, c_white, true);

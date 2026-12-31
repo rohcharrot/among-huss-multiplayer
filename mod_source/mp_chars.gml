@@ -2,8 +2,8 @@
 // 0 is ur own crewmate. everybody can be one, but there is only 1 of each of the others
 mp_char_names = ["CREWMATE", "LUIGI", "SUSIE", "SANS"];
 mp_char_tints = [ #5AC8FF, #5AE650, #D25AFF, #5A96FF];
-mp_char_power = ["DASH", "SUPER STAR", "RUDE BUSTER", "TIRED"];
-mp_char_info = [["ur own character.", "SPACE: dash"], ["SPACE: a super star.", "nothing can hurt u for 5s"], ["hold SPACE to charge rude", "buster, aim with the mouse"], ["dodges hits, but gets tired.", "more dodges in later rounds"]];
+mp_char_power = ["DASH", "SUPER STAR", "RUDE BUSTER", "BLUE MAGIC"];
+mp_char_info = [["ur own character.", "SPACE: dash"], ["SPACE: a super star.", "nothing can hurt u for 5s"], ["hold SPACE to charge rude", "buster, aim with the mouse"], ["tap SPACE: teleport. hold it:", "pull amogus. dodges hits too"]];
 mp_chsel = undefined;
 mp_star = 0;
 mp_cast = 0;
@@ -530,28 +530,19 @@ mp_ab_tick = function(arg0)
     }
     mp_kr = max(100 - mp_tired, mp_kr - (arg0 * 14));
     mp_rest_wait = max(0, mp_rest_wait - arg0);
-    if (mp_who() == 3 && !global.mp_down && mp_vote == undefined && mp_me_an.move <= 0 && mp_rest_wait <= 0 && obj_player.taunt_timer <= 0 && !obj_player.in_vent && !obj_player.cutscene_frozen)
-    {
-        // resting
-        mp_tired = max(0, mp_tired - (arg0 * mp_rest_speed()));
-    }
 };
 
 // true = that hit didnt count
 // sans only has 1 heart, so heart cards change how tired he gets
 mp_dodge_cost = function()
 {
-    // 4 dodges in the first rounds and against the knight, 5 later
-    return ((room == BOSS) ? 25 : clamp(26 - mp_round, 20, 25)) * power(0.9, mp_have[0]) * power(1.25, mp_have[13]);
+    // 4 dodges with full energy
+    return 25 * power(0.9, mp_have[0]) * power(1.25, mp_have[13]);
 };
 // the most tired u can be and still dodge once
 mp_dodge_room = function()
 {
     return max(0, 100 - mp_dodge_cost()) + 0.01;
-};
-mp_rest_speed = function()
-{
-    return clamp(4.6 - (0.1 * mp_round), 3, 4) * ((room == BOSS) ? 0.5 : 1) * power(1.12, mp_have[3]) * power(0.8, mp_have[17]) * ((mp_have[39] > 0) ? 0.7 : 1) * ((mp_have[15] > 0) ? 0.8 : 1) * ((mp_have[68] > 0) ? 0.85 : 1);
 };
 
 // what a card says for ur own character, if its different
@@ -574,12 +565,12 @@ mp_card_text = function(arg0)
     {
         switch (arg0)
         {
-            case 0: _t = ["dodging costs 10% less,", "and u are rested right now"]; break;
-            case 3: _t = ["u rest 12% faster", ""]; break;
+            case 0: _t = ["dodging costs 10% less,", "and full energy right now"]; break;
+            case 3: _t = ["ur shortcuts go", "20% further"]; break;
             case 13: _t = ["dodging costs 25% more", ""]; break;
-            case 15: _t = ["u rest 20% slower", ""]; break;
-            case 17: _t = ["u rest 20% slower", ""]; break;
-            case 22: _t = ["after a dodge u are safe", "for 0.4 seconds longer"]; break;
+            case 15: _t = ["energy comes back", "20% slower"]; break;
+            case 17: _t = ["ur shortcuts go", "25% less far"]; break;
+            case 22: _t = ["safe for a moment after a", "shortcut, every 3 seconds"]; break;
             case 23: _t = ["after a dodge u are safe", "for 0.4 seconds longer"]; break;
             case 25: _t = ["every 40 amogus u grab", "give 10% energy back"]; break;
             case 29: _t = ["after a dodge u run", "40% faster for 3 seconds"]; break;
@@ -587,11 +578,11 @@ mp_card_text = function(arg0)
             case 33: _t = ["after a dodge u are safe for", "half a second less"]; break;
             case 36: _t = ["25% chance that a dodge", "costs double"]; break;
             case 38: _t = ["every round starts with", "15% less energy"]; break;
-            case 39: _t = ["u rest 30% slower", ""]; break;
+            case 39: _t = ["2.5 seconds between", "ur abilities"]; break;
             case 52: _t = ["with under 30% energy left", "u run 15% faster"]; break;
             case 54: _t = ["3 seconds in a vent give 20%", "energy back, once a round"]; break;
             case 67: _t = ["after a dodge u are 40%", "slower for 3 seconds"]; break;
-            case 68: _t = ["u rest 15% slower", ""]; break;
+            case 68: _t = ["energy comes back", "15% slower"]; break;
             case 69: _t = ["every vent trip costs", "20% energy"]; break;
         }
     }
@@ -644,7 +635,7 @@ mp_ab_block = function()
     audio_sound_pitch(audio_play_sound(snd_dash, 1, false), 1.5);
     if (mp_tired > mp_dodge_room())
     {
-        mp_say("UR TIRED. THE NEXT HIT KILLS U, STAND STILL TO REST");
+        mp_say("UR TIRED. THE NEXT HIT KILLS U, GRAB AMOGUS FOR ENERGY");
     }
     return true;
 };
@@ -752,9 +743,11 @@ mp_sans_ui = function(arg0, arg1, arg2, arg3)
     {
         var _p = obj_player;
         var _left = _low ? 0 : floor((100.01 - mp_tired) / mp_dodge_cost());
-        var _names = ["DODGE", "PARRY", "TAUNT", "VENT"];
-        var _keys = [string(_left), global.key_text("parry"), global.key_text("taunt"), global.key_text("vent")];
-        var _on = [array_length(mp_miss) > 0, _p.parry_flash > 0, _p.taunt_timer > 0, _p.in_vent];
+        // tap for WARP, hold for BLUE. gray when there isnt enough energy for it
+        var _names = ["DODGE", "WARP", "BLUE", "PARRY"];
+        var _keys = [string(_left), "TAP", "HOLD", global.key_text("parry")];
+        var _on = [array_length(mp_miss) > 0, mp_sn_wind > 0 || (mp_sn_hold > 0 && mp_sn_hold < 0.3), mp_sn_hold >= 0.3, _p.parry_flash > 0];
+        var _no = [_low, !mp_sn_hasfor(mp_sn_cost()) || mp_sn_gap > 0.3, !mp_sn_hasfor(20) || mp_sn_gap > 0.3, false];
         draw_set_halign(fa_center);
         for (var i = 0; i < 4; i++)
         {
@@ -762,7 +755,7 @@ mp_sans_ui = function(arg0, arg1, arg2, arg3)
             var _x2 = _x1 + (125 * arg2);
             var _y1 = _y + (24 * arg2);
             var _y2 = _y1 + (42 * arg2);
-            var _col = _on[i] ? #FFFF40 : ((i == 0 && _low) ? #6E6E6E : #FF7F27);
+            var _col = _on[i] ? #FFFF40 : (_no[i] ? #6E6E6E : #FF7F27);
             draw_rectangle_color(_x1, _y1, _x2, _y2, _col, _col, _col, _col, false);
             draw_rectangle_color(_x1 + (3 * arg2), _y1 + (3 * arg2), _x2 - (3 * arg2), _y2 - (3 * arg2), c_black, c_black, c_black, c_black, false);
             if (_on[i])
