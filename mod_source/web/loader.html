@@ -9,11 +9,20 @@
       #hlbar { width: 0; height: 100%; background: #c51111; transition: width .15s linear; }
       #hltext { min-height: 1.4em; font-size: 15px; color: #c8c8d8; max-width: 80vw; }
     </style>
+    <style>
+      #hlhelp { display: none; width: min(640px, 86vw); text-align: left; font-size: 16px; line-height: 1.55; }
+      #hlhelp ol { margin: 10px 0 16px; padding-left: 26px; }
+      #hlhelp button { font: inherit; padding: 10px 18px; margin: 0 10px 10px 0; background: #c51111; color: #fff; border: 3px solid #fff; cursor: pointer; }
+      #hlhelp button + button { background: #1a1a30; }
+      #hl.help #hlbox, #hl.help #hltext { display: none; }
+      #hl.help #hlhelp { display: block; }
+    </style>
     <div id="hl">
       <h1>AMONG HUSS</h1>
       <h2>IF IT WAS GOOD</h2>
       <div id="hlbox" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div id="hlbar"></div></div>
       <div id="hltext">starting...</div>
+      <div id="hlhelp"></div>
     </div>
     <script>
       // the engine prints how much of the game it has, so the bar just reads that
@@ -37,12 +46,104 @@
             hussLoad.set(1, "");
             document.getElementById("hl").classList.add("bye");
             setTimeout(function () { document.getElementById("hl").remove(); }, 600);
+            hussPad.ready();
           }
         },
         fail: function () {
           if (!hussLoad.done) document.getElementById("hltext").textContent = "it didnt load :( refresh the page to try again";
         }
       };
+
+      // can this browser run it? some settings make it freeze or crash, so say what to do before the big download
+      hussLoad.help = function (title, steps, go) {
+        var box = document.getElementById("hlhelp"), ol = document.createElement("ol"), h = document.createElement("div");
+        h.textContent = title;
+        steps.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ol.appendChild(li); });
+        box.replaceChildren(h, ol);
+        var add = function (t, f) { var b = document.createElement("button"); b.textContent = t; b.onclick = f; box.appendChild(b); };
+        add("TRY AGAIN", function () { location.reload(); });
+        if (go) add("START ANYWAY", function () { document.getElementById("hl").classList.remove("help"); go(); });
+        document.getElementById("hl").classList.add("help");
+      };
+      // compares our code with the browser's own code. normally ours is faster, but not when fast code is turned off
+      hussLoad.slow = function () {
+        var best = 1e9, took = 1e9;
+        for (var k = 0; k < 4; k++) {
+          var a = new Float64Array(60000), s = 1, i;
+          for (i = 0; i < a.length; i++) { s = (s * 16807) % 2147483647; a[i] = s; }
+          var t0 = performance.now();
+          a.sort();
+          var t1 = performance.now(), x = 1;
+          for (i = 0; i < 600000; i++) x = (Math.imul(x, 1103515245) + 12345 ^ (x >>> 7)) | 0;
+          var t2 = performance.now();
+          hussLoad.keep = x;
+          best = Math.min(best, (t2 - t1) / Math.max(0.2, t1 - t0));
+          took = Math.min(took, t2 - t1);
+        }
+        return best > 1.8 && took > 8;
+      };
+      hussLoad.check = function (go) {
+        var ua = navigator.userAgent, edge = /Edg/.test(ua) && !hussPad.xbox;
+        var start = function () { hussPad.start(); go(); };
+        var gl = null;
+        try {
+          var c = document.createElement("canvas");
+          gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+          if (gl) { var x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); }
+        } catch (e) {}
+        if (!gl) {
+          hussLoad.help("This browser has its graphics turned off, so the game cant draw anything.", hussPad.xbox ? ["Close every other game and tab", "Open this page again"] : edge ? ["Open the ... menu, then Settings", "Go to System and performance", "Turn on \"Use graphics acceleration when available\"", "Restart Edge and open this page again"] : ["Turn on graphics (hardware) acceleration in the browser settings", "Restart the browser and open this page again"], null);
+          return;
+        }
+        if (typeof WebAssembly === "undefined" || hussLoad.slow()) {
+          hussLoad.help("This browser runs the game in a slow safe mode, so it would freeze.", hussPad.xbox ? ["Open Edge's Settings, then Privacy, search, and services", "Turn off \"Enhance your security on the web\" if its on", "Open this page again"] : edge ? ["Click the lock icon left of the address", "Click \"Enhance security for this site\"", "Turn it OFF for this site", "Click TRY AGAIN"] : ["Turn off the browser's extra security or lockdown mode for this site", "Click TRY AGAIN"], typeof WebAssembly === "undefined" ? null : start);
+          return;
+        }
+        start();
+      };
+
+      // controllers, and edge on xbox: there the controller is a mouse until the page asks for it
+      var hussPad = (function () {
+        var xbox = /Xbox/i.test(navigator.userAgent) || "gamepadInputEmulation" in navigator, said = {}, running = false, sound = [], down = false;
+        ["AudioContext", "webkitAudioContext"].forEach(function (n) {
+          var A = window[n];
+          if (A) window[n] = class extends A { constructor() { super(...arguments); sound.push(this); } };
+        });
+        function look() {
+          var list = navigator.getGamepads ? navigator.getGamepads() : [], any = false;
+          for (var i = 0; i < list.length; i++) {
+            var p = list[i];
+            if (!p || !p.connected) continue;
+            // a controller that was there before the engine started would never show up
+            if (running && said[i] !== p.id) {
+              said[i] = p.id;
+              var e = new Event("gamepadconnected");
+              e.gamepad = p;
+              window.dispatchEvent(e);
+            }
+            for (var k = 0; k < p.buttons.length; k++) any = any || p.buttons[k].pressed;
+          }
+          if (any && !down) {
+            // no clicks on a console, so the first button turns the sound on
+            sound.forEach(function (a) { if (a.state === "suspended") a.resume().catch(function () {}); });
+            if (xbox && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+          }
+          down = any;
+        }
+        return {
+          xbox: xbox,
+          start: function () {
+            if (xbox) {
+              try { navigator.gamepadInputEmulation = "gamepad"; } catch (e) {}
+              // B can also mean "go back" there
+              history.pushState(null, "");
+              window.addEventListener("popstate", function () { history.pushState(null, ""); });
+            }
+            setInterval(look, 100);
+          },
+          ready: function () { running = true; }
+        };
+      })();
       window.addEventListener("error", hussLoad.fail);
       window.addEventListener("unhandledrejection", hussLoad.fail);
     </script>

@@ -93,6 +93,10 @@ mp_side_begin = function()
         audio_play_sound(snd_kd_intro, 1, false);
         sprite_flush(spr_kd_clap);
         sprite_flush(spr_kd_eat);
+        if (os_type == 24)
+        {
+            mp_kd_load(true, 4);
+        }
     }
     _b.rx = _b.x;
     _b.ry = _b.y;
@@ -845,10 +849,18 @@ mp_m_text = function(arg0, arg1, arg2, arg3)
 };
 
 // puts the big pictures in memory before the fight, so nothing stutters, and throws them out after
-mp_kd_load = function(arg0)
+mp_kd_load = function(arg0, arg1 = 0)
 {
+    // browser: a console or phone cant hold everything at once, so the pictures of the map leave first
+    // and the ones of the fight only come after the talking
+    var _web = os_type == 24;
+    if (_web && arg0 && arg1 == 0)
+    {
+        draw_texture_flush();
+    }
     var _all = [spr_kd_clap, spr_kd_eat, spr_kd_idle, spr_kd_intro, spr_kd_death, spr_kd_body, spr_kd_arm, spr_kd_club, spr_kd_club_in, spr_kd_diamond, spr_kd_diamond_in, spr_kd_spade, spr_kd_spade_in, spr_kd_heart, spr_kd_heart_in, spr_kd_pop];
-    for (var i = 0; i < array_length(_all); i++)
+    var _n = (_web && arg0 && arg1 == 0) ? 3 : array_length(_all);
+    for (var i = arg1; i < _n; i++)
     {
         if (arg0)
         {

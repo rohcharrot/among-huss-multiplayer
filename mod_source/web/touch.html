@@ -50,7 +50,7 @@
         function hello(down) { [4, 5, 10, 11].forEach(function (n) { press(n, down); }); }
 
         function start() {
-          if (on) return;
+          if (on || hussPad.xbox) return;
           on = true;
           // again and again, because the game misses buttons that were down before it looked
           if (!known && !asking) asking = setInterval(function () { if (known) clearInterval(asking); else hello(turn = !turn); }, 150);
