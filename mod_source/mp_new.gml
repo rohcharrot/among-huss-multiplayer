@@ -867,13 +867,9 @@ mp_tm_draw = function()
     {
         exit;
     }
-    // 5 seconds hidden, 1 second there
+    // 5 seconds see through, 1 second really there
     var _t = mp_tm.clock % 6;
-    var _a = (_t < 5) ? 0 : min(1, min(_t - 5, 6 - _t) * 7);
-    if (_a <= 0)
-    {
-        exit;
-    }
+    var _a = (_t < 5) ? 0.5 : max(0.5, min(1, min(_t - 5, 6 - _t) * 7));
     for (var i = 0; i < array_length(mp_tm.a); i++)
     {
         var _x = mp_tm.a[i][1];
