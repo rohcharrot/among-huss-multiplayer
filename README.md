@@ -23,9 +23,10 @@ Linux, Mac and browser are new and havent been tested yet.
 - **FIND A GAME** shows every public lobby. You can also join one that already started, and you play from the next round.
 - **JOIN BY CODE** is for private lobbies. The host sets that in LOBBY SETTINGS, and the code is in the top right of the lobby.
 - If the host leaves, the next player in the list becomes the host (not for JOIN BY IP).
-- Luigi, Susie and Sans can each be picked by one person per lobby. Anybody can be a crewmate.
+- Luigi, Susie, Sans and the Noob can each be picked by one person per lobby. Anybody can be a crewmate.
 - Susie: almost getting hit fills her TP bar. SPACE swings her axe, and holding it fires a Rude Buster for 75 TP. Hit a stunned enemy to knock it into the others.
 - Sans: tap SPACE to teleport to the cursor, hold it to pull amogus over. Both use the energy he dodges with.
+- Noob: SPACE builds a kart. Up to 2 friends can ride on it, and it takes one hit for everybody. SPACE again jumps out and the empty kart runs over the next enemy.
 - **Chat** in the lobby and on the results screen: press T or click the bubble.
 - Hold **TAB** for the map. It shows you and your teammates.
 

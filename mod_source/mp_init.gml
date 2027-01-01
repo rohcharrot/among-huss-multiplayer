@@ -1,6 +1,6 @@
 // AMONG HUSS MULTIPLAYER - everything lives on obj_menu, which is persistent.
 mp_ready = true;
-mp_version = 16;
+mp_version = 17;
 mp_port = 6510;
 mp_lan_port = 6511;
 mp_max = 8;
@@ -1200,7 +1200,7 @@ mp_from_client = function(arg0, arg1)
             }
             arg0.px = mp_num(arg1.x, arg0.px, -500, 9000);
             arg0.py = mp_num(arg1.y, arg0.py, -500, 9000);
-            arg0.flags = floor(mp_num(arg1.f, 0, 0, 255));
+            arg0.flags = floor(mp_num(arg1.f, 0, 0, 1023));
             arg0.hp = floor(mp_num(arg1.h, 0, 0, 9));
             if (variable_struct_exists(arg1, "a"))
             {
@@ -1226,7 +1226,7 @@ mp_from_client = function(arg0, arg1)
             if (arg0.ok && (mp_phase == "lobby" || arg0.wait))
             {
                 arg0.chosen = true;
-                mp_ch_give(arg0, floor(mp_num(arg1.c, 0, 0, 3)));
+                mp_ch_give(arg0, floor(mp_num(arg1.c, 0, 0, 4)));
             }
             break;
         case "rb":
@@ -1302,7 +1302,7 @@ mp_from_host = function(arg0)
             blip(snd_ding, 1);
             break;
         case "ct":
-            mp_chat_add(floor(mp_num(arg0.i, -1, -1, 100000)), arg0.n, mp_num(arg0.c, 0, 0, 99), mp_num(arg0.w, 0, 0, 3), arg0.m);
+            mp_chat_add(floor(mp_num(arg0.i, -1, -1, 100000)), arg0.n, mp_num(arg0.c, 0, 0, 99), mp_num(arg0.w, 0, 0, 4), arg0.m);
             break;
         case "no":
             mp_quit(mp_clean(arg0.m, 60));
@@ -1331,7 +1331,7 @@ mp_from_host = function(arg0)
                     }
                 }
                 _p.cid = floor(mp_num(_in.k, 0, 0, 100000));
-                _p.who = floor(mp_num(_in.w, 0, 0, 3));
+                _p.who = floor(mp_num(_in.w, 0, 0, 4));
                 _p.wait = _in.z == 1;
                 _p.look = mp_look_ok(variable_struct_get(_in, "u"));
                 array_push(_new, _p);
@@ -1875,6 +1875,10 @@ mp_tick = function()
         _me.py = obj_player.y;
         _me.side = (obj_player.image_xscale < 0) ? -1 : 1;
         _me.flags = mp_flags();
+        if (mp_kt != undefined)
+        {
+            _me.aim = floor(mp_kt.hd);
+        }
         _me.hp = obj_player.player_health;
         _me.bx = mp_bx;
         _me.by = mp_by;
@@ -1961,6 +1965,10 @@ mp_tick = function()
             if (global.mp_guns)
             {
                 _st.a = round(mp_gun_dir);
+            }
+            else if (mp_kt != undefined)
+            {
+                _st.a = floor(mp_kt.hd);
             }
             if (global.mp_down && mp_bx > -9000)
             {
@@ -2072,7 +2080,7 @@ global.mp_remote_draw = function(arg0)
             mp_cl = _p.look;
             mp_char_draw(_p.who, arg0.mp_an, _x, _y, _a, c_white, arg0.mp_starred, arg0.mp_casting, false, (arg0.pose > 0.02) ? 1.2 : 1);
         }
-        var _tall = [0, 1, 8, 2];
+        var _tall = [0, 1, 8, 2, ((_p.flags & 256) != 0) ? 16 : 3];
         _y -= _tall[_p.who];
     }
     else if (arg0.pose > 0.02)

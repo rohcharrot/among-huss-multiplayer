@@ -27,7 +27,7 @@ mp_head = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6)
 {
     if (arg4 > 0)
     {
-        var _spr = [-1, spr_mp_luigi, spr_mp_susie, spr_mp_sans];
+        var _spr = [-1, spr_mp_luigi, spr_mp_susie, spr_mp_sans, spr_mp_noob];
         var _k = (arg3 * 46) / sprite_get_height(_spr[arg4]);
         gpu_set_tex_filter(false);
         draw_sprite_ext(_spr[arg4], 0, arg0, arg1 + (arg3 * 23), _k * arg5, _k, 0, c_white, arg6);

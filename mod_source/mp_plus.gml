@@ -1,12 +1,12 @@
 // ================= COLOURS FOR LUIGI, SUSIE AND SANS =================
-// 6 letters: the tint of all 3, then the glow of all 3. a = none
+// 8 letters: the tint of the first 3, then the glow of those. then tint and glow of the noob. a = none
 mp_look_names = ["NONE", "RED", "ORANGE", "YELLOW", "GREEN", "CYAN", "BLUE", "PURPLE", "PINK", "BROWN", "GRAY", "BLACK"];
 mp_look_cols = [ #FFFFFF, #FF4646, #FF9632, #FFE63C, #50E650, #46E6FF, #4678FF, #AA50FF, #FF78D2, #A06E3C, #A0A0AA, #28282D];
 
 mp_look_ok = function(arg0)
 {
     var _out = "";
-    for (var i = 1; i <= 6; i++)
+    for (var i = 1; i <= 8; i++)
     {
         var _c = (is_string(arg0) && i <= string_length(arg0)) ? ord(string_char_at(arg0, i)) : 97;
         _out += chr((_c >= 97 && _c < 109) ? _c : 97);
@@ -20,7 +20,7 @@ mp_look_at_i = function(arg0, arg1)
 };
 
 ini_open("multiplayer.ini");
-mp_my_look = mp_look_ok(ini_read_string("look", "chars", "aaaaaa"));
+mp_my_look = mp_look_ok(ini_read_string("look", "chars", "aaaaaaaa"));
 ini_close();
 mp_cl = mp_my_look;
 
@@ -32,8 +32,8 @@ mp_mul = function(arg0, arg1)
 // look, who, and then the same as draw_sprite_ext
 mp_spr = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10)
 {
-    var _t = mp_look_at_i(arg0, arg1 - 1);
-    var _g = mp_look_at_i(arg0, arg1 + 2);
+    var _t = mp_look_at_i(arg0, (arg1 == 4) ? 6 : (arg1 - 1));
+    var _g = mp_look_at_i(arg0, (arg1 == 4) ? 7 : (arg1 + 2));
     if (_g > 0)
     {
         var _o = max(0.8, abs(arg6));
@@ -1700,10 +1700,10 @@ mp_lb_time = function(arg0)
 mp_lb_list = function()
 {
     var _mode = ["  (BABY)", "", "  (LUNATIC)"];
-    var _names = ["CREWMATE", "LUIGI", "SUSIE", "SANS"];
+    var _names = mp_char_names;
     var _who = "-";
     var _most = 0;
-    for (var i = 0; i < 4; i++)
+    for (var i = 0; i < 5; i++)
     {
         var _n = mp_st_sum("who" + string(i));
         if (_n > _most)
@@ -2132,10 +2132,10 @@ mp_cu_update = function(arg0)
         }
         exit;
     }
-    // 0-5: tint and glow of every character
-    for (var i = 0; i < 6; i++)
+    // tint and glow of every character
+    for (var i = 0; i < 8; i++)
     {
-        if (abs(_mx - (_gw * (0.2 + ((i div 2) * 0.3)))) < 170 && abs(_my - (_gh * (0.68 + ((i % 2) * 0.1)))) < 30)
+        if (abs(_mx - (_gw * (0.14 + ((i div 2) * 0.24)))) < 150 && abs(_my - (_gh * (0.68 + ((i % 2) * 0.1)))) < 30)
         {
             _over = i;
         }
@@ -2146,17 +2146,17 @@ mp_cu_update = function(arg0)
     }
     if (global.tap(40))
     {
-        mp_cu_at = (mp_cu_at + 1) % 6;
+        mp_cu_at = (mp_cu_at + 1) % 8;
     }
     if (global.tap(38))
     {
-        mp_cu_at = (mp_cu_at + 5) % 6;
+        mp_cu_at = (mp_cu_at + 7) % 8;
     }
     if (mp_cu_at != _old)
     {
         blip(snd_menuclick, 1);
     }
-    var _where = (mp_cu_at div 2) + ((mp_cu_at % 2) * 3);
+    var _where = (mp_cu_at >= 6) ? mp_cu_at : ((mp_cu_at div 2) + ((mp_cu_at % 2) * 3));
     if (global.tap(39) || global.tap(13) || (_over >= 0 && global.click(1)))
     {
         mp_cu_change(_where, 1);
@@ -2209,11 +2209,11 @@ mp_cu_draw = function(arg0, arg1)
     }
     else
     {
-        var _spr = [spr_mp_luigi, spr_mp_susie, spr_mp_sans];
-        for (var i = 0; i < 3; i++)
+        var _spr = [spr_mp_luigi, spr_mp_susie, spr_mp_sans, spr_mp_noob];
+        for (var i = 0; i < 4; i++)
         {
-            var _x = arg0 * (0.2 + (i * 0.3));
-            slab(_x - 175, arg1 * 0.16, _x + 175, arg1 * 0.62, 12, 2624528, 2624528);
+            var _x = arg0 * (0.14 + (i * 0.24));
+            slab(_x - 152, arg1 * 0.16, _x + 152, arg1 * 0.62, 12, 2624528, 2624528);
             var _k = 230 / sprite_get_height(_spr[i]);
             mp_spr(mp_my_look, i + 1, _spr[i], floor(mp_cu_time * 6) % 4, _x, arg1 * 0.54, _k, _k, 0, c_white, 1);
             menu_text(_x, arg1 * 0.585, mp_char_names[i + 1], 30, 16777215);
@@ -2221,14 +2221,14 @@ mp_cu_draw = function(arg0, arg1)
             {
                 var _y = arg1 * (0.68 + (k * 0.1));
                 var _on = mp_cu_at == ((i * 2) + k);
-                var _c = mp_look_at_i(mp_my_look, i + (k * 3));
-                slab(_x - 170, _y - 27, _x + 170, _y + 27, 8, _on ? 11813400 : 4074544, _on ? 11813400 : 4074544);
+                var _c = mp_look_at_i(mp_my_look, (i == 3) ? (6 + k) : (i + (k * 3)));
+                slab(_x - 150, _y - 27, _x + 150, _y + 27, 8, _on ? 11813400 : 4074544, _on ? 11813400 : 4074544);
                 draw_set_halign(fa_left);
-                menu_text(_x - 154, _y, ((k == 0) ? "COLOR: " : "GLOW: ") + mp_look_names[_c], 24, _on ? 16777215 : 14141640);
+                menu_text(_x - 138, _y, ((k == 0) ? "COLOR: " : "GLOW: ") + mp_look_names[_c], 24, _on ? 16777215 : 14141640);
                 if (_c > 0)
                 {
-                    draw_circle_color(_x + 142, _y, 17, c_black, c_black, false);
-                    draw_circle_color(_x + 142, _y, 14, mp_look_cols[_c], mp_look_cols[_c], false);
+                    draw_circle_color(_x + 126, _y, 17, c_black, c_black, false);
+                    draw_circle_color(_x + 126, _y, 14, mp_look_cols[_c], mp_look_cols[_c], false);
                 }
                 draw_set_halign(fa_center);
             }

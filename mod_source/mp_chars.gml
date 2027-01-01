@@ -1,9 +1,9 @@
 // ================= CHARACTERS =================
 // 0 is ur own crewmate. everybody can be one, but there is only 1 of each of the others
-mp_char_names = ["CREWMATE", "LUIGI", "SUSIE", "SANS"];
-mp_char_tints = [ #5AC8FF, #5AE650, #D25AFF, #5A96FF];
-mp_char_power = ["DASH", "SUPER STAR", "RUDE BUSTER", "BLUE MAGIC"];
-mp_char_info = [["ur own character.", "SPACE: dash"], ["SPACE: a super star.", "nothing can hurt u for 5s"], ["SPACE: axe. hold: rude buster", "almost get hit to fill ur TP"], ["tap SPACE: teleport. hold it:", "pull amogus. dodges hits too"]];
+mp_char_names = ["CREWMATE", "LUIGI", "SUSIE", "SANS", "NOOB"];
+mp_char_tints = [ #5AC8FF, #5AE650, #D25AFF, #5A96FF, #F0D21E];
+mp_char_power = ["DASH", "SUPER STAR", "RUDE BUSTER", "BLUE MAGIC", "KART"];
+mp_char_info = [["ur own character.", "SPACE: dash"], ["SPACE: a super star.", "nothing can hurt u for 5s"], ["SPACE: axe. hold: rude buster", "almost get hit to fill ur TP"], ["tap SPACE: teleport. hold it:", "pull amogus. dodges hits too"], ["SPACE: a kart. friends can", "ride it. again: jump out"]];
 mp_chsel = undefined;
 mp_star = 0;
 mp_cast = 0;
@@ -187,7 +187,7 @@ mp_draw_who = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6)
     {
         var _filter = gpu_get_tex_filter();
         gpu_set_tex_filter(false);
-        var _spr = [-1, spr_mp_luigi, spr_mp_susie, spr_mp_sans];
+        var _spr = [-1, spr_mp_luigi, spr_mp_susie, spr_mp_sans, spr_mp_noob];
         var _k = (arg3 * 88) / sprite_get_height(_spr[arg0.who]);
         mp_spr(arg0.look, arg0.who, _spr[arg0.who], 0, arg1, arg2 + (arg3 * 44), _k, _k, arg4, arg5, arg6);
         gpu_set_tex_filter(_filter);
@@ -198,7 +198,7 @@ mp_draw_who = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6)
 
 mp_body_who = function(arg0)
 {
-    var _spr = [-1, spr_mp_luigi, spr_mp_susie, spr_mp_sans];
+    var _spr = [-1, spr_mp_luigi, spr_mp_susie, spr_mp_sans, spr_mp_noob];
     var _tall = [0, 16, 18, 16];
     gpu_set_tex_filter(false);
     mp_spr(arg0.look, arg0.who, _spr[arg0.who], 0, arg0.bx + _tall[arg0.who], arg0.by + 6, (arg0.who == 2) ? 0.8 : 1, (arg0.who == 2) ? 0.8 : 1, 90, #A0A0AA, 1);
@@ -823,12 +823,12 @@ mp_ab_hud = function(arg0, arg1)
         }
         exit;
     }
-    var _full = (mp_charge > 0) ? (mp_charge / mp_charge_top) : ((_w == 3) ? (mp_tired / 100) : ((_w == 1 && mp_star > 0) ? (mp_star / mp_star_top) : ((mp_cool > 0) ? (1 - (mp_cool / max(0.1, mp_cool_all))) : 1)));
+    var _full = (_w == 4 && mp_kt != undefined) ? clamp(mp_kt.fuel / 8, 0, 1) : ((mp_charge > 0) ? (mp_charge / mp_charge_top) : ((_w == 3) ? (mp_tired / 100) : ((_w == 1 && mp_star > 0) ? (mp_star / mp_star_top) : ((mp_cool > 0) ? (1 - (mp_cool / max(0.1, mp_cool_all))) : 1))));
     var _wait = _w != 3 && mp_cool > 0 && (mp_star <= 0 || _w != 1);
     draw_set_alpha(0.7);
     draw_circle_color(_x, _y, 56, #14101E, #14101E, false);
     draw_set_alpha(1);
-    var _fill = (mp_charge > 0) ? ((mp_charge >= mp_charge_top) ? #FFD23C : ((mp_charge >= mp_charge_min) ? #DC5AFF : #6E6E78)) : ((_w == 3) ? merge_color(#5A96FF, #FF3C3C, _full) : ((mp_star > 0 && _w == 1) ? #FFD23C : (_wait ? #6E6E78 : #E6E6F0)));
+    var _fill = (mp_charge > 0) ? ((mp_charge >= mp_charge_top) ? #FFD23C : ((mp_charge >= mp_charge_min) ? #DC5AFF : #6E6E78)) : ((_w == 3) ? merge_color(#5A96FF, #FF3C3C, _full) : (((mp_star > 0 && _w == 1) || (_w == 4 && mp_kt != undefined)) ? #FFD23C : (_wait ? #6E6E78 : #E6E6F0)));
     draw_set_color(_fill);
     draw_set_alpha(0.55);
     // fills up from the bottom
@@ -852,6 +852,11 @@ mp_ab_hud = function(arg0, arg1)
     {
         draw_sprite_ext(spr_mp_buster, 3, _x + 4, _y - 2, 1, 1, 0, _tint, 1);
     }
+    else if (_w == 4)
+    {
+        gpu_set_tex_filter(true);
+        draw_sprite_ext(spr_mp_kartside, 0, _x, _y + 20, 0.42, 0.42, 0, _tint, 1);
+    }
     else
     {
         draw_sprite_ext(spr_mp_sans, (mp_tired > mp_dodge_room()) ? 16 : 0, _x, _y + 30, 1.9, 1.9, 0, _tint, 1);
@@ -869,10 +874,14 @@ mp_ab_hud = function(arg0, arg1)
     else
     {
         menu_text(_x, _y - 50, global.key_text("dash"), 17, 16777215);
-        menu_text(_x, _y + 48, mp_char_power[_w], 20, 16777215);
+        menu_text(_x, _y + 48, (_w == 4 && mp_kt != undefined) ? "JUMP OUT" : mp_char_power[_w], 20, 16777215);
         if (mp_charge > 0)
         {
             menu_text(_x, _y, (mp_charge < mp_charge_min) ? "HOLD" : (string_format(mp_charge_stun((mp_charge / mp_charge_top) * 100), 1, 1) + "s"), 28, 16777215);
+        }
+        else if (_w == 4 && mp_kt != undefined)
+        {
+            menu_text(_x, _y - 22, string_format(max(0, mp_kt.fuel), 1, 1), 26, 16777215);
         }
         else if (mp_star > 0 && _w == 1)
         {
@@ -909,7 +918,7 @@ mp_ch_open = function(arg0)
         solo: arg0,
         pick: (_p == undefined) ? 0 : _p.who,
         time: 0,
-        zoom: [0, 0, 0, 0]
+        zoom: [0, 0, 0, 0, 0]
     };
     warp = 0.4;
 };
@@ -948,7 +957,7 @@ mp_ch_give = function(arg0, arg1)
 
 mp_ch_x = function(arg0, arg1)
 {
-    return (arg1 / 2) + ((arg0 - 1.5) * 300);
+    return (arg1 / 2) + ((arg0 - 2) * 263);
 };
 
 mp_ch_go = function()
@@ -1002,9 +1011,9 @@ mp_ch_update = function(arg0)
     var _my = global.mouse_gy();
     var _old = _s.pick;
     var _go = false;
-    for (var i = 0; i < 4; i++)
+    for (var i = 0; i < 5; i++)
     {
-        if (abs(_mx - mp_ch_x(i, _gw)) < 135 && abs(_my - (_gh * 0.5)) < 200)
+        if (abs(_mx - mp_ch_x(i, _gw)) < 128 && abs(_my - (_gh * 0.5)) < 200)
         {
             if (_mx != mp_mx || _my != mp_my || global.click(1))
             {
@@ -1018,11 +1027,11 @@ mp_ch_update = function(arg0)
     mp_my = _my;
     if (global.tap(37))
     {
-        _s.pick = (_s.pick + 3) % 4;
+        _s.pick = (_s.pick + 4) % 5;
     }
     if (global.tap(39))
     {
-        _s.pick = (_s.pick + 1) % 4;
+        _s.pick = (_s.pick + 1) % 5;
     }
     if (_s.pick != _old)
     {
@@ -1064,7 +1073,7 @@ mp_ch_draw = function(arg0, arg1)
     draw_set_valign(fa_middle);
     menu_text(arg0 / 2, arg1 * 0.085, "WHO DO U WANNA BE", 60, 16777215);
     var _me = mp_find(mp_me);
-    for (var i = 0; i < 4; i++)
+    for (var i = 0; i < 5; i++)
     {
         var _z = 1 + (_s.zoom[i] * 0.07);
         var _in = 1 - power(1 - clamp((_s.time - (i * 0.05)) / 0.3, 0, 1), 3);
@@ -1089,7 +1098,7 @@ mp_ch_draw = function(arg0, arg1)
         }
         else
         {
-            var _spr = [-1, spr_mp_luigi, spr_mp_susie, spr_mp_sans];
+            var _spr = [-1, spr_mp_luigi, spr_mp_susie, spr_mp_sans, spr_mp_noob];
             var _k = (190 * _z) / sprite_get_height(_spr[i]);
             gpu_set_tex_filter(false);
             mp_spr(mp_my_look, i, _spr[i], _on ? (floor(_s.time * 7) % 4) : 0, _x, _y + 74 + _bob, _k, _k, 0, _col, 1);
@@ -1111,8 +1120,8 @@ mp_ch_draw = function(arg0, arg1)
         }
         else
         {
-            menu_text(_x, _low, (i == 0 && !_s.solo) ? "ALWAYS FREE, ANYBODY CAN" : global.mp_hint(mp_char_info[i][0]), 19, 14141640);
-            menu_text(_x, _low + 24, global.mp_hint(mp_char_info[i][1]), 19, 14141640);
+            menu_text(_x, _low, (i == 0 && !_s.solo) ? "ALWAYS FREE, ANYBODY CAN" : global.mp_hint(mp_char_info[i][0]), 16, 14141640);
+            menu_text(_x, _low + 24, global.mp_hint(mp_char_info[i][1]), 16, 14141640);
         }
     }
     if (mp_msg_time > 0)

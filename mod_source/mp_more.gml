@@ -4,7 +4,7 @@ mp_lms_wait = 0;
 mp_lms_time = 0;
 mp_lms_who = "";
 // everybody has their own song: crewmate, luigi, susie, sans
-mp_lms_songs = [mus_lms, mus_lms_luigi, mus_lms_susie, mus_lms_sans];
+mp_lms_songs = [mus_lms, mus_lms_luigi, mus_lms_susie, mus_lms_sans, mus_lms];
 mp_lms_song = mus_lms;
 mp_bx = -9999;
 mp_by = -9999;
@@ -69,7 +69,7 @@ mp_lms_tick = function(arg0)
     {
         if (_want)
         {
-            mp_lms_song = mp_lms_songs[clamp(_who.who, 0, 3)];
+            mp_lms_song = mp_lms_songs[clamp(_who.who, 0, 4)];
             mp_lms_who = (_who.pid == mp_me) ? "U ARE" : (_who.name + " IS");
         }
         mp_lms_set(_want);
