@@ -656,7 +656,7 @@ global.mp_walk_npc = function(arg0, arg1, arg2)
 
 global.mp_bodies = function()
 {
-    if (!global.mp_on)
+    if (!global.mp_on || global.mp_kt_again)
     {
         exit;
     }

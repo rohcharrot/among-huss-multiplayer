@@ -101,8 +101,38 @@ mp_nb_lift = function(arg0, arg1, arg2)
     arg0.mp_ox = lerp(arg0.mp_ox, _s[0], 0.25);
     arg0.mp_oy = lerp(arg0.mp_oy, _s[1], 0.25);
 };
+// everybody on the kart gets drawn right after it, or it covers the ones who joined before the driver
+global.mp_kt_again = false;
+mp_nb_top = function()
+{
+    if (global.mp_kt_again)
+    {
+        exit;
+    }
+    global.mp_kt_again = true;
+    with (obj_mp_remote)
+    {
+        var _p = other.mp_find(pid);
+        if (_p != undefined && (_p.flags & 512) != 0 && (_p.flags & 2) == 0)
+        {
+            global.mp_remote_draw(id);
+        }
+    }
+    if (mp_rd != undefined)
+    {
+        with (obj_player)
+        {
+            event_perform(ev_draw, 0);
+        }
+    }
+    global.mp_kt_again = false;
+};
 global.mp_seat = function(arg0, arg1)
 {
+    if (!arg1 && mp_kt != undefined)
+    {
+        mp_nb_top();
+    }
     if (arg1)
     {
         var _k = (mp_rd == undefined) ? undefined : mp_nb_kart();
@@ -978,6 +1008,11 @@ global.mp_remote_draw = function(arg0)
     mp_nb_oldrdraw(arg0);
     arg0.x -= _ox;
     arg0.y -= _oy;
+    var _p = mp_find(arg0.pid);
+    if (_p != undefined && _p.who == 4 && (_p.flags & 256) != 0 && (_p.flags & 2) == 0)
+    {
+        mp_nb_top();
+    }
 };
 
 mp_nb_read = function(arg0, arg1)
