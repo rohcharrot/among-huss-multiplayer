@@ -1,0 +1,85 @@
+{
+  "name": "CHAOTIC PACK",
+  "by": "azumi",
+  "version": "1",
+  "about": "adds a couple movement and survival cards, some rough curses, and two new foes",
+  "cards": [
+    {
+      "name": "ZOOMIES",
+      "text": ["u run 15% faster", "and dash further"],
+      "kind": "upgrade",
+      "max": 3,
+      "picture": "spr_crewmate",
+      "tint": "#4CC9F0",
+      "does": { "speed": 1.15, "dash": 1.2 }
+    },
+    {
+      "name": "GAMBLERS ARMOR",
+      "text": ["+15% chance to ignore hits", "and longer invincibility"],
+      "kind": "upgrade",
+      "max": 2,
+      "picture": "spr_crewmate",
+      "tint": "#FFD166",
+      "does": { "luck": 0.15, "safe": 0.6 }
+    },
+    {
+      "name": "SNORKEL",
+      "text": ["+4 seconds of air in vents", "and 2s spawn shield"],
+      "kind": "upgrade",
+      "max": 2,
+      "picture": "spr_crewmate",
+      "tint": "#06D6A0",
+      "does": { "air": 4, "shield": 2 }
+    },
+    {
+      "name": "SWARM",
+      "text": ["25% more amogus each round", "events happen more often"],
+      "kind": "curse",
+      "max": 3,
+      "picture": "spr_amogu",
+      "tint": "#FF4D6D",
+      "does": { "amogus": 1.25, "events": 1.3 }
+    },
+    {
+      "name": "CAFFEINATED TINKY",
+      "text": ["tinky winky moves 20% faster", "good luck"],
+      "kind": "late curse",
+      "max": 2,
+      "picture": "spr_camel",
+      "tint": "#9D4EDD",
+      "does": { "tinky": 1.2 }
+    },
+    {
+      "name": "GLASS BONES",
+      "text": ["-1 max heart", "combos last 30% longer"],
+      "kind": "greater curse",
+      "max": 1,
+      "picture": "spr_crewmate",
+      "tint": "#E63946",
+      "does": { "hearts": -1, "combo": 1.3 }
+    }
+  ],
+  "enemies": [
+    {
+      "name": "THE CHARGER",
+      "tip": "wait for him to lunge then dodge",
+      "picture": "spr_camel",
+      "size": 72,
+      "tint": "#FF595E",
+      "move": "dash",
+      "speed": 0.9,
+      "damage": 1,
+      "sound": "snd_enrage"
+    },
+    {
+      "name": "BUZZARD",
+      "tip": "circles around before diving in",
+      "picture": "spr_amogu",
+      "size": 52,
+      "tint": "#FFCA3A",
+      "move": "orbit",
+      "speed": 1.05,
+      "damage": 1
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "best mod",
+  "by": "google chatgpt opus 5.5",
+  "version": "1",
+  "about": "hahahahahhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+  "cards": [
+    {
+      "name": "ayo",
+      "text": ["didy"],
+      "kind": "curse",
+      "max": 1,
+      "picture": "spr_amogu",
+      "tint": "#FF0000",
+      "does": { "amogus": 10 }
+    }
+  ]
+}
