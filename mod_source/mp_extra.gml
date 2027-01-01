@@ -473,7 +473,7 @@ mp_stats = function(arg0)
     var _md = mp_md_mul("dash");
     var _ma = mp_md_sum("air");
     var _ms = mp_md_sum("safe");
-    global.mp_tired = mp_md_mul("tinky") * power(0.8, _h[5]) * power(1.3, _h[14]) * ((global.mp_sp == 3) ? 0.6 : 1);
+    global.mp_tired = clamp(mp_md_mul("tinky") * power(0.8, _h[5]) * power(1.3, _h[14]) * ((global.mp_sp == 3) ? 0.6 : 1), 0.05, 6);
     var _run = power(1.12, _h[1]) * power(0.8, _h[12]);
     mp_cold = max(0, mp_cold - arg0);
     mp_wind = max(0, mp_wind - arg0);
@@ -520,8 +520,8 @@ mp_stats = function(arg0)
     }
     // everything together still has to be playable
     _run = clamp(_run * mp_md_mul("speed"), 0.4, 2);
-    global.mp_combo_long = mp_md_mul("combo") * (1.6 + (0.5 * _h[50])) * power(0.6, _h[61]);
-    global.mp_often = mp_md_mul("events") * power(0.75, _h[59]) * power(1.4, _h[62]);
+    global.mp_combo_long = max(0.15, mp_md_mul("combo") * (1.6 + (0.5 * _h[50])) * power(0.6, _h[61]));
+    global.mp_often = clamp(mp_md_mul("events") * power(0.75, _h[59]) * power(1.4, _h[62]), 0.02, 8);
     if (global.mp_sp == 5)
     {
         _run *= 1.55;
@@ -539,7 +539,7 @@ mp_stats = function(arg0)
         other.mp_hp_old = player_health;
         move_speed = 3.5 * _run;
         dash_speed = 7.5 * _run;
-        dash_duration = 0.4 * _md * power(1.35, _h[3]) * power(0.6, _h[17]);
+        dash_duration = clamp(0.4 * _md * power(1.35, _h[3]) * power(0.6, _h[17]), 0.05, 2.5);
         taunt_duration = (_h[6] > 0) ? 0.4 : 0.3;
         parry_window_time = (_h[6] > 0) ? 0.38 : 0.22;
         taunt_delay = ((_h[6] > 0) ? 0.55 : 0.8) + (_h[18] * 2);

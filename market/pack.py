@@ -10,7 +10,7 @@ for i in sorted(os.listdir(S)):
     if not os.path.isfile(p): continue
     try:
         assert re.fullmatch(r'[a-z0-9_-]{1,24}',i),'the folder name can only have a-z 0-9 - _ (24 letters)'
-        m=json.load(open(p,encoding='utf-8-sig')); m.pop('files',None); files={}
+        m=json.load(open(p,encoding='utf-8-sig')); inside=m.pop('files',None) or {}; files={}
         cards,foes,pics=m.get('cards',[]),m.get('enemies',[]),m.get('pictures',{})
         assert len(cards)<=20 and len(foes)<=4 and len(pics)<=30,'too much in one mod (20 cards, 4 enemies, 30 pictures)'
         for c in cards:
@@ -20,7 +20,7 @@ for i in sorted(os.listdir(S)):
         use=[c.get(k) for c in cards for k in('picture','picture2')]+[e.get(k) for e in foes for k in('picture','banner')]+[v.get('file') if isinstance(v,dict) else v for v in pics.values()]
         for f in {u for u in use if u and not u.startswith('spr_')}:
             assert re.fullmatch(r'[\w.-]+\.png',f),f+' is not a png next to mod.json'
-            b=open(os.path.join(d,f),'rb').read(); assert b[:4]==b'\x89PNG' and len(b)<2000000,f+' has to be a png under 2 MB'
+            q=os.path.join(d,f); b=open(q,'rb').read() if os.path.isfile(q) else base64.b64decode(inside[f]); assert b[:4]==b'\x89PNG' and len(b)<2000000,f+' has to be a png under 2 MB'
             files[f]=base64.b64encode(b).decode()
         if files: m['files']=files
         t=json.dumps(m,ensure_ascii=True,sort_keys=True); assert len(t)<12000000,'the whole mod has to be under 12 MB'

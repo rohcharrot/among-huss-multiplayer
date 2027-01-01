@@ -1,5 +1,13 @@
 # Making mods
 
+## The easy way
+In the game: MODS, then M (MAKE UR OWN). Make cards and enemies with the arrow keys, press SAVE and its on. On windows, ENTER on PICTURE lets u use ur own PNG.
+
+To play it with a friend, they need it too: open ur mod, COPY FOR A FRIEND, send them the text, and they press PASTE A MOD.
+
+## With files
+The rest of this page is for people who want to write the file themselves.
+
 A mod is a folder with a `mod.json` and, if you want, some PNG pictures. There is no code in it, so everybody can make one and nothing in it can run on somebody's computer.
 
 ## Try it in your game

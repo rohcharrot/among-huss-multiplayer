@@ -1489,7 +1489,7 @@ mp_foe_read = function(arg0)
     var _out = [];
     if (is_array(arg0))
     {
-        for (var i = 0; i < min(array_length(arg0), 60); i++)
+        for (var i = 0; i < min(array_length(arg0), 200); i++)
         {
             var _f = mp_foe_known(arg0[i]);
             if (_f != -1)
@@ -1537,7 +1537,7 @@ mp_late_tick = function()
     for (var i = 0; i < array_length(mp_list); i++)
     {
         var _p = mp_list[i];
-        if (!_p.ok || !_p.wait || (!_p.chosen && (current_time - _p.at) < 20000))
+        if (!_p.ok || !_p.wait || (!_p.chosen && (current_time - _p.at) < 120000))
         {
             continue;
         }
@@ -1567,6 +1567,7 @@ mp_late_tick = function()
         mp_send(_p.sock,
         {
             t: "lj",
+            o: mp_opt,
             r: mp_round,
             s: mp_seed_now,
             m: mp_mode,
@@ -1596,7 +1597,7 @@ mp_late_in = function(arg0)
     var _have = [];
     for (var i = 0; i < array_length(mp_deck); i++)
     {
-        _have[i] = (i < array_length(arg0.h)) ? floor(mp_num(arg0.h[i], 0, 0, mp_deck[i].cap)) : 0;
+        _have[i] = (i < array_length(arg0.h)) ? floor(mp_num(arg0.h[i], 0, 0, 99)) : 0;
     }
     mp_begin(arg0.s, floor(mp_num(arg0.m, 1, 0, 2)), floor(mp_num(arg0.w, 0, 0, array_length(mp_map_names) - 1)));
     mp_have = _have;

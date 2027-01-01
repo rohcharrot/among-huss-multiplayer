@@ -1597,7 +1597,7 @@ mp_guests = function(arg0)
     }
     global.mp_seed(11);
     var _who = [];
-    repeat (mp_have[42])
+    repeat (min(6, mp_have[42]))
     {
         repeat (20)
         {
@@ -1684,7 +1684,7 @@ mp_map_back = function()
 // between 2 rounds. everybody gets here with the same map and size
 mp_map_now = function(arg0)
 {
-    var _z = power(1.25, mp_have[41]);
+    var _z = power(1.25, min(3, mp_have[41]));
     if (arg0 == global.mp_map && abs(_z - global.mp_zoom) < 0.01)
     {
         exit;

@@ -37,7 +37,7 @@ mp_chars_reset = function()
 
 mp_sn_range = function()
 {
-    return ((room == BOSS) ? 100 : 170) * power(1.2, mp_have[3]) * power(0.75, mp_have[17]);
+    return clamp(((room == BOSS) ? 100 : 170) * power(1.2, mp_have[3]) * power(0.75, mp_have[17]), 20, 700);
 };
 mp_sn_cost = function()
 {

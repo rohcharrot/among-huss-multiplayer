@@ -690,7 +690,7 @@ mp_card_draw = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6)
         var _votes = mp_vote_count(arg6);
         var _all = max(1, mp_count());
         mp_bar(0, -182, 76, _votes / _all, #2FA83A, string(_votes) + "/" + string(_all), "VOTES");
-        mp_bar(0, -154, 104, mp_have[arg0] / _c.cap, #2A6BC8, string(mp_have[arg0]) + "/" + string(_c.cap), (mp_have[arg0] >= _c.cap) ? "MAX" : "TEAM HAS");
+        mp_bar(0, -154, 104, min(1, mp_have[arg0] / _c.cap), #2A6BC8, string(mp_have[arg0]) + "/" + string(_c.cap), (mp_have[arg0] >= _c.cap) ? "MAX" : "TEAM HAS");
         mp_frame(_c.a, -56, -62, 150, _c.tint);
         mp_frame(_c.b, 56, 10, 150, _c.tint);
         menu_text(56, -98, "+", 40, 16777215);

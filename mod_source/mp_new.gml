@@ -528,7 +528,7 @@ global.mp_cadence_step = function(arg0)
             }
             else
             {
-                mp_send(mp_sock, { t: "ct", n: _i[0] });
+                mp_send(mp_sock, { t: "cdg", n: _i[0] });
             }
         }
         if (_c.st == 2 && point_distance(_p.x, _p.y, _c.rx, _c.ry) < 36 && mp_hit2("CADENCE"))
@@ -539,7 +539,7 @@ global.mp_cadence_step = function(arg0)
             }
             else
             {
-                mp_send(mp_sock, { t: "ch" });
+                mp_send(mp_sock, { t: "cdh" });
             }
         }
     }
@@ -1488,10 +1488,10 @@ mp_from_client = function(arg0, arg1)
     {
         switch (arg1.t)
         {
-            case "ct":
+            case "cdg":
                 mp_cd_take(mp_num(arg1.n, -1, -1, 100000));
                 exit;
-            case "ch":
+            case "cdh":
                 mp_cd_rest();
                 exit;
             case "mv":

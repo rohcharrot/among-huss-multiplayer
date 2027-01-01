@@ -1,6 +1,6 @@
 // AMONG HUSS MULTIPLAYER - everything lives on obj_menu, which is persistent.
 mp_ready = true;
-mp_version = 17;
+mp_version = 18;
 mp_port = 6510;
 mp_lan_port = 6511;
 mp_max = 8;
@@ -1202,7 +1202,7 @@ mp_from_client = function(arg0, arg1)
             arg0.px = mp_num(arg1.x, arg0.px, -500, 9000);
             arg0.py = mp_num(arg1.y, arg0.py, -500, 9000);
             arg0.flags = floor(mp_num(arg1.f, 0, 0, 1023));
-            arg0.hp = floor(mp_num(arg1.h, 0, 0, 9));
+            arg0.hp = floor(mp_num(arg1.h, 0, 0, 999));
             if (variable_struct_exists(arg1, "a"))
             {
                 arg0.aim = mp_num(arg1.a, 0, 0, 360);
@@ -1224,7 +1224,7 @@ mp_from_client = function(arg0, arg1)
             mp_chat_heard(arg0, arg1);
             break;
         case "ch":
-            if (arg0.ok && (mp_phase == "lobby" || arg0.wait))
+            if (arg0.ok && (mp_phase == "lobby" || arg0.wait || (variable_struct_get(arg0, "fresh") == mp_round && (arg0.flags & 2) != 0)))
             {
                 arg0.chosen = true;
                 mp_ch_give(arg0, floor(mp_num(arg1.c, 0, 0, 4)));

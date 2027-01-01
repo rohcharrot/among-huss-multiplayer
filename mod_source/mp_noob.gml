@@ -797,7 +797,7 @@ mp_nb_tick = function(arg0)
         {
             mp_rd = { t: 0, free: false, x: _p.x, y: _p.y, gone: 0 };
             audio_sound_pitch(audio_play_sound(snd_m_jump, 1, false, 0.6), 1.2);
-            mp_su_say(_p.x, _p.y - 40, "MOVE: HOP OFF", #FFFFFF);
+            mp_su_say(_p.x, _p.y - 40, string_upper(global.key_text("dash")) + ": HOP OFF   " + (global.mp_pad_on ? "LT" : "RIGHT CLICK") + ": POWER", #FFFFFF);
         }
     }
     global.mp_kt_busy = mp_kt != undefined || mp_rd != undefined;

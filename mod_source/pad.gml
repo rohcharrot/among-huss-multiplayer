@@ -261,7 +261,7 @@ global.mp_pad_keys = function(arg0, arg1)
     var _gw = display_get_gui_width();
     var _gh = display_get_gui_height();
     var _k = global.keys;
-    var _in = mode == "off" && instance_exists(obj_player) && !wipe_on && !mp_esc && !mp_over;
+    var _in = mode == "off" && instance_exists(obj_player) && !wipe_on && !mp_esc && !mp_over && mp_chsel == undefined;
     var _guns = _in && global.mp_on && global.mp_guns;
     var _vote = global.mp_on && !mp_esc && !mp_over && mp_vote != undefined && mp_vote.won == -1 && mp_vote.time >= mp_vote_open;
     // ---- the cursor: right stick ----
@@ -341,6 +341,10 @@ global.mp_pad_keys = function(arg0, arg1)
         {
             global.mp_btn(2, 67);
         }
+        else if (mp_mdp != undefined && mp_mk == undefined)
+        {
+            global.mp_btn(2, 77);
+        }
         else if (!mp_chat_on && mp_chat_can())
         {
             global.mp_btn(3, 84);
@@ -366,8 +370,13 @@ global.mp_pad_keys = function(arg0, arg1)
     global.mp_btn(17, _k.down);
     global.mp_btn(18, _k.left);
     global.mp_btn(19, _k.right);
+    if (mp_rd != undefined)
+    {
+        global.mp_btn(6, 1002);
+    }
     if (global.mp_down)
     {
+        global.mp_btn(2, 67);
         global.mp_btn(4, 37);
         global.mp_btn(5, 39);
         global.mp_btn(3, 9);

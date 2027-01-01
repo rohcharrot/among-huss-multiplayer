@@ -68,8 +68,8 @@ mp_opt_read = function(arg0)
     {
         return _o;
     }
-    _o.h = floor(mp_num(variable_struct_get(arg0, "h"), 3, 1, 8));
-    _o.l = floor(mp_num(variable_struct_get(arg0, "l"), 0, 0, 5));
+    _o.h = floor(mp_num(variable_struct_get(arg0, "h"), 3, 1, 99));
+    _o.l = floor(mp_num(variable_struct_get(arg0, "l"), 0, 0, 99));
     _o.c = floor(mp_num(variable_struct_get(arg0, "c"), 1, 0, 2));
     _o.e = floor(mp_num(variable_struct_get(arg0, "e"), 2, 0, 3));
     _o.b = floor(mp_num(variable_struct_get(arg0, "b"), 1, 0, 1));
@@ -91,7 +91,7 @@ mp_opt_read = function(arg0)
                 continue;
             }
             array_push(_seen, _id);
-            array_push(_o.k, [_id, floor(mp_num(_k[i][1], 1, 1, mp_deck[_id].cap))]);
+            array_push(_o.k, [_id, floor(mp_num(_k[i][1], 1, 1, 99))]);
         }
     }
     return _o;
@@ -277,10 +277,10 @@ mp_rule_change = function(arg0, arg1)
     switch (arg0)
     {
         case "h":
-            _o.h = 1 + ((_o.h - 1 + arg1 + 8) % 8);
+            _o.h = 1 + ((_o.h - 1 + arg1 + 99) % 99);
             break;
         case "l":
-            _o.l = (_o.l + arg1 + 6) % 6;
+            _o.l = (_o.l + arg1 + 100) % 100;
             break;
         case "c":
             _o.c = (_o.c + arg1 + 3) % 3;
@@ -323,7 +323,7 @@ mp_rule_card = function(arg0, arg1)
         blip(snd_huh, 1);
         exit;
     }
-    var _all = mp_deck[arg0].cap + 1;
+    var _all = 100;
     var _n = (mp_rule_n(arg0) + arg1 + _all) % _all;
     for (var i = array_length(mp_opt_set.k) - 1; i >= 0; i--)
     {
@@ -336,7 +336,7 @@ mp_rule_card = function(arg0, arg1)
     {
         array_push(mp_opt_set.k, [arg0, _n]);
     }
-    blip(snd_ding, 0.9 + (0.1 * _n));
+    blip(snd_ding, 0.9 + (0.1 * min(_n, 8)));
 };
 
 // upgrades first, then curses, then greater curses
@@ -426,7 +426,7 @@ mp_rule_update = function(arg0)
     var _all = array_length(_rows);
     for (var i = 0; i < _all; i++)
     {
-        if (_mx > 30 && _mx < 960 && abs(_my - ((_gh * 0.2) + (i * 52))) < 25)
+        if (_mx > 30 && _mx < 960 && abs(_my - ((_gh * 0.19) + (i * 47))) < 23)
         {
             _over = i;
         }
@@ -511,7 +511,7 @@ mp_rule_draw = function(arg0, arg1)
             menu_text(_s[0], _s[1], ((mp_deck[_id].when > 0) ? "- " : "") + mp_deck[_id].name + ((_n > 0) ? ("  x" + string(_n)) : ""), 19, (_n > 0) ? _gold : (_me ? 16777215 : merge_color(mp_deck[_id].tint, #787882, 0.35)));
         }
         var _d = mp_deck[mp_rule_list[_r.at]];
-        menu_text(62, arg1 * 0.885, _d.line1 + " " + _d.line2 + "   (max " + string(_d.cap) + ")", 24, 16777215);
+        menu_text(62, arg1 * 0.885, _d.line1 + " " + _d.line2 + "   (in a normal run the max is " + string(_d.cap) + ")", 24, 16777215);
         menu_text(62, arg1 * 0.955, "BACK", 30, _gold);
         draw_set_halign(fa_right);
         menu_text(arg0 - 30, arg1 - 26, global.mp_hint("ENTER OR CLICK: ONE MORE   RIGHT CLICK: ONE LESS   ESC: BACK"), 20, 14997463);
@@ -521,16 +521,16 @@ mp_rule_draw = function(arg0, arg1)
     var _rows = mp_rule_rows();
     for (var i = 0; i < array_length(_rows); i++)
     {
-        var _y = (arg1 * 0.2) + (i * 52);
+        var _y = (arg1 * 0.19) + (i * 47);
         var _me = i == _r.row;
         if (_me)
         {
-            slab(40, _y - 25, 480, _y + 25, 12, 11813400, 11813400);
+            slab(40, _y - 22, 480, _y + 22, 12, 11813400, 11813400);
         }
         menu_text(66, _y, _rows[i][1], _me ? 38 : 34, _me ? 16777215 : 11179670);
         if (_rows[i][2] != "")
         {
-            slab(510, _y - 21, 960, _y + 21, 8, 2624528, 2624528);
+            slab(510, _y - 19, 960, _y + 19, 8, 2624528, 2624528);
             menu_text(532, _y, "<  " + _rows[i][2] + "  >", 28, _me ? _gold : 14141640);
         }
     }
