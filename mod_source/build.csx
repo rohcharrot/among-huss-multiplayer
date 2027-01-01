@@ -388,7 +388,9 @@ src["skeld_fx_Draw_73"]="global.mp_door_dark(true);\n"+Get("skeld_fx_Draw_73")+"
 { using var cs=new MagickImage(Path.Combine(dir,"chars.png")); var cg=new MagickImage(MagickColors.Transparent,1024,1024); cg.Composite(cs,0,0,CompositeOperator.Copy); var ct=AddPage(cg);
   List<(int x,int y)> Row(int n,int step,int y){ var l=new List<(int x,int y)>(); for(int i=0;i<n;i++) l.Add((2+i*step,y)); return l; }
   AddSpr("spr_mp_luigi",16,32,8,32,ct,Row(16,20,2)); AddSpr("spr_mp_susie",26,46,13,46,ct,Row(16,30,40)); AddSpr("spr_mp_susiecast",82,77,38,76,ct,Row(9,86,90)); AddSpr("spr_mp_buster",43,62,21,31,ct,Row(7,47,172)); AddSpr("spr_mp_sans",25,32,12,32,ct,Row(18,29,240));
-  AddSpr("spr_mp_ring",150,150,75,75,ct,new List<(int x,int y)>{(400,300)}); AddSpr("spr_mp_frame",378,534,189,267,ct,new List<(int x,int y)>{(2,300)}); AddSpr("spr_mp_haunt",134,70,67,35,ct,new List<(int x,int y)>{(400,460),(540,460)}); AddSpr("spr_mp_star",16,16,8,8,ct,new List<(int x,int y)>{(400,560)}); }
+  AddSpr("spr_mp_ring",150,150,75,75,ct,new List<(int x,int y)>{(400,300)}); AddSpr("spr_mp_frame",378,534,189,267,ct,new List<(int x,int y)>{(2,300)}); AddSpr("spr_mp_haunt",134,70,67,35,ct,new List<(int x,int y)>{(400,460),(540,460)}); AddSpr("spr_mp_star",16,16,8,8,ct,new List<(int x,int y)>{(400,560)});
+  AddSpr("spr_mp_susieaxe",103,71,43,67,ct,new List<(int x,int y)>{(400,600),(510,600),(620,600),(730,600)}); AddSpr("spr_mp_susiehold",82,62,35,58,ct,new List<(int x,int y)>{(400,690),(490,690),(580,690),(670,690)});
+  AddSpr("spr_mp_tpbar",25,196,0,0,ct,new List<(int x,int y)>{(700,300),(730,300),(760,300),(790,300)}); AddSpr("spr_mp_tpword",22,44,0,0,ct,new List<(int x,int y)>{(830,300)}); }
 
 // last man standing song
 var snd=new UndertaleEmbeddedAudio(){ Data=File.ReadAllBytes(Path.Combine(dir,"mus_lms.ogg")) }; Data.EmbeddedAudio.Add(snd);
@@ -409,7 +411,7 @@ string gen; using(var tw=new TextureWorker()){ IMagickImage<byte> G(string n)=>t
 var o=new UndertaleGameObject(){ Name=Data.Strings.MakeString("obj_mp_remote"), Visible=true };
 Data.GameObjects.Add(o);
 foreach(var on in new[]{"obj_mp_husk","obj_mp_boss","obj_mp_femme","obj_mp_simon","obj_mp_qte","obj_mp_ron","obj_mp_cadence","obj_mp_operator","obj_mp_fountain"}) Data.GameObjects.Add(new UndertaleGameObject(){ Name=Data.Strings.MakeString(on), Visible=true });
-foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml")+R("mp_dark.gml")+R("mp_sans.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
+foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml")+R("mp_dark.gml")+R("mp_sans.gml")+R("mp_susie.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
 var g=new CodeImportGroup(Data);
 g.QueueReplace("gml_Object_obj_mp_remote_Create_0",R("remote_Create.gml"));
 g.QueueReplace("gml_Object_obj_mp_remote_Step_0","if (!global.mp_hold)\n{\n    "+R("remote_Step.gml")+"\n}");
@@ -423,7 +425,7 @@ foreach(var nf in new[]{"ron","cadence","operator"}){ g.QueueReplace("gml_Object
 g.QueueReplace("gml_Object_obj_mp_fountain_Draw_0","global.mp_df_draw();");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_0","global.mp_b_floor();");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_73","global.mp_b_draw();");
-g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("polus_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_decon.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml")+R("mp_dark.gml")+R("mp_sans.gml"));
+g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("polus_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_decon.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml")+R("mp_dark.gml")+R("mp_sans.gml")+R("mp_susie.gml"));
 g.QueueReplace("gml_Object_obj_menu_Other_68","if (variable_instance_exists(id, \"mp_ready\"))\n{\n    mp_async(async_load);\n}");
 // browser: the canvas can be any size, but this is always drawn in the size the game started with
 Rep("menu_Draw_77","var _spot = application_get_position();","var _spot = application_get_position();\nif (os_type == 24)\n{\n    var _pm = matrix_get(matrix_projection);\n    if (_pm[0] != 0 && _pm[5] != 0)\n    {\n        _spot = [0, 0, abs(2 / _pm[0]), abs(2 / _pm[5])];\n    }\n}");
@@ -443,7 +445,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="2.2.1";
+string rel="2.3.0";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
@@ -524,6 +526,7 @@ Rep("player_Step_0","* global.cheat_speed * sticky;","* global.cheat_speed * sti
 // newer cards
 Rep("amogu_Step_0","global.amogu_combo_time = 1.6;","global.amogu_combo_time = global.mp_combo_long;");
 Rep("amogu_ui_Draw_64","global.amogu_combo_time / 1.6","global.amogu_combo_time / global.mp_combo_long");
+Rep("hammer_Step_0","close_call();","close_call();\n                global.mp_su_hammer();");
 Rep("player_Step_0","        parry_flash = 1;","        parry_flash = 1;\n        global.mp_parried();");
 Rep("vents_Step_0","p.in_vent = true;","p.in_vent = true;\n            global.mp_toll();");
 Rep("events_Step_0","often *= lerp(","often *= global.mp_often * lerp(");

@@ -3,7 +3,7 @@
 mp_char_names = ["CREWMATE", "LUIGI", "SUSIE", "SANS"];
 mp_char_tints = [ #5AC8FF, #5AE650, #D25AFF, #5A96FF];
 mp_char_power = ["DASH", "SUPER STAR", "RUDE BUSTER", "BLUE MAGIC"];
-mp_char_info = [["ur own character.", "SPACE: dash"], ["SPACE: a super star.", "nothing can hurt u for 5s"], ["hold SPACE to charge rude", "buster, aim with the mouse"], ["tap SPACE: teleport. hold it:", "pull amogus. dodges hits too"]];
+mp_char_info = [["ur own character.", "SPACE: dash"], ["SPACE: a super star.", "nothing can hurt u for 5s"], ["SPACE: axe. hold: rude buster", "almost get hit to fill ur TP"], ["tap SPACE: teleport. hold it:", "pull amogus. dodges hits too"]];
 mp_chsel = undefined;
 mp_star = 0;
 mp_cast = 0;
@@ -406,7 +406,7 @@ mp_rb_tick = function(arg0)
                 {
                     continue;
                 }
-                if (point_distance(x, y, _s.x, _s.y) < (((k == 0) ? 46 : 36) + (_s.c * 0.2)) && !global.mp_stunned(id))
+                if (point_distance(x, y, _s.x, _s.y) < (((k == 0) ? 46 : 36) + (_s.c * 0.2)) && global.mp_stunnable(id))
                 {
                     _who = id;
                 }
@@ -426,7 +426,7 @@ mp_rb_tick = function(arg0)
                     // more flowerys at once: the blast gets all the close ones
                     with (obj_flowery)
                     {
-                        if (id != _who && !global.mp_stunned(id) && point_distance(x, y, _who.x, _who.y) < 110)
+                        if (id != _who && global.mp_stunnable(id) && point_distance(x, y, _who.x, _who.y) < 110)
                         {
                             other.mp_stun(id, other.mp_charge_stun(_s.c));
                         }
@@ -463,7 +463,7 @@ mp_rb_tick = function(arg0)
                     _done = true;
                     if (_s.mine)
                     {
-                        hurt_knight(round(lerp(15, 60, _s.c / 100)), false, true);
+                        hurt_knight(round(lerp(40, 75, clamp((_s.c - 40) / 60, 0, 1))), false, true);
                     }
                 }
             }
@@ -555,10 +555,10 @@ mp_card_text = function(arg0)
     {
         switch (arg0)
         {
-            case 3: _t = ["ur ability recharges", "15% faster"]; break;
-            case 17: _t = ["ur ability recharges", "20% slower"]; break;
-            case 39: _t = ["ur ability takes 2.5 seconds", "longer to recharge"]; break;
-            case 22: _t = (_w == 1) ? ["the super star lasts", "1.5 seconds longer"] : ["nothing can hurt u for 1.5", "seconds after a rude buster"]; break;
+            case 3: _t = (_w == 2) ? ["u fill ur TP faster, and rude", "buster is ready 15% sooner"] : ["ur ability recharges", "15% faster"]; break;
+            case 17: _t = (_w == 2) ? ["u fill ur TP slower, and rude", "buster takes 20% longer"] : ["ur ability recharges", "20% slower"]; break;
+            case 39: _t = (_w == 2) ? ["no TP for 2.5 seconds after a", "rude buster, and it waits longer"] : ["ur ability takes 2.5 seconds", "longer to recharge"]; break;
+            case 22: _t = (_w == 1) ? ["the super star lasts", "1.5 seconds longer"] : ["nothing can hurt u for 1.2", "seconds after a rude buster"]; break;
         }
     }
     else if (_w == 3)

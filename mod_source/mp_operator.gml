@@ -7,7 +7,7 @@ mp_op_still = function()
         return true;
     }
     var _p = obj_player;
-    if (_p.dash_timer > 0 || _p.taunt_timer > 0 || mp_charge > 0)
+    if (_p.dash_timer > 0 || _p.taunt_timer > 0 || mp_charge > 0 || mp_su_hold > 0 || mp_su_sw > 0)
     {
         return false;
     }

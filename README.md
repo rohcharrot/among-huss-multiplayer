@@ -24,6 +24,7 @@ Linux, Mac and browser are new and havent been tested yet.
 - **JOIN BY CODE** is for private lobbies. The host sets that in LOBBY SETTINGS, and the code is in the top right of the lobby.
 - If the host leaves, the next player in the list becomes the host (not for JOIN BY IP).
 - Luigi, Susie and Sans can each be picked by one person per lobby. Anybody can be a crewmate.
+- Susie: almost getting hit fills her TP bar. SPACE swings her axe, and holding it fires a Rude Buster for 75 TP. Hit a stunned enemy to knock it into the others.
 - Sans: tap SPACE to teleport to the cursor, hold it to pull amogus over. Both use the energy he dodges with.
 - **Chat** in the lobby and on the results screen: press T or click the bubble.
 - Hold **TAB** for the map. It shows you and your teammates.
