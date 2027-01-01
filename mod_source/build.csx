@@ -78,6 +78,7 @@ Rep("amogu_ui_Create_0","make_foe = function(arg0, arg1, arg2)\n{","make_foe = f
 Rep("amogu_ui_Create_0","var _now = foes_this_round();","global.mp_seed(7);\n    var _now = foes_this_round();\n    global.mp_unseed();");
 Rep("intro_Other_4","var spots = global.scatter_spots(global.amogu_total);","global.mp_seed(0);\nvar spots = global.scatter_spots(global.amogu_total);\nglobal.mp_unseed();");
 Rep("intro_Other_4","        spot_at++;","        mp_id = spot_at;\n        spot_at++;");
+Rep("intro_Other_4","global.amongu = global.amogu_total;","global.mp_amogu_more(spot_at, spots);\nglobal.amongu = global.amogu_total;");
 
 Rep("player_Step_0","    if (global.god_mode && damage_amount > 0)","    if (damage_amount > 0 && global.mp_block())\n    {\n        damage_amount = 0;\n        damage_cooldown = damage_cooldown_max;\n    }\n    if (global.god_mode && damage_amount > 0)");
 src["player_Draw_0"]=Get("player_Draw_0")+"\nglobal.mp_player_draw(id);\n";
@@ -450,7 +451,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="2.6.0";
+string rel="2.6.1";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");

@@ -340,6 +340,7 @@ global.mp_pad_keys = function(arg0, arg1)
         if (mp_maps != undefined)
         {
             global.mp_btn(2, 67);
+            global.mp_btn(3, 82);
         }
         else if (mp_mdp != undefined && mp_mk == undefined)
         {

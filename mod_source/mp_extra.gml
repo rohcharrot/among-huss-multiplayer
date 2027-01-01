@@ -2009,10 +2009,15 @@ mp_maps_update = function(arg0)
     {
         blip(snd_menuclick, 1);
     }
-    if (_m.solo && (keyboard_check_pressed(ord("C")) || (global.click(1) && abs(_my - (_gh * 0.87)) < 22 && abs(_mx - (_gw / 2)) < 330)))
+    if (_m.solo && (keyboard_check_pressed(ord("C")) || (global.click(1) && abs(_my - (_gh * 0.87)) < 22 && abs(_mx - ((_gw / 2) - 190)) < 330)))
     {
         mp_solo_cards = !mp_solo_cards;
         blip(snd_menuclick, mp_solo_cards ? 1.4 : 0.8);
+    }
+    if (_m.solo && _m.time > 0.25 && (keyboard_check_pressed(ord("R")) || (global.click(1) && abs(_my - (_gh * 0.87)) < 22 && abs(_mx - ((_gw / 2) + 350)) < 190)))
+    {
+        mp_rule_solo();
+        exit;
     }
     if (global.tap(27))
     {
@@ -2062,8 +2067,11 @@ mp_maps_draw = function(arg0, arg1)
     }
     if (_m.solo)
     {
-        slab((arg0 / 2) - 330, (arg1 * 0.87) - 22, (arg0 / 2) + 330, (arg1 * 0.87) + 22, 10, mp_solo_cards ? 5206060 : 2624528, mp_solo_cards ? 5206060 : 2624528);
-        menu_text(arg0 / 2, arg1 * 0.87, "C: CARDS, CURSES AND NEW BOSSES " + (mp_solo_cards ? "ON" : "OFF"), 28, 16777215);
+        slab((arg0 / 2) - 520, (arg1 * 0.87) - 22, (arg0 / 2) + 140, (arg1 * 0.87) + 22, 10, mp_solo_cards ? 5206060 : 2624528, mp_solo_cards ? 5206060 : 2624528);
+        menu_text((arg0 / 2) - 190, arg1 * 0.87, "C: CARDS, CURSES AND NEW BOSSES " + (mp_solo_cards ? "ON" : "OFF"), 28, 16777215);
+        var _ch = mp_solo_cards && !mp_opt_same(mp_opt_solo);
+        slab((arg0 / 2) + 160, (arg1 * 0.87) - 22, (arg0 / 2) + 540, (arg1 * 0.87) + 22, 10, _ch ? 5206060 : 2624528, _ch ? 5206060 : 2624528);
+        menu_text((arg0 / 2) + 350, arg1 * 0.87, global.mp_pad_on ? (_ch ? "Y: RULES CHANGED" : "Y: GAME RULES") : (_ch ? "R: RULES CHANGED" : "R: GAME RULES"), 28, 16777215);
         menu_text(arg0 / 2, arg1 * 0.92, mp_solo_cards ? "it goes on forever, like multiplayer" : "the original game, it ends at the knight", 20, 14141640);
     }
     menu_text(arg0 / 2, arg1 - 26, global.mp_hint("ARROWS OR MOUSE: PICK   ENTER: PLAY   ESC: BACK"), 20, 14997463);

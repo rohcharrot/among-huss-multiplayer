@@ -203,7 +203,7 @@ mp_begin = function(arg0, arg1, arg2)
 mp_plus_start = mp_start;
 mp_start = function()
 {
-    mp_opt = mp_solo ? mp_opt_new() : mp_opt_read(mp_opt_set);
+    mp_opt = mp_opt_read(mp_solo ? mp_opt_solo : mp_opt_set);
     mp_plus_start();
 };
 
@@ -1951,7 +1951,7 @@ mp_update = function(arg0)
     }
     if (mp_rule != undefined)
     {
-        if (mp_phase == "lobby" && mp_host)
+        if (mp_rule_mine || (mp_phase == "lobby" && mp_host))
         {
             mp_rule_update(arg0);
             exit;

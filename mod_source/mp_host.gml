@@ -495,3 +495,86 @@ mp_hud = function(arg0, arg1)
         draw_set_halign(fa_left);
     }
 };
+
+// ================= RULES WHEN U PLAY ALONE =================
+// solo has its own rules. the rules screen always edits mp_opt_set, so they trade places while its open
+mp_rule_mine = false;
+mp_opt_keep = undefined;
+mp_opt_solo = mp_opt_new();
+try
+{
+    mp_opt_solo = mp_opt_read(json_parse(read_text("mp_rules_solo.txt")));
+}
+catch (_bad)
+{
+    mp_opt_solo = mp_opt_new();
+}
+
+mp_rule_solo = function()
+{
+    mp_solo_cards = true; // the original game has no rules to change
+    mp_opt_keep = mp_opt_set;
+    mp_opt_set = mp_opt_read(mp_opt_solo);
+    mp_rule_mine = true;
+    mp_rule_open();
+    blip(snd_sword, 1.2);
+};
+
+mp_hr_olddone = mp_rule_done;
+mp_rule_done = function()
+{
+    if (!mp_rule_mine)
+    {
+        mp_hr_olddone();
+        exit;
+    }
+    mp_opt_solo = mp_opt_read(mp_opt_set);
+    mp_opt_set = mp_opt_keep;
+    mp_rule_mine = false;
+    mp_rule = undefined;
+    mp_rf = undefined;
+    write_text("mp_rules_solo.txt", json_stringify(mp_opt_solo));
+    blip(snd_close, 1.1);
+};
+
+// ================= EVERY AMOGU THAT COUNTS IS REALLY THERE =================
+// round 1 only moves the ones the room has, and cards from the start can ask for a lot more
+global.mp_amogu_more = function(arg0, arg1)
+{
+    for (var i = arg0; i < global.amogu_total; i++)
+    {
+        var _p = global.amogu_positions[i];
+        var _s = (i < array_length(arg1)) ? arg1[i] : _p;
+        var _a = instance_create_layer(_s[0], _s[1], "Instances", obj_amogu);
+        _a.mp_id = i;
+        _a.image_xscale = _p[2];
+        _a.image_yscale = _p[3];
+    }
+};
+
+// and if some ever get lost anyway, the round still ends
+mp_none_time = 0;
+mp_hr_oldlate = mp_late_tick;
+mp_late_tick = function()
+{
+    mp_hr_oldlate();
+    if (!mp_host || !mp_calm())
+    {
+        mp_none_time = 0;
+        exit;
+    }
+    with (obj_amogu)
+    {
+        if (!collected)
+        {
+            other.mp_none_time = 0;
+            exit;
+        }
+    }
+    mp_none_time += delta_time / 1000000;
+    if (mp_none_time > 2)
+    {
+        mp_none_time = 0;
+        global.amongu = 0;
+    }
+};
