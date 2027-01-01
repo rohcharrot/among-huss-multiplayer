@@ -35,7 +35,7 @@ else
 " + (test ? "var _t0 = get_timer();\nmp_tick();\nvar _t1 = get_timer() - _t0;\n"+R("test.gml")+"\nif (global.mp_on)\n{\n    tus += _t1;\n    tusn++;\n}" : "mp_tick();"));
 Rep("menu_Step_0","if (mode == \"custom\")\n{","if (mode == \"mp\")\n{\n    mp_update(dt);\n    exit;\n}\nif (mode == \"custom\")\n{");
 Rep("menu_Step_0","        pause_game();","        if (global.mp_on)\n        {\n            mp_esc = !mp_esc && !mp_over;\n        }\n        else\n        {\n            pause_game();\n        }");
-Rep("menu_Step_0","[0, 1, 4, 5, 2, 3], selected","[0, 6, 4, 5, 6, 2, 3], selected");
+Rep("menu_Step_0","[0, 1, 4, 5, 2, 3], selected","[0, 6, 4, 5, 6, 6, 2, 3], min(selected, 7)");
 Rep("menu_Draw_64","else if (mode == \"custom\")\n{","else if (mode == \"mp\")\n{\n    mp_draw(gw, gh);\n}\nelse if (mode == \"custom\")\n{");
 Rep("menu_Draw_64","mode != \"custom\" &&","mode != \"custom\" && mode != \"mp\" &&");
 Rep("menu_Draw_64","(selected == 1 && knight_state < 2)","(false)");
@@ -449,7 +449,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="2.5.2";
+string rel="2.5.3";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
