@@ -414,7 +414,7 @@ string gen; using(var tw=new TextureWorker()){ IMagickImage<byte> G(string n)=>t
 var o=new UndertaleGameObject(){ Name=Data.Strings.MakeString("obj_mp_remote"), Visible=true };
 Data.GameObjects.Add(o);
 foreach(var on in new[]{"obj_mp_husk","obj_mp_boss","obj_mp_femme","obj_mp_simon","obj_mp_qte","obj_mp_ron","obj_mp_cadence","obj_mp_operator","obj_mp_fountain","obj_mp_mod0","obj_mp_mod1","obj_mp_mod2","obj_mp_mod3","obj_mp_mod4","obj_mp_mod5","obj_mp_mod6","obj_mp_mod7"}) Data.GameObjects.Add(new UndertaleGameObject(){ Name=Data.Strings.MakeString(on), Visible=true });
-foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml")+R("mp_dark.gml")+R("mp_sans.gml")+R("mp_susie.gml")+R("mp_noob.gml")+R("mp_mods.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
+foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml")+R("mp_dark.gml")+R("mp_sans.gml")+R("mp_susie.gml")+R("mp_noob.gml")+R("mp_mods.gml")+R("mp_skip.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
 var g=new CodeImportGroup(Data);
 g.QueueReplace("gml_Object_obj_mp_remote_Create_0",R("remote_Create.gml"));
 g.QueueReplace("gml_Object_obj_mp_remote_Step_0","if (!global.mp_hold)\n{\n    "+R("remote_Step.gml")+"\n}");
@@ -429,7 +429,7 @@ for(int mi=0;mi<8;mi++){ g.QueueReplace("gml_Object_obj_mp_mod"+mi+"_Step_0","if
 g.QueueReplace("gml_Object_obj_mp_fountain_Draw_0","global.mp_df_draw();");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_0","global.mp_b_floor();");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_73","global.mp_b_draw();");
-g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("polus_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_decon.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml")+R("mp_dark.gml")+R("mp_sans.gml")+R("mp_susie.gml")+R("mp_noob.gml")+R("mp_mods.gml"));
+g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("polus_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_decon.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml")+R("mp_dark.gml")+R("mp_sans.gml")+R("mp_susie.gml")+R("mp_noob.gml")+R("mp_mods.gml")+R("mp_skip.gml"));
 g.QueueReplace("gml_Object_obj_menu_Other_68","if (variable_instance_exists(id, \"mp_ready\"))\n{\n    mp_async(async_load);\n}");
 // browser: the canvas can be any size, but this is always drawn in the size the game started with
 Rep("menu_Draw_77","var _spot = application_get_position();","var _spot = application_get_position();\nif (os_type == 24)\n{\n    var _pm = matrix_get(matrix_projection);\n    if (_pm[0] != 0 && _pm[5] != 0)\n    {\n        _spot = [0, 0, abs(2 / _pm[0]), abs(2 / _pm[5])];\n    }\n}");
@@ -449,7 +449,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="2.5.0";
+string rel="2.5.1";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
