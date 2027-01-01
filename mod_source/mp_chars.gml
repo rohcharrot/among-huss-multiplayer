@@ -385,7 +385,7 @@ mp_stun = function(arg0, arg1)
 
 mp_rb_tick = function(arg0)
 {
-    var _types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_mp_ron];
+    var _types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_mp_ron, obj_mp_mod0, obj_mp_mod1, obj_mp_mod2, obj_mp_mod3, obj_mp_mod4, obj_mp_mod5, obj_mp_mod6, obj_mp_mod7];
     for (var i = array_length(mp_rb) - 1; i >= 0; i--)
     {
         var _s = mp_rb[i];
@@ -393,7 +393,7 @@ mp_rb_tick = function(arg0)
         _s.x += lengthdir_x(560 * arg0, _s.d);
         _s.y += lengthdir_y(560 * arg0, _s.d);
         var _done = _s.t > 0.95;
-        for (var k = 0; k < 7 && !_done; k++)
+        for (var k = 0; k < array_length(_types) && !_done; k++)
         {
             if (k > 0 && _s.hit)
             {
@@ -417,7 +417,7 @@ mp_rb_tick = function(arg0)
             }
             // it goes on after the first one, but only for flowerys. they stand behind the others
             _s.hit = _s.hit || (k > 0);
-            if (k < 2 || k == 6)
+            if (k < 2 || k >= 6)
             {
                 // everybody has their own flowery, husk and ron
                 mp_stun(_who, mp_charge_stun(_s.c));
@@ -502,8 +502,8 @@ mp_ab_tick = function(arg0)
         mp_starred = ((_f & 64) != 0) ? 2 : 0;
         mp_casting = ((_f & 128) != 0) ? ((mp_casting > 0) ? max(0.01, mp_casting - arg0) : 0.6) : 0;
     }
-    var _types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_mp_ron];
-    for (var i = 0; i < 7; i++)
+    var _types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_mp_ron, obj_mp_mod0, obj_mp_mod1, obj_mp_mod2, obj_mp_mod3, obj_mp_mod4, obj_mp_mod5, obj_mp_mod6, obj_mp_mod7];
+    for (var i = 0; i < array_length(_types); i++)
     {
         with (_types[i])
         {
@@ -673,8 +673,8 @@ mp_ab_world = function()
         draw_sprite_ext(spr_mp_buster, floor(current_time / 40) % 7, _px + lengthdir_x(24, _dir) + _shake, _py + lengthdir_y(24, _dir) + _shake, 0.3 + (_c * 0.5), 0.3 + (_c * 0.5), _dir, c_white, 0.9);
     }
     gpu_set_tex_filter(_filter);
-    var _types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_mp_ron];
-    for (var i = 0; i < 7; i++)
+    var _types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_mp_ron, obj_mp_mod0, obj_mp_mod1, obj_mp_mod2, obj_mp_mod3, obj_mp_mod4, obj_mp_mod5, obj_mp_mod6, obj_mp_mod7];
+    for (var i = 0; i < array_length(_types); i++)
     {
         with (_types[i])
         {
@@ -1470,7 +1470,7 @@ mp_foe_known = function(arg0)
     {
         return _i;
     }
-    var _all = [obj_flowery, obj_yharon, obj_gerson, obj_eyeofcthulu, obj_ralsei, obj_tenna, obj_spamton, obj_pink, obj_mp_husk, obj_mp_femme, obj_mp_simon, obj_mp_qte, obj_mp_ron, obj_mp_cadence, obj_mp_operator];
+    var _all = [obj_flowery, obj_yharon, obj_gerson, obj_eyeofcthulu, obj_ralsei, obj_tenna, obj_spamton, obj_pink, obj_mp_husk, obj_mp_femme, obj_mp_simon, obj_mp_qte, obj_mp_ron, obj_mp_cadence, obj_mp_operator, obj_mp_mod0, obj_mp_mod1, obj_mp_mod2, obj_mp_mod3, obj_mp_mod4, obj_mp_mod5, obj_mp_mod6, obj_mp_mod7];
     return array_contains(_all, _i) ? _i : -1;
 };
 

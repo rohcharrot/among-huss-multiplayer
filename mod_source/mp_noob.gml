@@ -276,7 +276,7 @@ mp_nb_crash = function(arg0, arg1, arg2)
     {
         // whoever it was is close
         var _best = 46;
-        for (var k = 0; k < 7; k++)
+        for (var k = 0; k < array_length(mp_su_types); k++)
         {
             for (var i = instance_number(mp_su_types[k]) - 1; i >= 0; i--)
             {
@@ -665,7 +665,7 @@ mp_nb_ram = function()
     {
         _star = _star || (mp_list[i].ok && mp_list[i].pid != mp_me && (mp_list[i].flags & 576) == 576);
     }
-    for (var k = 0; k < 7; k++)
+    for (var k = 0; k < array_length(mp_su_types); k++)
     {
         for (var i = instance_number(mp_su_types[k]) - 1; i >= 0; i--)
         {
@@ -722,7 +722,7 @@ mp_nb_missile = function(arg0)
     }
     if (_s.mine && _s.t < 1)
     {
-        for (var k = 0; k < 7; k++)
+        for (var k = 0; k < array_length(mp_su_types); k++)
         {
             for (var i = instance_number(mp_su_types[k]) - 1; i >= 0; i--)
             {
@@ -1017,7 +1017,7 @@ global.mp_remote_draw = function(arg0)
 
 mp_nb_read = function(arg0, arg1)
 {
-    return { t: "ko", f: floor(mp_num(arg0.f, 0, 0, 5)), k: floor(mp_num(arg0.k, -1, -1, 6)), x: mp_num(arg0.x, 0, -500, 9000), y: mp_num(arg0.y, 0, -500, 9000), d: mp_num(arg0.d, 0, -360, 720), s: mp_num(arg0.s, 130, 0, 460), i: arg1 };
+    return { t: "ko", f: floor(mp_num(arg0.f, 0, 0, 5)), k: floor(mp_num(arg0.k, -1, -1, 14)), x: mp_num(arg0.x, 0, -500, 9000), y: mp_num(arg0.y, 0, -500, 9000), d: mp_num(arg0.d, 0, -360, 720), s: mp_num(arg0.s, 130, 0, 460), i: arg1 };
 };
 mp_nb_got = function(arg0)
 {

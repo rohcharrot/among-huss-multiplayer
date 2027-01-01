@@ -1,0 +1,38 @@
+{
+ "v": 1,
+ "mods": [
+  {
+   "id": "all-the-sauce",
+   "name": "ALL THE SAUCE",
+   "by": "Among Huss",
+   "about": "every amogu is a burger sauce now. nothing else changes.",
+   "version": "1",
+   "sha": "798aed4e91a477b46f8b82e8c6c8845899d78018",
+   "cards": 0,
+   "enemies": 0,
+   "pictures": 1
+  },
+  {
+   "id": "more-snacks",
+   "name": "MORE SNACKS",
+   "by": "Among Huss",
+   "about": "6 more cards to vote for. 4 good ones and 2 curses.",
+   "version": "1",
+   "sha": "77944db5276f7e4299c110190ce6cdaea103f30d",
+   "cards": 6,
+   "enemies": 0,
+   "pictures": 0
+  },
+  {
+   "id": "the-zoo",
+   "name": "THE ZOO",
+   "by": "Among Huss",
+   "about": "2 new enemies. CAMEL runs at u, BONZI just walks around and doesnt look where its going.",
+   "version": "1",
+   "sha": "72096b8bf1e5215a6500a9f99f2a3ca486ea88cd",
+   "cards": 0,
+   "enemies": 2,
+   "pictures": 0
+  }
+ ]
+}

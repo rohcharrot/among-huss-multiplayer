@@ -468,7 +468,12 @@ mp_stats = function(arg0)
 {
     var _h = mp_have;
     global.mp_magnet = (46 + (_h[2] * 16)) * ((_h[19] > 0) ? 0.65 : 1);
-    global.mp_tired = power(0.8, _h[5]) * power(1.3, _h[14]) * ((global.mp_sp == 3) ? 0.6 : 1);
+    global.mp_magnet = clamp(global.mp_magnet * mp_md_mul("magnet"), 16, 220);
+    var _mh = floor(mp_md_sum("hearts"));
+    var _md = mp_md_mul("dash");
+    var _ma = mp_md_sum("air");
+    var _ms = mp_md_sum("safe");
+    global.mp_tired = mp_md_mul("tinky") * power(0.8, _h[5]) * power(1.3, _h[14]) * ((global.mp_sp == 3) ? 0.6 : 1);
     var _run = power(1.12, _h[1]) * power(0.8, _h[12]);
     mp_cold = max(0, mp_cold - arg0);
     mp_wind = max(0, mp_wind - arg0);
@@ -514,9 +519,9 @@ mp_stats = function(arg0)
         }
     }
     // everything together still has to be playable
-    _run = clamp(_run, 0.4, 2);
-    global.mp_combo_long = (1.6 + (0.5 * _h[50])) * power(0.6, _h[61]);
-    global.mp_often = power(0.75, _h[59]) * power(1.4, _h[62]);
+    _run = clamp(_run * mp_md_mul("speed"), 0.4, 2);
+    global.mp_combo_long = mp_md_mul("combo") * (1.6 + (0.5 * _h[50])) * power(0.6, _h[61]);
+    global.mp_often = mp_md_mul("events") * power(0.75, _h[59]) * power(1.4, _h[62]);
     if (global.mp_sp == 5)
     {
         _run *= 1.55;
@@ -534,17 +539,17 @@ mp_stats = function(arg0)
         other.mp_hp_old = player_health;
         move_speed = 3.5 * _run;
         dash_speed = 7.5 * _run;
-        dash_duration = 0.4 * power(1.35, _h[3]) * power(0.6, _h[17]);
+        dash_duration = 0.4 * _md * power(1.35, _h[3]) * power(0.6, _h[17]);
         taunt_duration = (_h[6] > 0) ? 0.4 : 0.3;
         parry_window_time = (_h[6] > 0) ? 0.38 : 0.22;
         taunt_delay = ((_h[6] > 0) ? 0.55 : 0.8) + (_h[18] * 2);
-        damage_cooldown_max = max(0.35, 1 + (0.8 * _h[23]) - (0.5 * _h[33]));
+        damage_cooldown_max = max(0.35, 1 + _ms + (0.8 * _h[23]) - (0.5 * _h[33]));
         if (other.mp_who() == 3)
         {
-            damage_cooldown_max = clamp(1 + (0.4 * _h[23]) - (0.5 * _h[33]), 0.35, 1.8);
+            damage_cooldown_max = clamp(1 + _ms + (0.4 * _h[23]) - (0.5 * _h[33]), 0.35, 1.8);
         }
         combo_boost_max = (_h[70] > 0) ? 0 : (0.35 + (0.2 * _h[24]));
-        max_health = max((room == BOSS) ? 2 : 1, (other.mp_opt.h + _h[0] + ((room == BOSS) ? 1 : 0)) - _h[13]);
+        max_health = max((room == BOSS) ? 2 : 1, (other.mp_opt.h + _mh + _h[0] + ((room == BOSS) ? 1 : 0)) - _h[13]);
         if (other.mp_who() == 3)
         {
             max_health = 1;
@@ -553,7 +558,7 @@ mp_stats = function(arg0)
     }
     with (obj_vents)
     {
-        air_max = max(2.5, (7 + (5 * _h[9])) - (4 * _h[16]));
+        air_max = max(2.5, (7 + _ma + (5 * _h[9])) - (4 * _h[16]));
         air = min(air, air_max);
     }
     // backwards controls
@@ -696,6 +701,10 @@ mp_item_pic = function(arg0)
     if (arg0 >= 1000)
     {
         var _pics = [spr_flowerynonono, spr_yharon, spr_gerson, spr_eye, spr_cutefemboy, spr_tennaenter, spr_spamton, spr_pinkquestion, spr_mp_husk, spr_femmesoule, spr_mp_simon, spr_mp_qte, spr_mp_ron, spr_mp_cadence, spr_mp_operator];
+        if (arg0 >= 1015)
+        {
+            return mp_md_foe[clamp(arg0 - 1015, 0, array_length(mp_md_foe) - 1)].spr;
+        }
         return _pics[clamp(arg0 - 1000, 0, 14)];
     }
     return mp_deck[arg0].a;

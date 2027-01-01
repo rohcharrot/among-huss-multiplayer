@@ -38,6 +38,11 @@ STATS is in the main menu: highest rounds, runs, time, bosses, deaths and more. 
 
 LINK A DEVICE puts your progress, look and outfits together on two devices. Only link your own devices, because it cant be undone.
 
+## Mods
+MODS in the main menu has a mod browser. Pick one, INSTALL, done. Mods can add cards, enemies and new pictures. They are only data and never code.
+
+When you host, your friends get the cards and enemies of your mods too. To make your own or put it in the browser, read [Making mods](market/README.md).
+
 ## Controller
 Plug it in and press a button. Left stick moves, A is dash or your ability, B parry, X taunt, Y vent, right stick aims or moves the cursor, RT clicks, Start pauses and holding a stick down opens the map. The hints on screen change to match.
 

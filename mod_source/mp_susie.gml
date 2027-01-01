@@ -25,10 +25,10 @@ mp_su_fly = [];
 mp_su_eat = [];
 mp_su_txt = [];
 // 0, 1 and 6 are everybodys own, the host has the others
-mp_su_types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_mp_ron];
+mp_su_types = [obj_flowery, obj_mp_husk, obj_tinkywinky, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_mp_ron, obj_mp_mod0, obj_mp_mod1, obj_mp_mod2, obj_mp_mod3, obj_mp_mod4, obj_mp_mod5, obj_mp_mod6, obj_mp_mod7];
 mp_su_own = function(arg0)
 {
-    return arg0 < 2 || arg0 == 6;
+    return arg0 < 2 || arg0 >= 6;
 };
 
 mp_su_reset = function()
@@ -159,7 +159,7 @@ mp_su_look = function(arg0)
     mp_su_walk = min(99, mp_su_walk + point_distance(_p.x, _p.y, mp_su_px, mp_su_py));
     mp_su_px = _p.x;
     mp_su_py = _p.y;
-    for (var k = 0; k < 7; k++)
+    for (var k = 0; k < array_length(mp_su_types); k++)
     {
         for (var i = instance_number(mp_su_types[k]) - 1; i >= 0; i--)
         {
@@ -380,7 +380,7 @@ mp_su_swing = function()
     mp_su_side = (lengthdir_x(1, _dir) < 0) ? -1 : 1;
     audio_sound_pitch(audio_play_sound(snd_dash, 1, false, 0.8), random_range(0.78, 0.9));
     mp_su_tell(0, 0, _p.x, _p.y, _dir);
-    for (var k = 0; k < 7; k++)
+    for (var k = 0; k < array_length(mp_su_types); k++)
     {
         for (var i = instance_number(mp_su_types[k]) - 1; i >= 0; i--)
         {
@@ -582,7 +582,7 @@ mp_charge_tick = function(arg0)
 mp_su_bump = function(arg0, arg1, arg2)
 {
     // who does it roll into
-    for (var k = 0; k < 7 && arg0.n > 0; k++)
+    for (var k = 0; k < array_length(mp_su_types) && arg0.n > 0; k++)
     {
         if (!mp_su_own(k) && global.mp_client)
         {
@@ -638,7 +638,7 @@ mp_su_tick = function(arg0)
             mp_an.sw = max(0, mp_an.sw - arg0);
         }
     }
-    for (var k = 0; k < 7; k++)
+    for (var k = 0; k < array_length(mp_su_types); k++)
     {
         with (mp_su_types[k])
         {
@@ -729,7 +729,7 @@ mp_su_tick = function(arg0)
         {
             continue;
         }
-        for (var k = 0; k < 7; k++)
+        for (var k = 0; k < array_length(mp_su_types); k++)
         {
             with (mp_su_types[k])
             {
@@ -763,7 +763,7 @@ mp_su_anim = function(arg0, arg1)
 };
 mp_su_read = function(arg0, arg1)
 {
-    return { t: "sw", f: floor(mp_num(arg0.f, 0, 0, 2)), k: floor(mp_num(arg0.k, 0, 0, 6)), x: mp_num(arg0.x, 0, -500, 9000), y: mp_num(arg0.y, 0, -500, 9000), d: mp_num(arg0.d, 0, 0, 360), i: arg1 };
+    return { t: "sw", f: floor(mp_num(arg0.f, 0, 0, 2)), k: floor(mp_num(arg0.k, 0, 0, 14)), x: mp_num(arg0.x, 0, -500, 9000), y: mp_num(arg0.y, 0, -500, 9000), d: mp_num(arg0.d, 0, 0, 360), i: arg1 };
 };
 mp_su_fromc = mp_from_client;
 mp_from_client = function(arg0, arg1)

@@ -1,0 +1,14 @@
+{
+  "name": "MORE SNACKS",
+  "by": "Among Huss",
+  "version": "1",
+  "about": "6 more cards to vote for. 4 good ones and 2 curses.",
+  "cards": [
+    { "name": "FAMILY SIZE", "text": ["+1 max heart, but", "u run 8% slower"], "max": 2, "picture": "spr_burgersauce", "picture2": "spr_heart", "tint": "#FF8C5A", "does": { "hearts": 1, "speed": 0.92 } },
+    { "name": "COOKIE BREAK", "text": ["nothing can hurt u in the first", "2 seconds, and +1 heart a round"], "max": 1, "picture": "spr_cookie", "picture2": "spr_star", "tint": "#FFC878", "does": { "shield": 2, "heal": 1 } },
+    { "name": "STICKY FINGERS", "text": ["amogus fly to u from 35%", "further, combos run out faster"], "max": 2, "picture": "spr_jellygooby", "picture2": "spr_amogu", "tint": "#78E6A0", "does": { "magnet": 1.35, "combo": 0.85 } },
+    { "name": "LUCKY LEMON", "text": ["8% chance that a hit", "just doesnt count"], "max": 3, "picture": "spr_lemonade", "picture2": "spr_star", "tint": "#FFF05A", "does": { "luck": 0.08 } },
+    { "name": "FOOD COMA", "text": ["u run 10% slower and", "dashes go less far"], "kind": "curse", "max": 1, "picture": "spr_burgersauce", "picture2": "spr_dead", "tint": "#FF5A46", "does": { "speed": 0.9, "dash": 0.85 } },
+    { "name": "ALL U CAN EAT", "text": ["25% more amogus,", "tinky winky is 10% faster"], "kind": "late curse", "max": 2, "picture": "spr_amogu", "picture2": "spr_tinkywinkyMAD", "tint": "#FF3C46", "does": { "amogus": 1.25, "tinky": 1.1 } }
+  ]
+}

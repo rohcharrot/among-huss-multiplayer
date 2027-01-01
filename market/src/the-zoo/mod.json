@@ -1,0 +1,10 @@
+{
+  "name": "THE ZOO",
+  "by": "Among Huss",
+  "version": "1",
+  "about": "2 new enemies. CAMEL runs at u, BONZI just walks around and doesnt look where its going.",
+  "enemies": [
+    { "name": "CAMEL", "tip": "step aside when it blinks red", "picture": "spr_camel", "tint": "#E6AA50", "size": 70, "move": "dash", "speed": 0.75, "damage": 1 },
+    { "name": "BONZI", "tip": "he walks around, dont be in his way", "picture": "spr_bonzi1", "tint": "#9B5AFF", "size": 66, "move": "wander", "speed": 0.55, "damage": 1 }
+  ]
+}

@@ -143,8 +143,9 @@ Rep("amogu_ui_Draw_64","if (foe_transition >= 1)","if (foe_transition >= 1 && fo
 Rep("amogu_ui_Create_0","if (arg0 != obj_ralsei && arg0 != obj_pink","if (arg0 != obj_mp_femme && arg0 != obj_mp_simon && arg0 != obj_mp_qte && arg0 != obj_mp_cadence && arg0 != obj_mp_operator && arg0 != obj_ralsei && arg0 != obj_pink");
 Rep("intro_Other_4","global.amogu_total = global.amogu_for_round(1);","global.mp_amogu_pad();\nglobal.amogu_total = global.amogu_for_round(1);");
 Rep("amogu_ui_Create_0","foe_bag = [];\nfoe_now","if (global.mp_on)\n{\n    array_push(foes, \n    {\n        card: spr_mp_huskcard,\n        enemy: obj_mp_husk,\n        title: \"HUSK\",\n        tip: \"it walks where u walked, so dont turn around\",\n        tint: 14695565\n    }, \n    {\n        card: spr_mp_femmecard,\n        enemy: obj_mp_femme,\n        title: \"FEMME SOULE\",\n        tip: \"keep ur eyes on the right cup\",\n        tint: 11821055\n    }, \n    {\n        card: spr_mp_simoncard,\n        enemy: obj_mp_simon,\n        title: \"SIMON SAYS\",\n        tip: \"go where he says before the time is up\",\n        tint: 6018610\n    }, \n    {\n        card: spr_mp_qtecard,\n        enemy: obj_mp_qte,\n        title: \"QUICK TIME\",\n        tip: \"press the keys before the ring closes\",\n        tint: 15091320\n    }, \n    {\n        card: spr_mp_roncard,\n        enemy: obj_mp_ron,\n        title: \"RON\",\n        tip: \"dont touch him, he gets really mad\",\n        tint: 1034495\n    }, \n    {\n        card: spr_mp_cadencecard,\n        enemy: obj_mp_cadence,\n        title: \"CADENCE\",\n        tip: \"grab her instruments before her time runs out\",\n        tint: 13154480\n    }, \n    {\n        card: spr_mp_operatorcard,\n        enemy: obj_mp_operator,\n        title: \"OPERATOR\",\n        tip: \"when he shows up, let go of everything\",\n        tint: 7922175\n    });\n}\nfoe_bag = [];\nfoe_now");
+Rep("amogu_ui_Create_0","foe_bag = [];\nfoe_now","if (global.mp_on)\n{\n    global.mp_md_foes(id);\n}\nfoe_bag = [];\nfoe_now");
 Rep("amogu_ui_Create_0","for (var i = 0; i < 8; i++)\n        {\n            array_push(foe_bag, i);","for (var i = 0; i < array_length(foes); i++)\n        {\n            array_push(foe_bag, i);");
-Rep("amogu_ui_Create_0","obj_spamton, obj_pink];","obj_spamton, obj_pink, obj_mp_husk, obj_mp_femme, obj_mp_simon, obj_mp_qte, obj_mp_ron, obj_mp_cadence, obj_mp_operator];");
+Rep("amogu_ui_Create_0","obj_spamton, obj_pink];","obj_spamton, obj_pink, obj_mp_husk, obj_mp_femme, obj_mp_simon, obj_mp_qte, obj_mp_ron, obj_mp_cadence, obj_mp_operator, obj_mp_mod0, obj_mp_mod1, obj_mp_mod2, obj_mp_mod3, obj_mp_mod4, obj_mp_mod5, obj_mp_mod6, obj_mp_mod7];");
 Rep("amogu_ui_Create_0","    global.fx_shake(16, 0.5);\n    name_time = 3.2;","    global.mp_spawned(id);\n    global.fx_shake(16, 0.5);\n    name_time = 3.2;");
 Rep("player_Step_0","    if (global.god_mode && damage_amount > 0)","    if (damage_amount > 0)\n    {\n        damage_amount = global.mp_ouch(damage_amount);\n    }\n    if (global.god_mode && damage_amount > 0)");
 Rep("player_Step_0","if (!is_dashing && global.key_hit(\"dash\"))","if (!is_dashing && global.key_hit(\"dash\") && global.mp_dash_ok())");
@@ -412,8 +413,8 @@ string gen; using(var tw=new TextureWorker()){ IMagickImage<byte> G(string n)=>t
   gen="mp_vis = ["+string.Join(", ",visBox)+"];\nmp_bod = ["+string.Join(", ",bodBox)+"];\nmp_body_rows = \""+sb+"\";\n"; Console.WriteLine("vis "+string.Join(" ",visBox)+" bod "+string.Join(" ",bodBox)); }
 var o=new UndertaleGameObject(){ Name=Data.Strings.MakeString("obj_mp_remote"), Visible=true };
 Data.GameObjects.Add(o);
-foreach(var on in new[]{"obj_mp_husk","obj_mp_boss","obj_mp_femme","obj_mp_simon","obj_mp_qte","obj_mp_ron","obj_mp_cadence","obj_mp_operator","obj_mp_fountain"}) Data.GameObjects.Add(new UndertaleGameObject(){ Name=Data.Strings.MakeString(on), Visible=true });
-foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml")+R("mp_dark.gml")+R("mp_sans.gml")+R("mp_susie.gml")+R("mp_noob.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
+foreach(var on in new[]{"obj_mp_husk","obj_mp_boss","obj_mp_femme","obj_mp_simon","obj_mp_qte","obj_mp_ron","obj_mp_cadence","obj_mp_operator","obj_mp_fountain","obj_mp_mod0","obj_mp_mod1","obj_mp_mod2","obj_mp_mod3","obj_mp_mod4","obj_mp_mod5","obj_mp_mod6","obj_mp_mod7"}) Data.GameObjects.Add(new UndertaleGameObject(){ Name=Data.Strings.MakeString(on), Visible=true });
+foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml")+R("mp_dark.gml")+R("mp_sans.gml")+R("mp_susie.gml")+R("mp_noob.gml")+R("mp_mods.gml"),@"\b(spr|snd|mus|obj)_\w+")) { string n=m.Value; if(Data.Sprites.ByName(n)==null&&Data.Sounds.ByName(n)==null&&Data.GameObjects.ByName(n)==null) throw new Exception("no such thing: "+n+"  have: "+string.Join(" ",Data.Sprites.Where(q=>q?.Name!=null).Select(q=>q.Name.Content).Where(q=>q.StartsWith("spr_")))); }
 var g=new CodeImportGroup(Data);
 g.QueueReplace("gml_Object_obj_mp_remote_Create_0",R("remote_Create.gml"));
 g.QueueReplace("gml_Object_obj_mp_remote_Step_0","if (!global.mp_hold)\n{\n    "+R("remote_Step.gml")+"\n}");
@@ -424,10 +425,11 @@ g.QueueReplace("gml_Object_obj_mp_femme_Step_0","if (!global.mp_hold && !global.
 g.QueueReplace("gml_Object_obj_mp_simon_Step_0","if (!global.mp_hold && !global.mp_halt)\n{\n    global.mp_simon_step(id);\n}");
 g.QueueReplace("gml_Object_obj_mp_qte_Step_0","if (!global.mp_hold && !global.mp_halt)\n{\n    global.mp_qte_step(id);\n}");
 foreach(var nf in new[]{"ron","cadence","operator"}){ g.QueueReplace("gml_Object_obj_mp_"+nf+"_Step_0","if (!global.mp_hold && !global.mp_halt)\n{\n    global.mp_"+nf+"_step(id);\n}"); g.QueueReplace("gml_Object_obj_mp_"+nf+"_Draw_0","global.mp_"+nf+"_draw(id);"); }
+for(int mi=0;mi<8;mi++){ g.QueueReplace("gml_Object_obj_mp_mod"+mi+"_Step_0","if (!global.mp_hold && !global.mp_halt)\n{\n    global.mp_mod_step(id, "+mi+");\n}"); g.QueueReplace("gml_Object_obj_mp_mod"+mi+"_Draw_0","global.mp_mod_draw(id, "+mi+");"); }
 g.QueueReplace("gml_Object_obj_mp_fountain_Draw_0","global.mp_df_draw();");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_0","global.mp_b_floor();");
 g.QueueReplace("gml_Object_obj_mp_boss_Draw_73","global.mp_b_draw();");
-g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("polus_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_decon.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml")+R("mp_dark.gml")+R("mp_sans.gml")+R("mp_susie.gml")+R("mp_noob.gml"));
+g.QueueReplace("gml_Object_obj_menu_Other_15",gen+R("mira_data.gml")+R("polus_data.gml")+R("mp_init.gml")+R("mp_relay.gml")+R("mp_cards.gml")+R("mp_more.gml")+R("mp_extra.gml")+R("mp_side.gml")+R("mp_foes.gml")+cd+R("mp_look.gml")+R("mp_chars.gml")+R("mp_social.gml")+R("mp_decon.gml")+R("mp_plus.gml")+R("mp_new.gml")+R("mp_operator.gml")+R("mp_dark.gml")+R("mp_sans.gml")+R("mp_susie.gml")+R("mp_noob.gml")+R("mp_mods.gml"));
 g.QueueReplace("gml_Object_obj_menu_Other_68","if (variable_instance_exists(id, \"mp_ready\"))\n{\n    mp_async(async_load);\n}");
 // browser: the canvas can be any size, but this is always drawn in the size the game started with
 Rep("menu_Draw_77","var _spot = application_get_position();","var _spot = application_get_position();\nif (os_type == 24)\n{\n    var _pm = matrix_get(matrix_projection);\n    if (_pm[0] != 0 && _pm[5] != 0)\n    {\n        _spot = [0, 0, abs(2 / _pm[0]), abs(2 / _pm[5])];\n    }\n}");
@@ -447,7 +449,7 @@ Rep("events_Step_0","if (!started)\n{\n    often = 0;\n}","often *= lerp(0.55, 0
 Rep("events_Step_0","else if (hello_time < 0)","if (started && hello_time < 0)");
 Rep("events_Step_0","camel_wait -= dt;","camel_wait -= often;");
 // the update button looks at the newest github release of the mod instead of the original game
-string rel="2.4.1";
+string rel="2.5.0";
 string relRepo=test ? "UnderminersTeam/UndertaleModTool" : "rohcharrot/among-huss-multiplayer";
 if (test) rel="0.0.1";
 Rep("menu_Create_0","\"https://gamejolt.com/site-api/web/discover/games/overview/1134532\"","\"https://api.github.com/repos/"+relRepo+"/releases/latest\"");
@@ -540,6 +542,8 @@ src["player_Draw_64"]=Get("player_Draw_64").Replace("draw_sprite_ext(spr_heart,"
 // reflections and speed trails of the other characters
 Rep("skeld_fx_Draw_0","global.skin_draw(x, mirror_y,","global.mp_body_mirror(id, x, mirror_y,");
 Rep("afterimage_Draw_0","if (sprite_index == spr_crewmate)","if (global.mp_trail(id))\n{\n}\nelse if (sprite_index == spr_crewmate)");
+// ---- mods ----
+src["menu_Other_62"]="if (variable_instance_exists(id, \"mp_ready\"))\n{\n    mp_md_async(async_load);\n}\n"+src["menu_Other_62"];
 var origSrc=new HashSet<string>(src.Keys);
 // on an in-between frame nothing thinks, it only gets drawn
 foreach(var cn in Data.Code.Where(c=>c!=null && c.ParentEntry==null).Select(c=>c.Name.Content).ToList()) {
@@ -555,7 +559,7 @@ src["menu_Draw_64"]=Get("menu_Draw_64").Replace("delta_time","global.mp_ddt");
 // the mod has to be set up before the first frame gets drawn, even when that is an in-between frame
 src["menu_Step_1"]="if (!variable_instance_exists(id, \"mp_ready\"))\n{\n    event_user(5);\n}\nif (global.mp_gate())\n{\n    exit;\n}\nif (global.mp_vmp[1])\n{\n    with (obj_spamton)\n    {\n        event_perform(ev_mouse, ev_global_left_press);\n    }\n}\n"+Get("menu_Step_1");
 // the menu thinks 60 times a second too, or every typed letter and pressed key counts again on the in-between frames
-src["menu_Step_0"]="if (global.mp_hold)\n{\n    exit;\n}\n"+Get("menu_Step_0");
+src["menu_Step_0"]="if (global.mp_hold)\n{\n    exit;\n}\nmp_md_tick();\n"+Get("menu_Step_0");
 src["menu_Step_2"]="if (global.mp_gate_end())\n{\n    exit;\n}\n"+Get("menu_Step_2");
 g.QueueReplace("gml_Object_obj_menu_Draw_76","global.mp_shift();");
 g.QueueReplace("gml_Object_obj_menu_Draw_75",(test ? "if (variable_instance_exists(id, \"tlog\") && array_length(global.mp_shifted) > 0 && !global.intro_active)\n{\n    if (!variable_instance_exists(id, \"tsm\"))\n    {\n        tsm = 0;\n    }\n    if (tsm < 14)\n    {\n        tsm++;\n        var _q = global.mp_shifted[0];\n        tlog(\"SMOOTH n=\" + string(array_length(global.mp_shifted)) + \" \" + object_get_name(_q[0].object_index) + \" real=\" + string(_q[1]) + \",\" + string(_q[2]) + \" drawn=\" + string(_q[0].x) + \",\" + string(_q[0].y) + \" cam=\" + string(camera_get_view_x(global.game_camera)));\n    }\n}\n" : "")+"global.mp_put_back();");

@@ -1921,7 +1921,7 @@ mp_win_post = function(arg0, arg1, arg2, arg3)
     camera_apply(_cam);
     draw_set_alpha(1);
     draw_set_color(c_white);
-    var _who = [obj_mp_fountain, obj_hammer, obj_gooby, obj_events, obj_flowery, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_tenna, obj_pink, obj_mp_husk, obj_mp_ron, obj_mp_cadence, obj_mp_remote, obj_tinkywinky];
+    var _who = [obj_mp_fountain, obj_hammer, obj_gooby, obj_events, obj_flowery, obj_yharon, obj_eyeofcthulu, obj_eyeofcthuluMAD, obj_tenna, obj_pink, obj_mp_husk, obj_mp_ron, obj_mp_cadence, obj_mp_mod0, obj_mp_mod1, obj_mp_mod2, obj_mp_mod3, obj_mp_mod4, obj_mp_mod5, obj_mp_mod6, obj_mp_mod7, obj_mp_remote, obj_tinkywinky];
     for (var i = 0; i < array_length(_who); i++)
     {
         with (_who[i])

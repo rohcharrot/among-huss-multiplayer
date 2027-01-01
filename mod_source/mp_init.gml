@@ -1187,7 +1187,8 @@ mp_from_client = function(arg0, arg1)
             mp_send(arg0.sock, 
             {
                 t: "id",
-                i: arg0.pid
+                i: arg0.pid,
+                md: mp_md_live
             });
             mp_tell_list();
             mp_say(arg0.name + " joined");
@@ -1569,7 +1570,8 @@ mp_hello = function()
         b: mp_my_body(),
         h: mp_hat,
         g: mp_tint,
-        u: mp_my_look
+        u: mp_my_look,
+        md: 1
     });
 };
 

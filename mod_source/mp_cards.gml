@@ -128,7 +128,7 @@ global.amogu_for_round = function(arg0)
     {
         return 1;
     }
-    _n = min(400, round(_n * (1 + (0.15 * mp_have[31]) + (0.35 * mp_have[48]))));
+    _n = min(400, round(_n * (1 + (0.15 * mp_have[31]) + (0.35 * mp_have[48])) * mp_md_mul("amogus")));
     return (mp_less == arg0) ? max(20, round(_n * 0.7)) : _n;
 };
 
@@ -180,7 +180,7 @@ global.mp_block = function()
     {
         return true;
     }
-    if (random(1) < (0.15 * mp_have[21]))
+    if (random(1) < ((0.15 * mp_have[21]) + mp_md_sum("luck")))
     {
         audio_sound_pitch(audio_play_sound(snd_ding, 1, false), 1.3);
         mp_say("LUCKY!! THAT DIDNT COUNT");
